@@ -3,7 +3,9 @@
    Every departure from the upstream text is marked [port] and comes from
    PAGE_PATCHES in that script. */
 import * as d3 from "d3";
-import * as L from "leaflet";
+import * as Leaflet from "leaflet";
+import maplibregl from "maplibre-gl";
+import "@maplibre/maplibre-gl-leaflet";
 
 /* [port] main's page loads d3 and Leaflet as <script src> globals, so its own
    code is free to reach either off window — and in one place it does:
@@ -12,6 +14,12 @@ import * as L from "leaflet";
    no error. Leaflet's UMD build assigns itself on import; d3's ESM build does
    not, so the port restores the global main's script runs against. */
 window.d3 = d3;
+/* [port] …and MapLibre with its Leaflet layer, for the vector basemaps: main
+   checks `window.maplibregl` and `L.maplibreGL` before drawing one (else it
+   falls back to raster tiles). The layer hangs itself on Leaflet's own object
+   (window.L), which a module namespace is not, so `L` here is that object. */
+window.maplibregl = maplibregl;
+const L = window.L || Leaflet;
 
 /* [port] both inline scripts, in order, in one function scope: they shared the
    page's global scope on main, and the second reads the first's declarations */
@@ -68,9 +76,19 @@ export function initPage(){
   /* opt-2's first commuting beat: the three groups as a rectangle Venn ("venn", the default since 2026-10-20, Nil:
      "v-6 by default, use the rectangle venn diagram"), as circles ("circles") or as a classic circle Venn ("classic") */
   const GROUPS_DEFAULT = "venn";
-  /* opt-2's second commuting beat: the admins as bars ("bars") or Boston's reading on a needle ("needle"), 2026-10-22;
-     v-5 opens on the needle, the bars still opt-1 (2026-10-22, Nil: "make the needle default, keep the bar option") */
-  const BALANCE_DEFAULT = "needle";
+  const UNDER_DEFAULT = "hist";  /* 2026-11-04, Nil: the histogram under the Venn; "bars" the two bars as before */
+  /* the Venn's dot key, "One dot is about 2K people" with a dot drawn at the figure's size (2026-11-02, Nil: "try to
+     find a better plot for 'One dot is 2K people'. maybe try to show it visually as well"): "row" at the right end of
+     the Play again row, "foot" under the figure, "note" before Play again as it was (?dotkey=) */
+  const DOTKEY_DEFAULT = "row";
+  /* the commuting map's blue dots (2026-11-02, Nil: "apply all fixes"): "in", from the admins where they live into
+     Boston, so the colour that means coming in moves in; "home", from Boston out to those admins as before (?blue=) */
+  const BLUEWAY_DEFAULT = "in";
+  /* the Mark colours study: "today", "hues" or "amber" (see the stylesheet); on the section's wrapper before anything draws */
+  const MARKS_DEFAULT = "soft";
+  { const w = document.getElementById("ovWrap"); if (w) w.dataset.marks = MARKS_DEFAULT; }  /* the one set since the hand-off */
+  /* opt-2's second commuting beat is the needle alone (2026-10-23, Nil: "remove design options here, we decided on the
+     default one"); the bars of the admins, its opt-1 from 10-22, are gone with the Balance study */
   /* the compare beat: the admin's four measures against the metro's as bars with a rank column ("bars"), or a card a
      measure with the difference, two bars and the rank on a track ("cards"), 2026-10-22 */
   const COMPARE_DEFAULT = "lines";  /* 2026-10-23, Nil: "make the design similar to the stats page" (cards from 10-22) */
@@ -103,25 +121,366 @@ export function initPage(){
   })();
   const WHO_SHADE = (() => {
     const S = {
-      in:  { breaks: [.08, .12, .20, .30], cols: ["#d4eff2", "#9fd3df", "#5faec6", "#1f7fa2", "#114f73"], title: "Share of residents who work in Boston" },
+      /* the darkest blue is a navy (2026-11-02, Nil: "apply all fixes"): #114f73 and #16587f sat 4.9 from Boston's teal,
+         so the towns that send Boston most wore Boston's own colour */
+      in:  { breaks: [.08, .12, .20, .30], cols: ["#d4eff2", "#9fd3df", "#5faec6", "#1f7fa2", "#123d7a"], title: "Share of residents who work in Boston" },
       out: { breaks: [.03, .05, .07, .10], cols: ["#f8e4cd", "#f0c39a", "#ec9c63", "#d56927", "#9b411a"], title: "Share of jobs held by people living in Boston" },
-      net: { breaks: [-1000, 0, 500, 2000, 5000], cols: ["#c0571e", "#e8b181", "#d2eef1", "#86c6d9", "#3792b5", "#16587f"], title: "Boston\u2019s net workers from each admin" }
+      /* the net in three steps each way from a grey middle, the same breaks on both sides: an admin within 100 of even is
+         neither, where before 0 to 500 read as a gain and the gains had twice the losses' steps */
+      /* the middle a warm grey (a review, 2026-11-02): the cool #d6dcdd sat 1.6 from the paper's parks, so an even
+         admin read as woodland; this one stands 6 or more from every paper tone and 11 from Boston's own grey */
+      net: { breaks: [-5000, -1000, -100, 100, 1000, 5000], cols: ["#9b411a", "#d56927", "#f0c39a", "#c9c7c0", "#9fd3df", "#3792b5", "#123d7a"], title: "Where Boston receives or sends workers" }
     };
     const col = (k, v) => { const b = S[k].breaks; let i = 0; while (i < b.length && v >= b[i]) i++; return S[k].cols[i]; };
     const lab = (k, v) => k !== "net" ? Math.round(v * 100) + "%" : v === 0 ? "0" : Math.abs(v) >= 1000 ? Math.abs(v) / 1000 + "K" : String(Math.abs(v));
+    /* the keys without their titles (2026-11-08, Nil: "remove the title ... bump up Boston receives and sends ... the
+       numbers on the down and labels on top. the color should be together", then "revise other two legend version
+       accordingly"): the words at 15px in the view's colour above the strip, the strip, its breaks under it. The net
+       key's words are "Boston sends" and "Boston receives" over its two ends; the in and out keys' their button's
+       words, with a quiet line on what the share is of */
+    const TOP = { in: ["Commute into Boston", "share of each admin\u2019s working residents"], out: ["Commute out of Boston", "share of each admin\u2019s jobs"] };
     const key = k => { const q = S[k], n = q.cols.length;
-      return '<span class="wk-t">' + q.title + '</span>' +
+      return (k === "net" ? '<span class="wk-ends wk-ends--top"><b class="out">Boston sends</b><b class="in">Boston receives</b></span>'
+          : '<span class="wk-ends wk-ends--top wk-ends--one"><b class="' + k + '">' + TOP[k][0] + '</b><small>' + TOP[k][1] + '</small></span>') +
         '<span class="wk-steps">' + q.cols.map(c => '<i style="background:' + c + '"></i>').join("") + '</span>' +
-        '<span class="wk-labs">' + q.breaks.map((b, i) => '<span style="left:' + ((i + 1) / n * 100).toFixed(2) + '%">' + lab(k, b) + '</span>').join("") + '</span>' +
-        (k === "net" ? '<span class="wk-ends"><span class="out">Boston loses</span><span class="in">Boston gains</span></span>' : ''); };
+        '<span class="wk-labs">' + q.breaks.map((b, i) => '<span style="left:' + ((i + 1) / n * 100).toFixed(2) + '%">' + lab(k, b) + '</span>').join("") + '</span>'; };
     return { col, key, op: .85 };
   })();
   if (!FLOWS_HOME){ const s = document.getElementById("page-overview-flows-out"); if (s) s.remove();
     document.querySelectorAll('.rail .steps li[data-step="page-overview-flows-out"]').forEach(li => li.remove()); }
   else document.documentElement.classList.add("flows-home");
-  const pageIds = ["page-overview","page-overview-scatter","page-overview-flows","page-overview-metro","page-overview-mscatter","page-overview-compare","page-export-basket","page-admin-mix",
-                   "page-constraints","page-constraints-diagnose","page-branch-analysis","page-levers","page-extras"];   /* [port] */
-  if (FLOWS_HOME) pageIds.splice(3, 0, "page-overview-flows-out");
+  /* ---- the black pill at the bottom left (2026-11-16, lifted from section 2's storyline pill, 2026-11-09, so the Deep
+     dive's choice wears the same one): a label and its choices, shown while shown() holds, synced on any class change of
+     the watch list; get() the choice on, pick(v) to change it. .story-pill's rules dress every one; each shows only on
+     its own section, so two never stand together ---- */
+  window.cornerPill = function(o){
+    const key = o.key || "v", pill = document.createElement("div");
+    pill.className = "story-pill"; pill.setAttribute("role", "group"); pill.setAttribute("aria-label", o.label); pill.hidden = true;
+    if (o.id) pill.id = o.id;
+    pill.innerHTML = '<span class="sp-lab">' + o.label + '</span>' + o.choices.map(c => '<button type="button" class="sp-btn" data-' + key + '="' + c[0] + '" aria-pressed="false"' +
+      (c[2] ? ' title="' + c[2] + '"' : '') + '>' + c[1] + '</button>').join("");
+    document.body.appendChild(pill);
+    const val = b => b.dataset[key];
+    const sync = () => { pill.hidden = !o.shown(); pill.querySelectorAll(".sp-btn").forEach(b => b.setAttribute("aria-pressed", String(val(b) === String(o.get())))); };
+    pill.querySelectorAll(".sp-btn").forEach(b => b.addEventListener("click", () => { if (val(b) === String(o.get())) return; o.pick(val(b)); sync(); }));
+    (o.watch || []).forEach(el => { if (el) new MutationObserver(sync).observe(el, { attributes: true, attributeFilter: ["class"] }); });
+    setTimeout(sync, 0);
+    return { el: pill, sync };
+  };
+  /* ---- the Deep dive study (2026-11-16, Nil: "In section one, the two scatter plots will not be separate beats any
+     more. For opt 1: design a modal for that beat, which will open from each previous section and call it deep dive").
+     DEEP_DIVE is how the page opens: "modal" (opt 1) takes the two scatter beats out of the scroll, so the section
+     counts four beats, and shows them one at a time in a dialog opened by a card ("Compare with other admins", 11-16 pm) at the end of each
+     remaining beat's words; "beats" leaves both in the scroll as before, with no control. On a "modal" page the
+     address ?deep=beats asks for the beats. Three parts, kept apart so a later option (a drawer, say) can change the
+     shell alone: the content (the two sections moved whole, so the chart's own code draws them where they stand),
+     the shell (the dialog), the entry controls. window.deepDive is the handle: open(beatId or {set, m}), close(),
+     show(set, m), isOpen ---- */
+  const DEEP_DIVE = "modal";
+  const deepMode = /[?&]deep=beats\b/.test(location.search) ? "beats" : DEEP_DIVE;
+  window.whoDeep = deepMode;
+  /* the ids that leave every list of the section's beats (the rail, pageIds, sectionDefs, OV_IDS) */
+  const DEEP_IDS = deepMode === "modal" ? ["page-overview-scatter", "page-overview-mscatter"] : [];
+  window.deepDive = { mode: deepMode };
+  if (deepMode === "modal") (function(){
+    const wrap = document.getElementById("ovWrap"), panes = DEEP_IDS.map(id => document.getElementById(id));
+    if (!wrap || panes.some(p => !p)) return;
+    document.querySelectorAll(DEEP_IDS.map(id => '.rail .steps li[data-step="' + id + '"]').join(",")).forEach(li => li.remove());
+    document.querySelectorAll('.rail .sec[data-sec~="' + DEEP_IDS[0] + '"]').forEach(s => { s.dataset.sec = s.dataset.sec.split(/\s+/).filter(id => DEEP_IDS.indexOf(id) < 0).join(" "); });
+    /* which chart each remaining beat opens: the admin's beats the admin chart, the metro's the metro chart. m (a
+       measure: wage, home, yp, unemp) is left out where the beat has no one measure of its own, and the chart then
+       stands as the reader left it (average salary at first) */
+    const PRESET = { "page-overview": { set: "admin" }, "page-overview-flows": { set: "admin" }, "page-overview-flows-out": { set: "admin" }, "page-overview-metro": { set: "metro" } };
+    const ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>';
+    const words = el => el ? el.textContent.replace(/\s+/g, " ").trim() : "";
+    /* the names, in the section's words (Boston Admin, Boston Metro): the card's short one (the beat already names the
+       place), its full one for a screen reader, and the window's, which carries the place */
+    const city = () => words(panes[0].querySelector(".page-head .city-short")) || "Boston";
+    const SHORT = set => set === "metro" ? "Compare with other metros" : "Compare with other admins";
+    const FULL = set => "Compare " + city() + (set === "metro" ? " Metro with other metros" : " Admin with other admins");
+    const NAME = set => '<span class="city-short">' + city() + '</span>&nbsp;' + (set === "metro" ? "Metro compared with other metros" : "Admin compared with other admins");
+    /* the house's search glass (Find an admin), drawn larger: generic, so it reads "look further" on any deep dive */
+    const GLASS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>';
+
+    /* -- the shell -- */
+    const ov = document.createElement("div"); ov.className = "journey-overlay dd-overlay"; ov.id = "deepDiveOverlay";
+    ov.innerHTML = '<div class="journey-window dd-window" role="dialog" aria-modal="true" aria-labelledby="deepDiveTitle">' +
+      '<div class="journey-head dd-head"><div class="jh-titles"><h2 id="deepDiveTitle" tabindex="-1"></h2></div>' +
+      '<div class="dd-switch"><span class="dd-switch-lab" id="deepDiveSwitchLab">Show</span><div class="dd-seg" role="group" aria-labelledby="deepDiveSwitchLab">' +
+      '<button type="button" class="dd-seg-btn" data-dd="admin" aria-pressed="false"><span><span class="city-short">' + city() + '</span>&nbsp;Admin among admins</span></button>' +
+      '<button type="button" class="dd-seg-btn" data-dd="metro" aria-pressed="false"><span><span class="city-short">' + city() + '</span>&nbsp;Metro among metros</span></button></div></div>' +
+      '<button type="button" class="journey-close" aria-label="Close the comparison"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>' +
+      '<div class="journey-body dd-body" id="deepDiveStage"></div></div>';
+    const stage = ov.querySelector("#deepDiveStage"), title = ov.querySelector("#deepDiveTitle");
+
+    /* -- the content: the two sections, whole (their chart resolves its words, its questions and its controls
+       through the section), out of .ov-left before anything counts or watches the beats -- */
+    panes.forEach((p, i) => { p.classList.add("dd-pane"); p.classList.remove("is-on"); p.dataset.dd = i ? "metro" : "admin"; p.hidden = true; stage.appendChild(p); });
+    wrap.appendChild(ov);
+    let cur = "admin";
+    /* the pill's choice: "1" the window and its cards, "2" the chart in the map's place (below) */
+    let dd = /[?&]dd=1\b/.test(location.search) ? "1" : "2";   /* opt 2 the default (2026-11-16, Nil); ?dd=1 the window */
+    document.documentElement.dataset.dd = dd;
+    function show(set, m){
+      cur = set === "metro" ? "metro" : "admin";
+      panes.forEach(p => { p.hidden = p.dataset.dd !== cur; });
+      title.innerHTML = NAME(cur);
+      ov.querySelectorAll(".dd-seg-btn").forEach(b => { const on = b.dataset.dd === cur; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", String(on)); });
+      /* the chart draws in the window's box: it arrives here, not by the scroll */
+      const c = window.WHO_SC && window.WHO_SC[cur];
+      if (c){ if (m && c.set && m !== c.k) c.set(m); if (c.enter) c.enter(); }
+      stage.scrollTop = 0;
+    }
+    /* the window rises at a scale under 1, and the chart measured it then: drawn again at the size it settles to */
+    const win = ov.querySelector(".dd-window");
+    win.addEventListener("animationend", ev => { if (ev.target !== win || !isOpen() || ov.classList.contains("is-closing")) return;
+      const c = window.WHO_SC && window.WHO_SC[cur]; if (c && c.rearrange) c.rearrange(); });
+    ov.querySelector(".dd-seg").addEventListener("click", ev => { const b = ev.target.closest(".dd-seg-btn"); if (b && b.dataset.dd !== cur) show(b.dataset.dd); });
+
+    /* -- the dialog's manners: the focus in and back, Escape, the keyboard kept inside, the page behind inert and still -- */
+    let opener = null, inerted = [], closing = 0, tipUp = false;
+    const isOpen = () => ov.classList.contains("open");
+    const tabbables = () => [].slice.call(ov.querySelectorAll('button, [href], select, input, textarea, [tabindex]:not([tabindex="-1"])'))
+      .filter(el => !el.disabled && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
+    function setInert(on){
+      if (!on){ inerted.forEach(el => { el.inert = false; }); inerted = []; return; }
+      /* everything beside the window, level by level up to the body; the house's other windows (the glossary) stay live */
+      for (let el = ov; el.parentElement && el !== document.body; el = el.parentElement)
+        [].slice.call(el.parentElement.children).forEach(s => {
+          if (s === el || s.inert || /^(SCRIPT|STYLE|TEMPLATE)$/.test(s.tagName) || s.classList.contains("journey-overlay") || s.classList.contains("wt-tip")) return;
+          s.inert = true; inerted.push(s); });
+    }
+    /* capture: Tab stays in the window; and whether a dot's card was up when Escape came (the chart closes it itself) */
+    function keyCap(e){
+      if (e.key === "Escape"){ tipUp = [].slice.call(ov.querySelectorAll(".who-sc-tip")).some(t => !t.hidden && t.getClientRects().length); return; }
+      if (e.key !== "Tab" || document.querySelector(".journey-overlay.open:not(#deepDiveOverlay)")) return;
+      const stops = tabbables(); if (!stops.length) return;
+      const first = stops[0], last = stops[stops.length - 1], a = document.activeElement;
+      if (!ov.contains(a) || a === title){ e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+      else if (e.shiftKey && a === first){ e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && a === last){ e.preventDefault(); first.focus(); }
+    }
+    /* Escape closes what is open inside first (the search's list and a term's card take it themselves), then the window */
+    function keyEsc(e){
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (tipUp){ tipUp = false; return; }
+      const q = ov.querySelector(".dd-pane:not([hidden]) .sc-ask .ask-q[aria-expanded='true']");
+      if (q){ q.click(); return; }
+      e.preventDefault(); close();
+    }
+    function open(from, preset){
+      if (dd === "2") return;   /* the pill's choice 2 has no window */
+      if (isOpen() && !ov.classList.contains("is-closing")) return;
+      if (wrap.classList.contains("is-presenting")) return;   /* the presenter view stands over everything */
+      clearTimeout(closing); ov.classList.remove("is-closing");
+      const o = from && from.nodeType ? from : document.activeElement; opener = o && o !== document.body ? o : null;
+      if (window.closeTermCard) window.closeTermCard(false);
+      /* the beat under the window is held, as the presenter holds it, so nothing behind re-lands */
+      if (window.whoHold) window.whoHold();
+      document.documentElement.classList.add("dd-open");
+      ov.classList.add("open"); setInert(true);
+      const p = preset || {}; show(p.set || "admin", p.m);
+      document.addEventListener("keydown", keyCap, true); document.addEventListener("keydown", keyEsc);
+      title.focus({ preventScroll: true });
+    }
+    function close(now){
+      if (!isOpen() || ov.classList.contains("is-closing")) return;
+      document.removeEventListener("keydown", keyCap, true); document.removeEventListener("keydown", keyEsc);
+      const done = () => {
+        ov.classList.remove("open", "is-closing"); setInert(false);
+        document.documentElement.classList.remove("dd-open");
+        if (window.whoRelease) window.whoRelease();
+        const o = opener; opener = null;
+        if (o && o.focus && o.isConnected && o.getClientRects().length) o.focus({ preventScroll: true });
+      };
+      if (now === true || matchMedia("(prefers-reduced-motion: reduce)").matches) done();
+      else { ov.classList.add("is-closing"); closing = setTimeout(done, 180); }
+    }
+    ov.querySelector(".journey-close").addEventListener("click", () => close());
+    ov.addEventListener("click", e => { if (e.target === ov) close(); });
+    window.addEventListener("hashchange", () => close(true));
+
+    /* -- the entry: a card, the last thing in each remaining beat's words, once every beat has built its own -- */
+    function entries(){
+      wrap.querySelectorAll(".ov-left > section.ov-block").forEach(b => {
+        const pre = PRESET[b.id]; if (!pre || b.querySelector(".dd-entry")) return;
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = "dd-entry"; btn.dataset.deep = pre.set;
+        btn.setAttribute("aria-haspopup", "dialog");
+        btn.setAttribute("aria-label", FULL(pre.set));   /* its name in full: "Compare Boston Admin with other admins" */
+        /* 2026-11-16 eve, Nil: "looks like a search button. stylize it so ... it's distinct and user-friendly so that user
+           knows what to expect": a tinted card with the city's edge, the feature's name over its title ("Deep dive", the
+           same on any later one), layers for going deeper in place of the search glass, and "Open" with the arrows that
+           mean a larger view opens over the page */
+        const LAYERS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5 20.5 8 12 12.5 3.5 8Z"/><path d="M3.5 12.2 12 16.7l8.500-4.500"/><path d="M3.500 16.300 12 20.800l8.500-4.500"/></svg>';
+        const EXPAND = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.500 2.500h4v4M13.500 2.500 9 7M6.500 13.500h-4v-4M2.500 13.500 7 9"/></svg>';
+        btn.innerHTML = '<span class="dd-entry-in"><span class="dd-entry-ic" aria-hidden="true">' + LAYERS + '</span>' +
+          '<span class="dd-entry-txt"><span class="dd-entry-kick">See more detail</span><span class="dd-entry-title">' + SHORT(pre.set) + '</span></span>' +
+          '<span class="dd-entry-go" aria-hidden="true"><span class="dd-entry-open">Open</span>' + EXPAND + '</span></span>';
+        btn.addEventListener("click", () => open(btn, PRESET[b.id]));
+        b.appendChild(btn);   /* the end of the beat's words: after its measures, peers, bars and notes */
+      });
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", entries); else entries();
+
+    /* -- choice 2 (2026-11-16, Nil: "when user clicks on a closest peer, replace the map with scatter plot to show the
+       comparison. the scatter plot should still highlight the specific button and draw the bar line"): a peer or the peer
+       average pressed on the admin's beat or the metro's brings that beat's chart into the map's box. The chips do all
+       they did (their table draws the peer's line on each bar); the chart reads the same pressed set, so it rings and
+       names them, and a second chip moves the highlight without drawing the field again. Nothing pressed, "Back to map",
+       another beat, the presenter view or the pill's 1: the map, and the section goes back to the window's stage -- */
+    const FIG_BEAT = { "page-overview": "admin", "page-overview-metro": "metro" };
+    const paneOf = set => panes.find(p => p.dataset.dd === set);
+    const tableOf = set => window.whoTables && window.whoTables[set];
+    const anyOn = set => { const T = tableOf(set); return !!T && (T.on.size > 0 || !!T.avg); };
+    const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const mapBox = wrap.querySelector(".ov-map-inner");
+    const fig = document.createElement("div"); fig.className = "dd-fig"; fig.id = "ddFig"; fig.hidden = true;
+    fig.setAttribute("role", "region"); fig.setAttribute("aria-label", "Comparison chart");
+    fig.innerHTML = '<div class="dd-fig-bar"><button type="button" class="dd-fig-back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 8H3M7 4 3 8l4 4"/></svg>Back to map</button></div>';
+    if (mapBox) mapBox.appendChild(fig);
+    const figSay = document.createElement("span"); figSay.className = "vh"; figSay.setAttribute("aria-live", "polite"); if (mapBox) mapBox.appendChild(figSay);
+    const figBehind = on => { if (mapBox) Array.from(mapBox.children).forEach(e => { if (e !== fig && e !== figSay){ if (on) e.setAttribute("inert", ""); else e.removeAttribute("inert"); } }); };
+    let figSet = null, figT = 0, figLive = false;
+    /* a measure's row asked for the chart (true), closed it (false), or left it to the peers (undefined) */
+    const rowAsk = {};
+    /* the measure the chart in the map's place draws, for the table to mark its row */
+    window.ddPicked = set => figLive && figSet === set && window.WHO_SC && window.WHO_SC[set] ? window.WHO_SC[set].k : null;
+    function markRows(){
+      document.querySelectorAll(".wt-ln[data-sk]").forEach(r => { const on = window.ddPicked(r.dataset.set) === r.dataset.sk, b = r.querySelector(".wt-go");
+        r.classList.toggle("is-pick", on); if (b) b.setAttribute("aria-pressed", String(on)); });
+    }
+    /* the sentence over the chart names who is on it: "Boston Admin and Oakland CA among US admins, by average salary ..." */
+    function figWho(set){
+      const T = tableOf(set), p = paneOf(set), s = p && p.querySelector(".who-sc .sc-sentence"); if (!T || !s) return;
+      const names = [city() + (set === "metro" ? " Metro" : " Admin")];
+      T.C.peers.forEach(pr => { if (T.on.has(pr.name)) names.push(pr.name + " " + pr.st); });
+      if (T.avg) names.push(names.length > 1 ? "the peer average" : "its peer average");
+      const list = names.length < 2 ? names[0] : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+      let w = s.querySelector(".dd-fig-who"); if (!w){ w = document.createElement("span"); w.className = "dd-fig-who"; s.insertBefore(w, s.firstChild); }
+      /* 2026-11-16, Nil: the title is "US admins, by average salary and population, in 2024"; the names stand on the plot and in the chips */
+      const h0 = s.offsetHeight; w.textContent = "";
+      /* a narrow box's sentence outgrew its reserve: the plot fits the new room */
+      if (h0 && s.offsetHeight !== h0 && figSet === set){ const c = window.WHO_SC && window.WHO_SC[set]; if (c && c.rearrange) requestAnimationFrame(() => c.rearrange()); }
+      fig.dataset.who = list;
+    }
+    /* the sentence keeps the height of its longest list (every peer and the peer average), so pressing another chip
+       never changes the plot's box and the field stands still while the highlight moves */
+    function figReserve(set){
+      const T = tableOf(set), p = paneOf(set), s = p && p.querySelector(".who-sc .sc-sentence"); if (!T || !s) return;
+      const on = new Set(T.on), avg = T.avg;
+      T.C.peers.forEach(pr => T.on.add(pr.name)); T.avg = true; s.style.minHeight = ""; figWho(set);
+      const h = s.offsetHeight;
+      T.on.clear(); on.forEach(n => T.on.add(n)); T.avg = avg; s.style.minHeight = ""; figWho(set);
+      /* a narrow box (under 480) keeps the room for the plot: one line over the current list at most */
+      const lh = parseFloat(getComputedStyle(s).lineHeight) || 21, cap = fig.clientWidth && fig.clientWidth < 480 ? s.offsetHeight + lh : Infinity;
+      if (h) s.style.minHeight = Math.min(h, cap) + "px";
+    }
+    const figUnwho = p => { const w = p && p.querySelector(".dd-fig-who"), s = p && p.querySelector(".who-sc .sc-sentence"); if (w) w.remove(); if (s) s.style.minHeight = ""; };
+    /* the box changes width (a window resized, the map's card settling back from a wide beat): measured again */
+    let figW = 0;
+    if (window.ResizeObserver) new ResizeObserver(es => { const w = Math.round(es[0].contentRect.width); if (!figSet || !w || w === figW) return; figW = w;
+      requestAnimationFrame(() => { if (!figSet) return; figReserve(figSet); const c = window.WHO_SC && window.WHO_SC[figSet]; if (c && c.rearrange) c.rearrange(); }); }).observe(fig);
+    function figShow(set){
+      const p = paneOf(set), c = window.WHO_SC && window.WHO_SC[set]; if (!p || !mapBox) return;
+      clearTimeout(figT);
+      const fresh = fig.hidden || figSet !== set;
+      if (figSet !== set){
+        panes.forEach(q => { if (q !== p && q.parentNode === fig){ figUnwho(q); q.hidden = true; stage.appendChild(q); } });
+        fig.appendChild(p); p.hidden = false; figSet = set;
+      }
+      figWho(set); figLive = true; markRows();
+      if (!fresh && fig.classList.contains("is-in")) return;
+      fig.hidden = false; figBehind(true);
+      if (fresh){ figReserve(set); figSay.textContent = "Chart in place of the map: " + (fig.dataset.who || "") + " among US " + (set === "metro" ? "metros" : "admins") + "."; }
+      /* drawn at once at the box's size: enter() (first time) then rearrange() lands the dots with no move */
+      if (fresh && c){ if (c.enter) c.enter(); if (c.rearrange) c.rearrange(); }
+      if (reduce()) fig.classList.add("is-in");
+      else requestAnimationFrame(() => requestAnimationFrame(() => { if (figSet && !fig.hidden) fig.classList.add("is-in"); }));
+    }
+    function figHide(now){
+      if (!figSet) return;
+      fig.classList.remove("is-in"); clearTimeout(figT);
+      figLive = false; markRows();
+      figSay.textContent = "Map shown.";
+      const done = () => { const p = paneOf(figSet); if (p){ figUnwho(p); p.hidden = true; stage.appendChild(p); } fig.hidden = true; figSet = null; figBehind(false); };
+      if (now === true || reduce()) done(); else figT = setTimeout(done, 300);
+    }
+    const navBtn = () => { let i = 0; try { i = sectionDefs.findIndex(sd => sd.pages.indexOf("page-overview") >= 0); } catch (e){} return document.querySelectorAll(".secnav-btn")[i < 0 ? 0 : i]; };
+    const secOn = () => { const b = navBtn(), t = document.getElementById("tool"); return !!(b && b.classList.contains("is-active") && t && t.classList.contains("active")); };
+    /* which chart the box should hold: the clicked beat's set, or else the beat on screen's, if it has anything pressed */
+    function figCheck(set){
+      let want = null;
+      if (dd === "2" && !wrap.classList.contains("is-presenting") && !isOpen() && secOn()){
+        const on = wrap.querySelector(".ov-left > section.ov-block.is-on"), s = set || (on && FIG_BEAT[on.id]);
+        want = s && (rowAsk[s] !== undefined ? rowAsk[s] : anyOn(s)) ? s : null;
+      }
+      if (want) figShow(want); else figHide();
+    }
+    /* a chip on either beat: its table has already taken the click (the listener on #ovWrap), so the state is the new one;
+       the beat is read on the way down, as the table draws the chip again and the clicked one leaves the page */
+    let clickBeat = null;
+    document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest(".wt-peer"), k = b && b.closest(".ov-block"); clickBeat = k ? k.id : null; }, true);
+    document.addEventListener("click", ev => {
+      const b = ev.target.closest && ev.target.closest(".wt-peer"); if (!b || dd !== "2") return;
+      const set = FIG_BEAT[clickBeat]; if (set && b.dataset.set === set){ if (!rowAsk[set]) delete rowAsk[set]; figCheck(set); }
+      /* the peer average's switch tells no chart (the charts always draw it); in the map's place the chart draws it only
+         while it is pressed, so it is told here */
+      if (set && b.dataset.avg && figSet === set) document.dispatchEvent(new CustomEvent("who:peers", { detail: { set } }));
+    });
+    /* a measure's row: the chart in the map's place on that measure; the marked row again, back to the map (the peers stay
+       pressed in the table) */
+    document.addEventListener("click", ev => {
+      if (dd !== "2" || !ev.target.closest) return;
+      const r = ev.target.closest(".wt-ln[data-sk]"); if (!r || ev.target.closest(".wt-peer, a, select, input")) return;
+      /* the box plot's band (opt-2, 2026-11-18): a tap on a touch screen opens its tooltip only; a mouse click answers as the row does */
+      if (ev.target.closest(".wt-bnd") && ev.pointerType && ev.pointerType !== "mouse") return;
+      const set = r.dataset.set, k = r.dataset.sk, c = window.WHO_SC && window.WHO_SC[set]; if (!c || !FIG_BEAT[r.closest(".ov-block") && r.closest(".ov-block").id]) return;
+      if (window.ddPicked(set) === k){ rowAsk[set] = false; figCheck(set); return; }
+      rowAsk[set] = true;
+      if (c.k !== k) c.set(k);
+      figCheck(set); markRows();
+      const say = r.querySelector(".wt-name"), among = ", among US " + (set === "metro" ? "metros" : "admins") + ".";
+      /* population's own chart (2026-11-16, after the Deep dive's opt 3): each place a dot along a scale of it */
+      if (k === "pop") figSay.textContent = "Chart in place of the map: population, each place a dot along a scale of it" + among;
+      else if (say) figSay.textContent = "Chart in place of the map: " + say.firstChild.textContent + " against population" + among;
+    });
+    /* the chart's own picker: the marked row follows */
+    document.addEventListener("who:measure", () => markRows());
+    /* a peer added by the chart's own finder: the sentence follows */
+    document.addEventListener("who:peers", ev => { if (figSet && (!ev.detail || !ev.detail.set || ev.detail.set === figSet)) figWho(figSet); });
+    fig.querySelector(".dd-fig-back").addEventListener("click", () => {
+      const set = figSet, T = tableOf(set); if (!T) return;
+      T.on.clear(); T.avg = false; delete rowAsk[set]; T.render(); document.dispatchEvent(new CustomEvent("who:peers", { detail: { set } }));
+      figHide();
+      const id = Object.keys(FIG_BEAT).find(k => FIG_BEAT[k] === set), first = id && document.querySelector("#" + id + " .wt-peer");
+      if (first) first.focus({ preventScroll: true });
+    });
+    function setOpt(v){
+      dd = v === "2" ? "2" : "1"; document.documentElement.dataset.dd = dd;
+      if (dd === "2" && isOpen()) close(true);
+      figCheck();
+    }
+    /* the pill (section 2's storyline pill, cornerPill above), on section 1 only, once the section bar is built */
+    let pill = null;
+    /* the pill is hidden since 2026-11-16 (Nil: "hide the options since we decided to go with the option 2"); choice 2
+       stands, ?dd=1 still opens choice 1 */
+    const DD_PILL = false;
+    function mountPill(){
+      if (pill || !window.cornerPill) return;
+      const nb = navBtn(), tool = document.getElementById("tool");
+      pill = window.cornerPill({ label: "Deep dive", choices: [["1", "1", "In a window"], ["2", "2", "In the map\u2019s place"]], get: () => dd, pick: setOpt, shown: () => DD_PILL && secOn(), watch: [nb, tool] });
+      /* the beat on screen, the presenter view, the section and the tool: the box follows each */
+      [nb, tool, wrap].concat(Object.keys(FIG_BEAT).map(id => document.getElementById(id))).forEach(el => { if (el) new MutationObserver(() => figCheck()).observe(el, { attributes: true, attributeFilter: ["class"] }); });
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountPill); else setTimeout(mountPill, 0);
+    window.deepDive = { mode: deepMode, open: (x, from) => open(from, typeof x === "string" ? PRESET[x] : x), close, show,
+      get isOpen(){ return isOpen(); }, get set(){ return cur; }, PRESET,
+      get opt(){ return dd; }, setOpt, fig: { show: figShow, hide: figHide, get set(){ return figSet; } } };
+  })();
+  const pageIds = ["page-overview","page-overview-scatter","page-overview-flows","page-overview-metro","page-overview-mscatter","page-export-basket",
+                   "page-doing","page-doing-metro","page-constraints","page-constraints-diagnose","page-branch-analysis","page-levers","page-extras"];   /* [port] */
+  if (FLOWS_HOME) pageIds.splice(pageIds.indexOf("page-overview-flows") + 1, 0, "page-overview-flows-out");
+  DEEP_IDS.forEach(id => { const k = pageIds.indexOf(id); if (k >= 0) pageIds.splice(k, 1); });   /* the Deep dive: not beats */
 
   /* ---------- view switching ---------- */
   let landingAnim=false;
@@ -215,9 +574,10 @@ export function initPage(){
 
   /* ---------- journey state ---------- */
   const sectionDefs=[
-    {name:"Who am I?", pages:["page-overview","page-overview-scatter","page-overview-flows"].concat(FLOWS_HOME ? ["page-overview-flows-out"] : []).concat(["page-overview-metro","page-overview-mscatter","page-overview-compare","check-overview","apply-overview"]), entry:"page-overview"},
-    {name:"Metro Industries",    pages:["page-export-basket","tierSection","specializedSection","check-export","apply-export"], entry:"page-export-basket"},
-    {name:"Worker Flows", pages:["page-admin-mix","adminWhoFills","adminResidentsOut","adminBalance","adminJobsHere","adminResidents","adminSpecialized","adminExchange","adminGauge","am2Bars","am2Compare","check-adminmix","apply-adminmix"], entry:"page-admin-mix"},
+    {name:"Who am I as a place and metro?", pages:["page-overview","page-overview-scatter","page-overview-flows"].concat(FLOWS_HOME ? ["page-overview-flows-out"] : []).concat(["page-overview-metro","page-overview-mscatter","check-overview","apply-overview"]).filter(id => DEEP_IDS.indexOf(id) < 0), entry:"page-overview"},
+    {name:"What do my metro and I produce?", pages:["page-export-basket","tierSection","specializedSection","adminCountsSection","adminSharesSection","adminNetSection","check-export","apply-export"], entry:"page-export-basket"},
+    /* Part 1's third chapter (2026-11-02, Nil: "under part 1: add How am I doing?"): two beats, drawn 2026-11-12 (window.DOINGVIEW); the second is a step of the first page's scrolly, as the section before's are */
+    {name:"How am I doing?", pages:["page-doing","page-doing-metro"], entry:"page-doing"},
     {name:"Constraints Diagnosis",pages:["page-constraints","page-constraints-diagnose","page-branch-analysis"],entry:"page-constraints"},   /* [port] */
     {name:"Levers for Change",pages:["page-levers"], entry:"page-levers"},   /* [port] */
     /* Well-built pieces outside the storyline; the anchor id is listed so
@@ -237,7 +597,7 @@ export function initPage(){
   ["page-overview",
    "page-export-basket"].forEach(p=>visitedPages.add(p));
   savedInsights.push({
-    section:"Metro Industries · Put in Practice",
+    section:"What do my metro and I produce? · Put in Practice",
     city:"Boston, United States of America",
     span:"10 years",
     text:"Boston's export basket leans heavily on knowledge services — scientific research, software, and higher education dominate the treemap. The opportunity seems to be in translating that research strength into advanced manufacturing; the constraint is likely housing costs, which the scatter plot hints at through fast wage growth but slow population growth."
@@ -524,7 +884,8 @@ export function initPage(){
       }
     });
   },{root:pagesRoot, rootMargin:"-30% 0px -30% 0px", threshold:0});
-  pageIds.forEach(id=>{ const el=document.getElementById(id); if(el) observer.observe(el); });   /* [port] */
+  /* a page listed but not in the document is skipped, not thrown on (a throw here would stop the whole script) */
+  pageIds.forEach(id=>{ const el=document.getElementById(id); if(el) observer.observe(el); });
 
   // Rail highlight: pick whichever page fills the most of the viewport.
   // A ratio-of-element threshold can never be satisfied by a page taller than
@@ -667,7 +1028,14 @@ export function initPage(){
       def: "A metropolitan statistical area: a dense core and the counties tied to it by commuting, as the US Census draws it. The Boston MSA has 130 places and 5.0 million people (2024)." },
     peers: { name: "The five peer metros",
       def: "Washington, Seattle, San Diego, Denver and Baltimore, the metros the reference build compares Boston with. The mark is their share of an industry's jobs, taken together, against the nation's.",
-      stats: true }
+      stats: true },
+    /* beat 4's opt-2 (2026-10-27): the treemap's level line */
+    split: { name: "The split inside each block",
+      def: "LODES counts how many of Boston’s jobs go to its own residents for three broad groups of work only: goods, trade and transport, and services. Within each group, the same share of Boston’s residents in every sector is taken to work inside the city, so each sector’s split is an estimate; the totals, 190K and 528K, are counted. Agriculture, 101 jobs, and mining, 13, are too small to draw.", noMore: true },
+    /* the same estimate under opt-3's flow diagram (2026-10-28): no blocks there, and agriculture and mining are drawn,
+       inside "10 other sectors"; beat 5's lede takes this key while opt-3 is on */
+    splitSk: { name: "The split within each sector",
+      def: "LODES counts how many of Boston’s jobs go to its own residents for three broad groups of work only: goods, trade and transport, and services. Within each group, the same share of Boston’s residents in every sector is taken to work inside the city, so each sector’s split is an estimate; the totals, 528K, 190K and 157K, are counted, as are the metro’s jobs in each sector.", noMore: true }
   };
   /* the metro and its peers side by side, from the data file's peerStats */
   const peerStatsHtml = () => {
@@ -855,8 +1223,10 @@ export function initPage(){
     };
 
     const LINE_C = {
-      "Who am I?": "#255862",
-      "Metro Industries": "#b97f4e",
+      "Who am I as a place and metro?": "#255862",
+      "What do my metro and I produce?": "#b97f4e",
+      /* the change scale's light teal, the one step the line did not use (2026-11-02) */
+      "How am I doing?":       "#67929f",
       "Constraints Diagnosis":      "#2f7d6a",
       "Levers for Change":     "#7f451e",
       "Extras":                "#7f8f95"
@@ -1623,14 +1993,91 @@ export function initPage(){
   if(window.L && document.getElementById("ovMap")){
     ovLeaflet=L.map("ovMap",{
       zoomControl:false,zoomSnap:0,scrollWheelZoom:false,dragging:true,
-      touchZoom:true,doubleClickZoom:true,boxZoom:false,keyboard:false
+      touchZoom:true,doubleClickZoom:true,boxZoom:false,keyboard:false,
+      /* a cap of its own: Leaflet takes one only from tile layers, and without CARTO's (19) a map measured 0 wide
+         fits its bounds at Infinity and the camera goes NaN; 19 is CARTO's, 2 is under the US view on a phone */
+      maxZoom:19,minZoom:2
     }).setView([42.33,-71.06],11.4);
-    /* the reference prototype's basemap: keyed (no watermark) and unlabeled
-       — place names come from our own layers, not the tiles */
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png?key=cb1_2cj5_1_8b7a9623181e81c92fa93a4d",{
-      attribution:"&copy; OpenStreetMap contributors &copy; CARTO",
-      subdomains:"abcd",maxZoom:19
-    }).addTo(ovLeaflet);
+    /* the basemap is the reference site's (main.dkqbdkgipsx94.amplifyapp.com,
+       2026-11-02): OpenFreeMap's vector tiles drawn as "paper", unlabeled and
+       without boundaries, in its landing palette: the blue-grey water and the
+       greener paper of its --color-paper-* tokens (since 2026-11-02 pm, Nil:
+       "see how the water has a different color"). Its grain and scrim stay
+       out; the reference fades them on docking. Drawn by MapLibre under
+       Leaflet, so every layer below is as it was. The basemap study (opt,
+       "Basemap"; ?basemap=) keeps the palette the reference blends to once
+       docked (grey water, "section") and the earlier CARTO tiles; CARTO is
+       also the fallback when WebGL or the scripts are missing. */
+    const BASEMAPS = { section:"section", landing:"landing", carto:"carto" };
+    const BASEMAP_DEFAULT = "landing";
+    const PAPER = {
+      section:{ paper:"#f2f3f0", water:"#c2c8ca", waterway:"#c1ced2", green:"#e6e9e5", greenDeep:"#dce0dc", urban:"#eaeae6", quiet:"#eeefeb", building:"#eaeae5", roadInk:"#d5d5d5", road:"#ffffff", rail:"#dddddd" },
+      landing:{ paper:"#f6f7f4", water:"#c7d3d5", waterway:"#bfd0d3", green:"#e3e8e1", greenDeep:"#d7ded3", urban:"#eceeea", quiet:"#eef0ec", building:"#e7e9e3", roadInk:"#d2d6d2", road:"#ffffff", rail:"#d8dbd7" } };
+    /* the reference's style, layer for layer: widths grow with zoom on its 1.45 curve */
+    const zw = s => ["interpolate", ["exponential", 1.45], ["zoom"], ...s.flat()];
+    const cls = (...v) => ["in", ["get", "class"], ["literal", v]];
+    const ROADS = [
+      { id:"trunk", filter:cls("motorway","trunk"), minzoom:5, fill:[[5,.4],[9,1],[12,2.4],[14,4.6],[17,14]], casing:[[5,.9],[9,1.8],[12,3.6],[14,6.4],[17,18]] },
+      { id:"primary", filter:cls("primary"), minzoom:7, fill:[[7,.3],[10,.8],[13,1.9],[15,3.4],[17,10]], casing:[[7,.7],[10,1.4],[13,2.9],[15,4.9],[17,13]] },
+      { id:"secondary", filter:cls("secondary","tertiary"), minzoom:9, fill:[[9,.25],[12,.7],[14,1.5],[17,7]], casing:[[9,.6],[12,1.2],[14,2.3],[17,9.5]] },
+      { id:"minor", filter:cls("minor","service","track"), minzoom:12, fill:[[12,.2],[14,.7],[16,1.8],[18,5]], casing:[[12,.55],[14,1.3],[16,2.8],[18,7]] } ];
+    const paperStyle = p => ({ version:8, name:"paper", sources:{ omt:{ type:"vector", url:"https://tiles.openfreemap.org/planet" } }, layers:[
+      { id:"paper", type:"background", paint:{ "background-color":p.paper } },
+      { id:"landcover", type:"fill", source:"omt", "source-layer":"landcover", filter:["any", cls("wood","grass","scrub"), ["==", ["get","subclass"], "recreation_ground"]], paint:{ "fill-color":p.green } },
+      { id:"park", type:"fill", source:"omt", "source-layer":"park", paint:{ "fill-color":p.greenDeep } },
+      { id:"landuse-urban", type:"fill", source:"omt", "source-layer":"landuse", minzoom:6, filter:cls("residential","suburb","neighbourhood"), paint:{ "fill-color":p.urban } },
+      { id:"landuse-quiet", type:"fill", source:"omt", "source-layer":"landuse", filter:cls("cemetery","stadium","pitch","hospital","school"), paint:{ "fill-color":p.quiet } },
+      { id:"water", type:"fill", source:"omt", "source-layer":"water", paint:{ "fill-color":p.water } },
+      { id:"waterway", type:"line", source:"omt", "source-layer":"waterway", minzoom:8, paint:{ "line-color":p.waterway, "line-width":zw([[8,.4],[12,1.1],[16,4]]) } },
+      { id:"building", type:"fill", source:"omt", "source-layer":"building", minzoom:13.5, paint:{ "fill-color":p.building, "fill-opacity":zw([[13.5,0],[15,.85]]) } },
+      { id:"runway", type:"line", source:"omt", "source-layer":"aeroway", minzoom:10, filter:cls("runway","taxiway"), paint:{ "line-color":p.quiet, "line-width":zw([[10,.8],[13,3],[16,12]]) } },
+      { id:"rail", type:"line", source:"omt", "source-layer":"transportation", minzoom:11, filter:cls("rail","transit"), paint:{ "line-color":p.rail, "line-width":zw([[11,.4],[14,.9],[17,2.4]]), "line-dasharray":[3,2] } },
+      ...["casing", "fill"].flatMap(part => ROADS.map(r => ({ id:"road-" + r.id + "-" + part, type:"line", source:"omt", "source-layer":"transportation", minzoom:r.minzoom, filter:r.filter,
+        layout:{ "line-cap":"round", "line-join":"round" }, paint:{ "line-color": part === "casing" ? p.roadInk : p.road, "line-width": zw(r[part]) } }))) ] });
+    const hasGL = (() => { if (!window.maplibregl || !L.maplibreGL) return false;
+      try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
+    /* the plugin, kept still while the map has no size: the first beats open with #ovMap 0 wide, and a camera
+       move passed to MapLibre then has no projection and throws. MapLibre's own resize watch is off (trackResize)
+       so it never sizes itself to nothing; the layer resizes it once Leaflet has a size again (its resize event) */
+    const sized = m => { const s = m && m.getSize(); return !!(s && s.x > 0 && s.y > 0); };
+    const guard = name => function(e){ if (!sized(this._map) || !this._glMap) return; try { return L.MaplibreGL.prototype[name].call(this, e); } catch (err) {} };
+    const PaperGL = hasGL ? L.MaplibreGL.extend({
+      _update: guard("_update"), _pinchZoom: guard("_pinchZoom"), _animateZoom: guard("_animateZoom"),
+      _zoomEnd(){ if (!sized(this._map) || !this._glMap){ this._zooming = false; return; } try { L.MaplibreGL.prototype._zoomEnd.call(this); } catch (err) { this._zooming = false; } },
+      _transitionEnd(){ L.Util.requestAnimFrame(function(){
+        if (!this._map || !this._glMap || !sized(this._map)) return;
+        const zoom = this._map.getZoom(), center = this._map.getCenter(), offset = this._map.latLngToContainerPoint(this._map.getBounds().getNorthWest());
+        this._resizeContainer(); L.DomUtil.setTransform(this._glMap._actualCanvas, offset, 1);
+        try { this._glMap.resize(); this._glMap.once("moveend", () => this._zoomEnd()); this._glMap.jumpTo({ center: [center.lng, center.lat], zoom: zoom - 1 }); }
+        catch (err) { this._zooming = false; } }, this); }
+    }) : null;
+    let baseLayer = null, baseKind = null;
+    const setBasemap = kind => {
+      if (!BASEMAPS[kind]) kind = BASEMAP_DEFAULT;
+      if (kind !== "carto" && !hasGL) kind = "carto";
+      if (kind === baseKind) return baseKind;
+      const glMap = baseLayer && baseKind !== "carto" && baseLayer.getMaplibreMap && baseLayer.getMaplibreMap();
+      if (glMap && kind !== "carto") glMap.setStyle(paperStyle(PAPER[kind]));
+      else {
+        if (baseLayer) ovLeaflet.removeLayer(baseLayer);
+        baseLayer = kind === "carto"
+          ? L.tileLayer("https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png?key=cb1_2cj5_1_8b7a9623181e81c92fa93a4d",{
+              attribution:"&copy; OpenStreetMap contributors &copy; CARTO", subdomains:"abcd", maxZoom:19 })
+          : new PaperGL({ style:paperStyle(PAPER[kind]), interactive:false, attributionControl:false, trackResize:false,
+              attribution:'<a href="https://openfreemap.org">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>' });
+        baseLayer.addTo(ovLeaflet);
+      }
+      /* the container's ground is the paper's, so a pan's uncovered edge and the first frame match it;
+         a :root property, not an inline style, since the landing's run wipes #ovMap's style when it ends */
+      document.getElementById("ovMap").dataset.basemap = kind;
+      if (kind !== "carto") document.documentElement.style.setProperty("--ov-paper", PAPER[kind].paper);
+      baseKind = kind;
+      return baseKind;
+    };
+    window.ovBasemap = { set: k => { const got = setBasemap(k); try { const u = new URL(location.href);
+        if (got === BASEMAP_DEFAULT) u.searchParams.delete("basemap"); else u.searchParams.set("basemap", got); history.replaceState(history.state, "", u); } catch (e) {} return got; },
+      mode: () => baseKind, gl: hasGL };
+    setBasemap((location.search.match(/[?&]basemap=(section|landing|carto)\b/) || [, BASEMAP_DEFAULT])[1]);
     // Read from :root so the map cannot drift from the thumbnails and knobs
     // that are meant to be repeating it.
     const geo = n => getComputedStyle(document.documentElement)
@@ -1639,9 +2086,15 @@ export function initPage(){
     // interactive:false, or this fill (the whole metro) would swallow every
     // click and hover meant for the places under it
     const msaOpts = { interactive:false, color:GEO_METRO, weight:2, dashArray:"6 6", fillColor:GEO_CITY, fillOpacity:.04 };
+    const cityOpts = { interactive:false, color:GEO_CITY, weight:2, fillColor:GEO_CITY, fillOpacity:.45 };
+    /* Mark colours opt-4 Lighter, the one set since the hand-off: a thinner outline and a pale wash, so the streets and
+       names read through. The metro's dashed outline at .8, not .6 (2026-11-03): .6 of --geo-metro on the paper reads
+       about 2.6 to 1, under the 3 to 1 a mark needs; .8 holds about 3.5. Set before the metro layer is drawn, which
+       read the full-strength values until then */
+    const softMap = () => { Object.assign(cityOpts, { weight:1.5, fillOpacity:.14 }); Object.assign(msaOpts, { weight:1.5, opacity:.8 }); };
+    softMap();
     ovMsaLayer = (WHO_GEO ? L.geoJSON(WHO_GEO.msa, { interactive:false, style: () => msaOpts })
                           : L.polygon(msaPoly, msaOpts)).addTo(ovLeaflet);
-    const cityOpts = { interactive:false, color:GEO_CITY, weight:2, fillColor:GEO_CITY, fillOpacity:.45 };
     ovCityLayer = (WHO_GEO ? L.geoJSON(WHO_GEO.boston, { interactive:false, style: () => cityOpts })
                            : L.polygon(cityPoly, cityOpts)).addTo(ovLeaflet);
 
@@ -1681,7 +2134,8 @@ export function initPage(){
                      gain: rankBy(gainList, f => netV(f.properties)), loss: rankBy(lossList, f => -netV(f.properties)) };
       const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
       const tipName = q => '<b class="tc-name">' + esc(q.name.replace(/ (Town|city)$/, "")) + (q.state && q.state !== "MA" ? ", " + esc(q.state) : "") + '</b>';
-      const tipRank = (k, q, of, words) => RANK[k].has(q) ? '<span class="tc-rank">' + ord(RANK[k].get(q)) + ' of ' + of + ' admins' + (words ? ' ' + words : '') + '</span>' : '';
+      /* no rank in the cards (2026-11-03, Nil: "remove ranking from tooltips - Who comes in, who goes out"); RANK and ord kept for a return */
+      const tipRank = () => '';
       const tipRow = (k, n, words) => '<span class="tc-row tc-row--' + k + '">' + ICO[k] + '<span><b>' + fmtN(n) + '</b> ' + words + '</span></span>';
       const tipSub = t => '<span class="tc-sub">' + t + '</span>';
       /* a town's card opens above the pointer or finger; where that would run off the map's top (the short band
@@ -1736,8 +2190,9 @@ export function initPage(){
             return { color: EDGE, weight: 1, opacity: 1, fillColor: WHO_SHADE.col("net", v), fillOpacity: WHO_SHADE.op }; },
           onEachFeature: (f, l) => { const q = f.properties, v = net(q);
             l.bindTooltip(tipName(q) +
-              '<span class="tc-head tc-head--' + (v > 0 ? "in" : v < 0 ? "out" : "even") + '">' + (v > 0 ? 'Boston gains ' + fmtN(v) + ' workers' : v < 0 ? 'Boston loses ' + fmtN(-v) + ' workers' : 'Boston neither gains nor loses workers') + '</span>' +
-              (v > 0 ? tipRank("gain", q, gainList.length, "where Boston gains") : v < 0 ? tipRank("loss", q, lossList.length, "where Boston loses") : '') +
+              /* within 100 of even the map paints the admin grey (2026-11-02): its card says so before the figure */
+              '<span class="tc-head tc-head--' + (Math.abs(v) < 100 ? "even" : v > 0 ? "in" : "out") + '">' + (Math.abs(v) < 100 ? 'About even: Boston ' + (v > 0 ? 'receives ' + fmtN(v) + ' more workers than it sends' : v < 0 ? 'sends ' + fmtN(-v) + ' more workers than it receives' : 'sends as many workers as it receives') : v > 0 ? 'Boston receives ' + fmtN(v) + ' more workers than it sends' : 'Boston sends ' + fmtN(-v) + ' more workers than it receives') + '</span>' +
+              (v > 0 ? tipRank("gain", q, gainList.length, "where Boston is a net receiver") : v < 0 ? tipRank("loss", q, lossList.length, "where Boston is a net sender") : '') +
               tipRow("in", q.inWorkers || 0, "commute into Boston") +
               (q.outWorkers != null ? tipRow("out", q.outWorkers, "commute out of Boston to work here") : tipSub("Commuters out of Boston: not known for this admin")),
               { sticky: true, className: "who-tip", direction: "top", offset: [0, -10], opacity: 1 }); }
@@ -1768,6 +2223,7 @@ export function initPage(){
          hold the metro's zoom (2026-10-05), where the partners crowd round
          Boston, so most names stand off their place. */
       let whoMode = null, homeLead = "in";
+      document.addEventListener("who:marks", () => { softMap(); if (!whoMode) ovCityLayer.setStyle(cityOpts); if (!ovMsaHidden) ovMsaLayer.setStyle({ weight: msaOpts.weight, opacity: msaOpts.opacity }); });
       /* opt-2's modes draw the in side (beat A) or the leading side (beat B) */
       const baseOf = m => m === "homeA" ? "in" : m === "homeB" ? homeLead : m === "homeN" ? "net" : m;
       const declutter = () => {
@@ -1889,9 +2345,10 @@ export function initPage(){
         /* Boston keeps its teal on the commuting maps, a heavier edge, and
            its name instead of the chips (which would land on its neighbours) */
         /* on the commuting maps Boston takes the grey of those who live and
-           work there, as the dots have it (Nil, 2026-10-18), with a darker
-           grey edge; lighter in opt-2, where the grey dots land on it */
-        const fw = getComputedStyle(document.getElementById("ovWrap")), BOTHC = fw.getPropertyValue("--flow-both").trim() || "#9aa6aa", BOTHT = fw.getPropertyValue("--flow-both-text").trim() || "#5b686d";
+           work there, as the dots have it (Nil, 2026-10-18), edged in white
+           like every town (2026-11-07, Nil: "make Boston border white as well");
+           lighter in opt-2, where the grey dots land on it */
+        const fw = getComputedStyle(document.getElementById("ovWrap")), BOTHC = fw.getPropertyValue("--flow-both").trim() || "#9aa6aa", BOTHT = fw.getPropertyValue("--white").trim() || "#fff";
         ovCityLayer.setStyle(mode ? Object.assign({}, cityOpts, { color: BOTHT, weight: 2, fillColor: BOTHC, fillOpacity: window.whoFlowsHome && isHome(mode) ? homeCityOp : .85 }) : cityOpts);
         ovCityLayer.bringToFront();
         ovLeaflet.getContainer().classList.toggle("who-commute", !!mode);
@@ -1907,8 +2364,8 @@ export function initPage(){
        the metro has not been introduced yet. */
     /* Callout chips instead of in-shape tooltips: pinned to the frame's
        corners so no map size can clip them, each with a leader line to its
-       geography, hidden whenever the target leaves the frame. Clicking one
-       opens the same boundary dialog the Viewing badges do. */
+       geography, hidden whenever the target leaves the frame. They are
+       labels only; clicking does nothing (2026-11-03). */
     const co = document.createElement("div");
     co.className = "map-callouts";
     co.innerHTML =
@@ -1916,10 +2373,8 @@ export function initPage(){
         '<line class="mc-line mc-line--city"/><circle class="mc-dot mc-dot--city" r="2.6"/>' +
         '<line class="mc-line mc-line--metro"/><circle class="mc-dot mc-dot--metro" r="2.6"/>' +
       '</svg>' +
-      '<button type="button" class="mc-chip mc-chip--city" onclick="openGeoMap(\'city\')" ' +
-        'title="See this geography on the map"><span class="city-short">Boston</span> Admin</button>' +
-      '<button type="button" class="mc-chip mc-chip--metro" onclick="openGeoMap(\'metro\')" ' +
-        'title="See this geography on the map"><span class="city-short">Boston</span> Metro</button>';
+      '<span class="mc-chip mc-chip--city"><span class="city-short">Boston</span> Admin</span>' +
+      '<span class="mc-chip mc-chip--metro"><span class="city-short">Boston</span> Metro</span>';
     ovLeaflet.getContainer().appendChild(co);
 
     /* zoom in / out / reset — reset refits whatever the story is showing */
@@ -2045,6 +2500,30 @@ export function initPage(){
       n.textContent = (i + 1) + "/" + blocks.length;
       c.appendChild(n);
       b.insertBefore(c, head);
+    });
+  })();
+
+  /* the same counter on a chapter written as plain pages (How am I doing?, 2026-11-02): a page
+     with the class beat-page takes it, named from sectionDefs and numbered from the chapter's own
+     beat pages, so adding or dropping one cannot leave the numbers stale */
+  (function(){
+    sectionDefs.forEach(sd => {
+      const beats = sd.pages.map(id => document.getElementById(id))
+        .filter(el => el && el.classList.contains("beat-page"));
+      beats.forEach((b, i) => {
+        if (b.querySelector(":scope > .ct-eyebrow")) return;
+        const c = document.createElement("span");
+        c.className = "ct-eyebrow";
+        c.textContent = sd.name + " ";
+        const n = document.createElement("b"); n.className = "ct-count";
+        n.textContent = (i + 1) + "/" + beats.length;
+        /* "1/2" is read literally; a screen reader is told the step instead */
+        n.setAttribute("aria-hidden", "true");
+        const sr = document.createElement("span"); sr.className = "mi-sr";
+        sr.textContent = " step " + (i + 1) + " of " + beats.length;
+        c.append(n, sr);
+        b.insertBefore(c, b.querySelector(":scope > .page-head") || b.firstChild);
+      });
     });
   })();
 
@@ -2385,7 +2864,7 @@ export function initPage(){
   }
   function sectionChecksDataUpstream(){
     return {
-      "Who am I?": {
+      "Who am I as a place and metro?": {
         slug: "overview",
         qs: [
           { q: "Which geography does most of the diagnosis read at?",
@@ -2401,21 +2880,21 @@ export function initPage(){
         prompt: "What single fact about your city would you flag for a colleague, and what would you want to check next?",
         ph: "The commuting numbers surprised me because…"
       },
-      "Metro Industries": {
+      "What do my metro and I produce?": {
         slug: "export",
         qs: [
-          { q: "Which sector’s metro jobs sit most disproportionately inside Boston proper?",
-            opts: [["Manufacturing",0],["Financial Activities",1],["Natural Resources",0]],
-            fb: "Financial Activities — 43% of the metro’s finance jobs are inside the city, against 30% of the metro’s jobs overall." },
-          { q: "Roughly what share of all the metro’s jobs sit inside Boston proper?",
-            opts: [["About 30%",1],["About 54%",0],["About 85%",0]],
-            fb: "About 30% — close to a third of the metro’s work happens inside the administrative boundary." },
-          { q: "Boston is a net … of workers.",
-            opts: [["importer — 206 jobs for every 100 its residents hold",1],["exporter — more residents leave than workers arrive",0],["neither — the flows balance",0]],
-            fb: "A net importer: 688K jobs sit inside Boston against 334K held by its residents — 206 for every 100." }
+          { q: "Which sector\u2019s metro jobs sit most disproportionately inside Boston?",
+            opts: [["Manufacturing",0],["Finance & insurance",1],["Education",0]],
+            fb: "Finance & insurance: 49% of the metro\u2019s finance jobs are inside the city, against 26% of the metro\u2019s jobs overall. Education, at 27%, is about the city\u2019s own share." },
+          { q: "Roughly what share of all the metro\u2019s jobs are inside Boston?",
+            opts: [["About a quarter",1],["About half",0],["Nearly all of them",0]],
+            fb: "About a quarter, 26%. Only 14% of the metro\u2019s working residents live in Boston, which is why it hosts 2.1 jobs for every one its residents hold." },
+          { q: "Boston is a \u2026",
+            opts: [["business admin: 2.1 jobs inside the city for every job its residents hold",1],["residential admin: more residents leave for work than workers arrive",0],["balanced admin: the two counts match",0]],
+            fb: "A business admin: 719K jobs inside Boston against 348K its residents hold, and the city receives 371K more workers than it sends on a working day. Only in manufacturing, management of companies, agriculture and mining do its residents out-work the city, by under 1,000 together." }
         ],
         prompt: "Which part of your city’s economic mix surprised you, and what does it suggest about what the city could sell more of?",
-        ph: "The exchange with Cambridge suggests…"
+        ph: "That Boston hosts half the metro\u2019s finance jobs suggests\u2026"
       },
       "Constraints Diagnosis": {
         slug: "constraints",
@@ -2765,6 +3244,8 @@ export function initPage(){
     ovZoom(snap === true);
   };
   window.whoRelease = () => { ovHold = null; };
+  /* the Deep dive's hold: the beat that is the reader's now stays so under the window, with no move of the camera */
+  window.whoHold = () => { const i = ovBeatBlocks.findIndex(b => b.classList.contains("is-on")); if (i >= 0) ovHold = i; };
   /* the presenter's frame took a new size: the map is told, and the camera set for it */
   window.whoPresFit = () => { if (!ovLeaflet) return; ovLeaflet.invalidateSize({ animate: false }); ovZoom(true); if (window.whoHome) window.whoHome.declutter(); };
   /* map states for the ov2 scrolly — one call per step: city view first,
@@ -2780,7 +3261,7 @@ export function initPage(){
       el.classList.add("msa-fade");
       el.classList.toggle("msa-off", !show);
     } else {
-      ovMsaLayer.setStyle(show ? { opacity: 1, fillOpacity: .04 }
+      ovMsaLayer.setStyle(show ? { opacity: .8, fillOpacity: .04 }
                                : { opacity: 0, fillOpacity: 0 });
     }
   };
@@ -2835,15 +3316,21 @@ export function initPage(){
      the two sections' boxes line up as the reader moves between them. Under
      900 the sections stack and the map keeps its own rules. */
   (function(){
-    const wrap = document.getElementById("ovWrap"), sec = document.getElementById("page-export-basket");
+    const wrap = document.getElementById("ovWrap"), sec = document.getElementById("page-export-basket"), mfig = document.getElementById("miFigure");
     if (!wrap || !sec || typeof ResizeObserver === "undefined") return;
-    let last = "";
+    let last = "", held = false;
     const sync = () => {
       const st = sec.querySelector(".ct-stage"), p = sec.querySelector(".ct-panel");
       if (!st || !p || window.innerWidth < 900 || p.classList.contains("is-presenting")){
         if (last){ wrap.style.removeProperty("--ov-map-top"); wrap.style.removeProperty("--ov-map-h"); last = ""; if (ovLeaflet) ovLeaflet.invalidateSize(); }
         return;
       }
+      /* not on the admin beats (2026-10-28): their charts stand at heights of their own, beat by beat and study by study
+         (the flow diagram 504px on beats 4 and 5, 550 on 6), and the box followed each, so Who am I? above grew and
+         shrank by three times the change under a rail jump's smooth scroll, and the jump overshot by up to 138px. The
+         two sections meet at the first beat, never at these: the box keeps the height it had on the treemap's beats */
+      if (mfig && mfig.classList.contains("is-admin")){ held = true; return; }
+      held = false;
       const a = st.getBoundingClientRect(), b = p.getBoundingClientRect();
       if (!b.height) return;
       const top = Math.round((parseFloat(getComputedStyle(st).top) || 0) + (b.top - a.top));
@@ -2860,6 +3347,8 @@ export function initPage(){
     const p0 = sec.querySelector(".ct-panel");
     if (p0) new ResizeObserver(later).observe(p0);
     window.addEventListener("resize", later);
+    /* a size missed while held is taken on the way back to the treemap's beats */
+    if (mfig) new MutationObserver(() => { if (held && !mfig.classList.contains("is-admin")) later(); }).observe(mfig, { attributes: true, attributeFilter: ["class"] });
     sync();
   })();
 
@@ -2892,8 +3381,10 @@ export function initPage(){
 
   const sectionIndexOf = id => sectionDefs.findIndex(sd => sd.pages.includes(id));
   /* the storyline's two parts, by section: 0 the city's profile (the first
-     three), 1 the diagnosis and the levers (the next two); the extras, the
+     two), 1 the diagnosis and the levers (the next two); the extras, the
      last section, belong to neither */
+  /* (three since 2026-11-02: Who am I?, What do my metro and I produce?, How am I doing?; everything
+     that asks which part a section is in asks this) */
   const partOf = k => k < 0 || k >= SECTIONS.length - 1 ? -1 : k <= 2 ? 0 : 1;
   const PART_NAMES = ["City Profile", "Diagnose & Act"];
 
@@ -2902,9 +3393,10 @@ export function initPage(){
     const prevSec = activeSec;
     activeSec = i;
     /* which of the two parts the reader is in, for the bar's part names:
-       the first three sections profile the city, the next two diagnose
+       the first two sections profile the city, the next two diagnose
        and act; the extras belong to neither */
-    document.documentElement.dataset.part = i <= 2 ? "1" : i <= 4 ? "2" : "";
+    /* (read from partOf since 2026-11-02, so the sections' count lives in one place) */
+    document.documentElement.dataset.part = partOf(i) < 0 ? "" : String(partOf(i) + 1);
     syncSectionHash();
     /* under the scroll layout the storyline's sections stand together in
        one scroll, under the two scrolls each part's do; the extras alone
@@ -3202,7 +3694,7 @@ export function initPage(){
       '<button type="button" class="mh-btn" aria-expanded="false" aria-controls="mhMenu" aria-label="Menu: Growth Lab, City Diagnosis, About, Glossary, My Learning Journey" title="Menu">' +
         '<svg viewBox="0 0 18 14" width="18" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1 1.5h16M1 7h16M1 12.5h16"/></svg></button>' +
       '<div class="mh-menu" id="mhMenu" role="group" aria-label="Site" hidden>' +
-        '<button type="button" class="mh-item mh-home" data-mh="home"><img src="assets/gl_logo.png" alt="Growth Lab"><span>Back to the start</span></button>' +
+        '<button type="button" class="mh-item mh-home" data-mh="home"><img src="legacy/assets/gl_logo.png" alt="Growth Lab"><span>Back to the start</span></button>' +
         '<a href="#" class="mh-item" data-mh="diag" aria-current="page">City Diagnosis</a>' +
         '<a href="#" class="mh-item" data-mh="about">About</a>' +
         '<a href="#" class="mh-item" data-mh="glossary">Glossary</a>' +
@@ -3365,7 +3857,7 @@ export function initPage(){
   document.querySelectorAll("p.lede").forEach(l => {
     const panel = l.nextElementSibling;
     if(!panel || !panel.classList.contains("collapsible-info")) return;
-    if(l.closest(".ov-wrap, #page-export-basket, #page-admin-mix")) return;
+    if(l.closest(".ov-wrap, #page-export-basket")) return;
     const row = document.createElement("div");
     row.className = "lede-row";
     l.parentNode.insertBefore(row, l);
@@ -3552,10 +4044,10 @@ export function initPage(){
        too it counts as part two's first section (2026-10-05, so the bar by
        part shows part two there, as Two scrolls does) */
     const seam = lay === "scroll" && document.getElementById("seam");
-    if (seam && on <= 2 && seam.getBoundingClientRect().top <= line) on = ks.find(k => partOf(k) === 1);
+    if (seam && partOf(on) === 0 && seam.getBoundingClientRect().top <= line) on = ks.find(k => partOf(k) === 1);
     if (on !== activeSec) showSection(on, false);
     if (lay !== "scroll") return;
-    if (seam && on <= 2){
+    if (seam && partOf(on) === 0){
       const crossed = seam.getBoundingClientRect().top <= line;
       document.documentElement.dataset.part = crossed ? "2" : "1";
     }
@@ -3565,20 +4057,336 @@ export function initPage(){
     trackT = setTimeout(() => { trackT = null; trackSection(); }, 80);
   }, { passive: true });
 
+  /* How am I doing? drawn (2026-11-12, Nil: "make sure the design system continues in section 3. All colors, layout,
+     control sentence, color should match with the previous section"): the chapter is the same composition as "What do
+     my metro and I produce?", two beats in the text column beside one framed figure the scroll drives (the same
+     mount(cfg), which calls setStep). The figure's head is a control sentence whose blank chooses the measure; each
+     beat's text carries the comparisons (ticks that are also the key) and a takeaway computed here from doing-2024.js */
+  window.DOINGVIEW = (function(){
+    const D = window.DOING;
+    const BASE = 2014, PEER_NAMES = D ? D.peers.map(p => p.replace(",", "")) : [];
+    const MEASURES = {
+      pop:   { pick: "Population", kind: "idx", title: "Population, 2014 = 100", unit: "people", note: "2006 to 2009 is the intercensal series." },
+      mig:   { pick: "Net migration", kind: "mig", title: "Net migration per 1,000 residents", note: "2020 is left out: its estimate covers April to July only. The US line is all US metros combined." },
+      emp:   { pick: "Employed residents", kind: "idx", title: "Employed residents, 2014 = 100", unit: "employed", note: "The US line is all US metros combined." },
+      jobs:  { pick: "Jobs located here", kind: "idx", title: "Jobs located here, 2014 = 100", unit: "jobs", note: "The data ends in 2023 and has no Boston Metro series. The US line is all the reference’s places combined." },
+      wage:  { pick: "Resident wages", kind: "usd", title: "Resident wages, dollars a year", note: "The US line is all US metros combined." },
+      jwage: { pick: "Wages of jobs located here", kind: "usd", title: "Wages of jobs located here", note: "" },
+      home:  { pick: "Home values", kind: "usd", title: "Home values, dollars", note: "The US line is all US metros combined." },
+      unemp: { pick: "Unemployment", kind: "pct", title: "Unemployment rate, percent", note: "The US line is all US metros combined." }
+    };
+    const BEATS = { "page-doing": ["pop", "mig", "emp", "jobs"], "page-doing-metro": ["wage", "jwage", "home", "unemp"] };
+    const LINES = [
+      { id: "boston", name: "Boston", say: "Boston" },
+      { id: "us", name: "US", say: "the US" },
+      { id: "metro", name: "Boston Metro", say: "Boston Metro" },
+      { id: "pa", name: "Peer average", say: "the peer average" }
+    ];
+    const MINUS = "−";
+    /* numbers for reading: counts as the page rounds its commuting counts (673K, 4.9M), dollars as $106K */
+    const fmtN = n => window.fmtCount ? window.fmtCount(n) : String(Math.round(n));
+    const fmtUsd = n => n >= 999500 ? "$" + (n / 1e6).toFixed(1) + "M" : "$" + Math.round(n / 1e3) + "K";
+    const fmt1 = n => (n < 0 ? MINUS : "") + Math.abs(n).toFixed(1);
+    const r1 = n => Math.round(n * 10) / 10;
+    const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+    const firstIdx = (a, lo, hi) => { for (let i = lo; i <= hi; i++) if (a[i] != null) return i; return -1; };
+    const lastIdx = (a, lo, hi) => { for (let i = hi; i >= lo; i--) if (a[i] != null) return i; return -1; };
+    const S = k => D && D.series[k];
+    const iBase = D ? D.years.indexOf(BASE) : -1, iEnd = D ? D.years.length - 1 : -1;
+    /* the peer average of a level: the four peers' mean where all four have a value */
+    const peerMean = arrs => arrs[0].map((_, i) => arrs.every(a => a[i] != null) ? mean(arrs.map(a => a[i])) : null);
+    const toIdx = a => a[iBase] == null ? a.map(() => null) : a.map(v => v == null ? null : v / a[iBase] * 100);
+    /* what the chart draws for a measure: one array per line, aligned to the years; null where a line has none */
+    function drawn(k){
+      const s = S(k), m = MEASURES[k]; if (!s) return null;
+      const f = m.kind === "idx" ? toIdx : a => a;
+      return { boston: f(s.boston), us: f(s.us), metro: s.metro ? f(s.metro) : null,
+        pa: peerMean(s.peers.map(f)) };
+    }
+    /* the last ten years in one figure per line: the yearly rate for counts and dollars (compound, between the
+       first and the last year the line has in 2014 to 2024), the average of the years there are for migration,
+       the first and last level for unemployment. The peer average is the mean of the four peers' own figures */
+    function stats(k){
+      const s = S(k), m = MEASURES[k]; if (!s) return null;
+      const span = a => [firstIdx(a, iBase, iEnd), lastIdx(a, iBase, iEnd)];
+      const one = a => { if (!a) return null; const [i0, i1] = span(a); if (i0 < 0 || i1 <= i0) return null;
+        if (m.kind === "mig"){ const v = a.slice(iBase, iEnd + 1).filter(x => x != null); return { v: mean(v), i0, i1 }; }
+        if (m.kind === "pct") return { v: a[i1], v0: a[i0], i0, i1 };
+        return { v: (Math.pow(a[i1] / a[i0], 1 / (D.years[i1] - D.years[i0])) - 1) * 100, last: a[i1], i0, i1 }; };
+      const ps = s.peers.map(one).filter(Boolean);
+      const b = one(s.boston);
+      return { kind: m.kind, boston: b, us: one(s.us), metro: one(s.metro),
+        pa: ps.length ? { v: mean(ps.map(p => p.v)), v0: m.kind === "pct" ? mean(ps.map(p => p.v0)) : undefined } : null,
+        from: b ? D.years[b.i0] : null, to: b ? D.years[b.i1] : null };
+    }
+    const list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+    /* Boston against the others, in words: "faster than the US and slower than Boston Metro" */
+    function verdict(b, others, hi, lo){
+      const up = others.filter(o => r1(b) > r1(o.v)), dn = others.filter(o => r1(b) < r1(o.v)), eq = others.filter(o => r1(b) === r1(o.v));
+      const all = g => g.length === others.length && g.length > 1 ? (g.length === 2 ? "both" : "all " + ["", "", "", "three"][g.length]) : list(g.map(o => o.say));
+      const parts = [];
+      if (up.length) parts.push(hi + " than " + all(up));
+      if (dn.length) parts.push(lo + " than " + all(dn));
+      if (eq.length) parts.push("level with " + all(eq));
+      return list(parts);
+    }
+    const others = st => LINES.slice(1).map(l => st[l.id] ? { id: l.id, say: l.say, v: st[l.id].v, v0: st[l.id].v0 } : null).filter(Boolean);
+    const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+    const pctYr = (v, up, down) => Math.abs(r1(v)) < 0.05 ? "held steady" : (v > 0 ? up : down) + " " + Math.abs(v).toFixed(1) + "% a year";
+    /* the takeaway of a measure: two or three plain sentences */
+    function takeaway(k){
+      const st = stats(k), m = MEASURES[k];
+      if (!st || !st.boston) return "The wages of the jobs located in Boston are not in the reference data yet. This measure will be drawn once they are.";
+      const o = others(st), b = st.boston, span = "from " + st.from + " to " + st.to;
+      /* the others in one sentence: the first with its verb, the rest with their figure only */
+      const rest = (first, f) => o.length ? " " + list([cap(first(o[0]))].concat(o.slice(1).map(f))) + "." : "";
+      if (st.kind === "idx" || st.kind === "usd"){
+        const up = st.kind === "usd" ? "rose" : "grew", down = st.kind === "usd" ? "fell" : "shrank";
+        const subj = { pop: "Boston’s population", emp: "The number of Boston residents with a job", jobs: "The number of jobs located in Boston",
+          wage: "Resident wages in Boston", home: "Home values in Boston" }[k];
+        const lvl = st.kind === "usd" ? fmtUsd(b.last) : fmtN(b.last);
+        const sgn = x => (x.v < 0 ? MINUS : "") + Math.abs(x.v).toFixed(1) + "%";
+        const where = { us: "in the US", metro: "in Boston Metro", pa: "for the peer average" };
+        return subj + " " + pctYr(b.v, up, down) + " " + span + ", to " + lvl + "." +
+          (st.kind === "usd" ? rest(x => "they " + pctYr(x.v, up, down) + " " + where[x.id], x => sgn(x) + " " + where[x.id])
+            : rest(x => x.say + " " + pctYr(x.v, up, down), x => x.say + " " + sgn(x))) +
+          (st.kind === "usd" ? " In Boston they rose " : " Boston grew ") + verdict(b.v, o, "faster", "slower") + ".";
+      }
+      if (st.kind === "mig")
+        return "Net migration to Boston averaged " + fmt1(b.v) + " people per 1,000 residents a year " + span + ", leaving out 2020." +
+          rest(x => x.say + " averaged " + fmt1(x.v), x => x.say + " " + fmt1(x.v)) +
+          " Boston drew " + verdict(b.v, o, "more movers", "fewer movers") + ".";
+      return "Unemployment in Boston went from " + b.v0.toFixed(1) + "% in " + st.from + " to " + b.v.toFixed(1) + "% in " + st.to + "." +
+        " In " + st.to + " the rate " + (o.length ? "was " + list(o.map(x => x.v.toFixed(1) + "% for " + x.say)) : "") + "." +
+        " Boston’s rate was " + verdict(b.v, o, "higher", "lower") + ".";
+    }
+    /* the figures the close and the seam card read */
+    function rates(){
+      if (!D) return null;
+      const g = k => stats(k);
+      return { pop: g("pop"), jobs: g("jobs"), wage: g("wage"), home: g("home"), unemp: g("unemp") };
+    }
+    /* the close's lines (3.2, "What is my growth question?"): three takeaways and the question. The comparison is
+       named after what the series is: all US cities combined for the jobs located, the US total for population,
+       all US metros combined for pay, unemployment and home values */
+    function closePoints(){
+      const R = rates(); if (!R || !R.pop.boston || !R.jobs.boston) return ["This chapter’s takeaways need its data."];
+      const p = v => Math.abs(v).toFixed(1) + "%";
+      const cmp = (a, b, hi, lo, eq) => r1(a) > r1(b) ? hi : r1(a) < r1(b) ? lo : eq;
+      const J = R.jobs, P = R.pop, W = R.wage, H = R.home, U = R.unemp;
+      const ratio = H.boston.last / H.us.last;
+      return [
+        "Boston adds jobs " + cmp(J.boston.v, J.us.v, "faster than", "slower than", "as fast as") + " US cities as a whole: the jobs located here grew " + p(J.boston.v) + " a year from " + J.from + " to " + J.to + ", against " + p(J.us.v) +
+          " for all US cities combined. Its population grew " + p(P.boston.v) + " a year from " + P.from + " to " + P.to + ", " + cmp(P.boston.v, P.us.v, "faster than", "slower than", "level with") + " the US at " + p(P.us.v) + ".",
+        "Residents’ pay rose " + p(W.boston.v) + " a year from " + W.from + " to " + W.to + ", " + cmp(W.boston.v, W.us.v, "faster than", "slower than", "level with") + " US metros at " + p(W.us.v) +
+          ", and unemployment was " + U.boston.v.toFixed(1) + "% in " + U.to + ", " + cmp(U.boston.v, U.us.v, "over", "under", "level with") + " the US metro rate of " + U.us.v.toFixed(1) + "%.",
+        "A typical home costs " + fmtUsd(H.boston.last) + ", " + (Math.abs(ratio - 2) < 0.15 ? "about twice" : ratio.toFixed(1) + " times") + " the US metro figure, " +
+          (r1(H.boston.v) < r1(H.us.v) ? "even though its price rose slower: " : "and its price rose: ") + p(H.boston.v) + " a year against " + p(H.us.v) + ".",
+        "Your growth question: Boston’s jobs and pay are growing, so why are so few more people living here?"
+      ];
+    }
+
+    /* ---- the figure and the two beats' text ---- */
+    const sample = id => '<svg class="dg-swatch" viewBox="0 0 26 10" width="26" height="10" aria-hidden="true"><path class="dg-l dg-l--' + id + '" d="M2 5H24"/></svg>';
+    const ORDER = Object.keys(BEATS);
+    const fig = document.getElementById("dgFigure");
+    const sides = ORDER.map(id => document.querySelector('.dg-side[data-beat="' + id + '"]'));
+    let v = null;
+    /* the blank is cut to the width of its chosen word, as the other sentences' blanks are */
+    function fitPick(sel){ const m = sel.parentNode && sel.parentNode.querySelector(".mi-measure"), o = sel.options[sel.selectedIndex]; if (!m || !o) return; m.textContent = o.text;
+      if (m.offsetWidth) sel.style.width = "calc(" + (m.offsetWidth / parseFloat(getComputedStyle(m).fontSize)).toFixed(3) + "em + 24px)"; }
+    function build(){
+      if (!fig || !D) return;
+      fig.innerHTML =
+        '<div class="mc-head"><p class="mi-sentence mc-title" id="dgSentence"><span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span>' +
+          '<select id="dgMeasure" aria-label="The measure the chart draws"></select></span> in <span class="city-short">Boston</span>, each year from ' + D.years[0] + ' to ' + D.years[iEnd] + '</p></div>' +
+        '<div class="mc-plot dg-plot" tabindex="0" role="group" aria-label="The chart, read year by year" aria-describedby="dgHow"><div class="dg-svg"></div><div class="rca-tip dg-tip" role="tooltip" hidden></div></div>' +
+        '<span class="mi-sr" id="dgHow">Use the left and right arrow keys to read each year.</span>' +
+        '<div class="placeholder-frame dg-none" hidden><span class="ph-title">Not in the reference yet</span><span class="ph-sub">The reference data has no wages by place of work, so this chart cannot be drawn.</span></div>' +
+        '<ul class="mc-key dg-key" hidden></ul>' +
+        '<p class="mc-note dg-src"></p><span class="mi-sr dg-live" aria-live="polite"></span>';
+      sides.forEach((side, b) => { if (!side) return;
+        side.innerHTML =
+          '<fieldset class="dg-cmp"><legend class="dg-lab">Compare with</legend><div class="dg-checks">' +
+            LINES.slice(1).map(l => '<label class="dg-check"><input type="checkbox" data-cmp="' + l.id + '" checked>' + sample(l.id) +
+              '<span>' + (l.id === "metro" ? '<span class="city-short">Boston</span> Metro' : l.name) + '</span><span class="dg-check-x" hidden>no data</span></label>').join("") +
+            '</div><p class="dg-peers">The peers: ' + PEER_NAMES.join(", ") + '.</p></fieldset>' +
+          '<div class="dg-take"><p class="dg-lab">Takeaway</p><p class="dg-take-p"></p></div>';
+        side.querySelector(".dg-cmp").addEventListener("change", ev => { const c = ev.target.closest("input[data-cmp]"); if (c) setCompare(c.dataset.cmp, c.checked); });
+      });
+      v = { beat: 0, keys: ORDER.map(id => BEATS[id][0]), on: { us: true, metro: true, pa: true }, hover: -1, w: 0,
+        sel: fig.querySelector("#dgMeasure"), plot: fig.querySelector(".dg-plot"), host: fig.querySelector(".dg-svg"), tip: fig.querySelector(".dg-tip"),
+        key: fig.querySelector(".dg-key"), src: fig.querySelector(".dg-src"), none: fig.querySelector(".dg-none"), live: fig.querySelector(".dg-live") };
+      v.sel.addEventListener("change", () => select(v.sel.value));
+      /* the pointer reads a year; a mouse leaving closes the card, a tap holds it until a tap elsewhere */
+      const at = ev => { if (!v.geo) return; const r = v.host.getBoundingClientRect(); show(v.geo.near(ev.clientX - r.left)); };
+      v.plot.addEventListener("pointermove", at);
+      v.plot.addEventListener("pointerdown", at);
+      v.plot.addEventListener("pointerleave", ev => { if (ev.pointerType === "mouse") show(-1); });
+      document.addEventListener("pointerdown", ev => { if (v.hover >= 0 && !v.plot.contains(ev.target)) show(-1); });
+      /* the keyboard: focus opens the latest year, the arrows step, Home and End jump, Escape closes */
+      v.plot.addEventListener("focus", () => { if (v.geo && v.plot.matches(":focus-visible")) show(v.geo.i1, true); });
+      v.plot.addEventListener("blur", () => show(-1));
+      v.plot.addEventListener("keydown", ev => { if (!v.geo) return;
+        const cur = v.hover < 0 ? v.geo.i1 : v.hover;
+        const to = ev.key === "ArrowLeft" ? cur - 1 : ev.key === "ArrowRight" ? cur + 1 : ev.key === "Home" ? v.geo.i0 : ev.key === "End" ? v.geo.i1 : null;
+        if (ev.key === "Escape"){ show(-1); return; }
+        if (to === null) return; ev.preventDefault(); show(Math.max(v.geo.i0, Math.min(v.geo.i1, to)), true); });
+      new ResizeObserver(() => { const w = v.host.clientWidth || v.none.clientWidth; if (!w || w === v.w) return; draw(); }).observe(fig);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitPick(v.sel));
+      ORDER.forEach((_, b) => side(b));
+      setStep(0);
+    }
+    /* a beat's text: its takeaway, and which comparisons its measure has */
+    function side(b){
+      const el = sides[b]; if (!el || !v) return;
+      const k = v.keys[b], s = S(k);
+      el.querySelector(".dg-take-p").textContent = takeaway(k);
+      /* a line the measure does not have: its box is disabled and says so; with no data at all the whole group is */
+      el.querySelector(".dg-cmp").disabled = !s;
+      el.querySelectorAll(".dg-check").forEach(lab => { const c = lab.querySelector("input"), none = !!s && c.dataset.cmp === "metro" && !s.metro;
+        c.disabled = none; c.checked = none ? false : v.on[c.dataset.cmp];
+        lab.classList.toggle("is-off", none || !s); lab.querySelector(".dg-check-x").hidden = !none; });
+    }
+    /* the scrolly's call: beat 0 the four counts of growth, beat 1 the four signs of whether it pays off */
+    function setStep(i){
+      if (!v) return; i = Math.max(0, Math.min(ORDER.length - 1, +i || 0));
+      fig.dataset.step = String(i);
+      if (i > 0 && typeof visitedPages !== "undefined") visitedPages.add(ORDER[i]);
+      /* the rail follows the beat: the second beat is a step of the first page's scrolly, which the rail's own
+         spy cannot see, so while the rail is on this chapter its two entries are set from here */
+      const lis = ORDER.map(id => document.querySelector('.rail .steps li[data-step="' + id + '"]'));
+      if (lis.some(li => li && li.classList.contains("active"))) lis.forEach((li, j) => { if (!li) return; li.classList.toggle("active", j === i);
+        const rb = li.querySelector("button"); if (rb){ if (j === i) rb.setAttribute("aria-current", "true"); else rb.removeAttribute("aria-current"); } });
+      if (v.beat === i && v.sel.options.length){ return; }
+      v.beat = i;
+      v.sel.innerHTML = BEATS[ORDER[i]].map(k => '<option value="' + k + '">' + MEASURES[k].pick + '</option>').join("");
+      figure();
+    }
+    function figure(){
+      const k = v.keys[v.beat], s = S(k);
+      v.sel.value = k; fitPick(v.sel);
+      v.hover = -1; v.live.textContent = "";
+      fig.classList.toggle("is-none", !s);
+      v.plot.hidden = !s; v.none.hidden = !!s;
+      v.src.textContent = s ? "Source: cities.taimur.sh. " + MEASURES[k].note : "Source: cities.taimur.sh, which has no wages by place of work.";
+      draw();
+    }
+    /* choose a measure: the beat it belongs to takes it, and the figure follows if that beat is the one on */
+    function select(k){
+      if (arguments.length > 1) k = arguments[1];
+      const b = ORDER.findIndex(id => BEATS[id].indexOf(k) >= 0); if (!v || b < 0) return;
+      v.keys[b] = k; side(b);
+      if (b === v.beat) figure();
+    }
+    function setCompare(id, on){ if (arguments.length > 2){ id = arguments[1]; on = arguments[2]; }
+      if (!v || !(id in v.on)) return; v.on[id] = !!on; ORDER.forEach((_, b) => side(b)); draw(); }
+    const valText = (kind, x) => kind === "usd" ? fmtUsd(x) : kind === "pct" ? x.toFixed(1) + "%" : kind === "mig" ? (x > 0 ? "+" : "") + fmt1(x) : x.toFixed(1);
+    function draw(){
+      const k = v.keys[v.beat], m = MEASURES[k], dr = drawn(k), key = v.key;
+      v.geo = null; v.tip.hidden = true;
+      const W = v.host.clientWidth || v.none.clientWidth; if (!W) return; v.w = W;
+      fitPick(v.sel);
+      /* the drawing keeps the box of the section before: 1.76 wide to 1 high, as the treemap's 880 by 500 */
+      const narrow = W < 560, yrs = D.years, N = yrs.length;
+      const H = Math.round(Math.max(narrow ? 230 : 280, Math.min(540, W / 1.76)));
+      v.none.style.height = H + "px";
+      if (!dr){ v.host.innerHTML = ""; key.hidden = true; return; }
+      const M = { t: narrow ? 52 : 38, r: narrow ? 12 : 152, b: 30, l: 48 }, IW = W - M.l - M.r, IH = H - M.t - M.b;
+      const lines = LINES.filter(l => l.id === "boston" || (v.on[l.id] && dr[l.id])).map(l => ({ l, a: dr[l.id] }));
+      const vals = []; lines.forEach(s => s.a.forEach(x => { if (x != null) vals.push(x); }));
+      if (m.kind === "mig") vals.push(0); if (m.kind === "idx") vals.push(100);
+      const pad = (Math.max.apply(null, vals) - Math.min.apply(null, vals)) * 0.06 || 1;
+      const y = d3.scaleLinear().domain([Math.min.apply(null, vals) - pad, Math.max.apply(null, vals) + pad]).nice(5).range([M.t + IH, M.t]);
+      if (m.kind === "pct" && y.domain()[0] < 0) y.domain([0, y.domain()[1]]);
+      const X = i => M.l + i * IW / (N - 1);
+      const i0 = Math.min.apply(null, lines.map(s => firstIdx(s.a, 0, N - 1))), i1 = Math.max.apply(null, lines.map(s => lastIdx(s.a, 0, N - 1)));
+      const tick = t => m.kind === "usd" ? (t ? fmtUsd(t) : "$0") : m.kind === "pct" ? t + "%" : m.kind === "mig" ? (t > 0 ? "+" : t < 0 ? MINUS : "") + Math.abs(t) : String(t);
+      const base = m.kind === "idx" ? 100 : m.kind === "mig" ? 0 : null;
+      let h = '<svg class="dg-chart" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + m.title + ', ' + yrs[i0] + ' to ' + yrs[i1] +
+        ': a line each for ' + list(lines.map(s => s.l.name)) + '. The takeaway beside the chart gives the reading.">';
+      /* what is drawn and its unit, over the plot */
+      h += '<text class="dg-axname" x="0" y="' + (narrow ? 14 : M.t - 17) + '">' + m.title + '</text>';
+      /* the last ten years, banded and named */
+      h += '<rect class="dg-band" x="' + X(iBase) + '" y="' + M.t + '" width="' + (X(N - 1) - X(iBase)) + '" height="' + IH + '"/>' +
+        '<text class="dg-bandlab" x="' + (X(N - 1) - 2) + '" y="' + (M.t - 17) + '" text-anchor="end">Last 10 years</text>';
+      y.ticks(5).forEach(t => { const yy = y(t);
+        h += '<line class="dg-grid' + (t === base ? " is-base" : "") + '" x1="' + M.l + '" x2="' + (M.l + IW) + '" y1="' + yy + '" y2="' + yy + '"/>' +
+          '<text class="dg-ytick' + (t === base ? " is-base" : "") + '" x="' + (M.l - 8) + '" y="' + (yy + 4.5) + '" text-anchor="end">' + tick(t) + '</text>'; });
+      h += '<line class="dg-ax" x1="' + M.l + '" x2="' + (M.l + IW) + '" y1="' + (M.t + IH) + '" y2="' + (M.t + IH) + '"/>';
+      [2006, 2010, 2014, 2019, 2024].forEach(yr => { const i = yrs.indexOf(yr); if (i < 0) return;
+        h += '<line class="dg-tickmark" x1="' + X(i) + '" x2="' + X(i) + '" y1="' + (M.t + IH) + '" y2="' + (M.t + IH + 4) + '"/>' +
+          '<text class="dg-xtick' + (yr === BASE || i === N - 1 ? " is-hl" : "") + '" x="' + X(i) + '" y="' + (H - 9) + '" text-anchor="' + (i === 0 ? "start" : i === N - 1 ? "end" : "middle") + '">' + yr + '</text>'; });
+      /* where the data starts, said quietly in the empty years: Boston's own first year; a line that starts
+         sooner (Boston Metro) is named beside it in the source note */
+      let late = "";
+      const b0 = firstIdx(dr.boston, 0, N - 1), sooner = lines.filter(s => s.l.id !== "boston" && firstIdx(s.a, 0, N - 1) < b0);
+      if (sooner.length) late = " Boston’s data starts in " + yrs[b0] + ", " + list(sooner.map(s => s.l.name + "’s in " + yrs[firstIdx(s.a, 0, N - 1)])) + ".";
+      else if (i0 > 0){ const room = X(i0) - X(0) - 14, t = "Data starts in " + yrs[i0];
+        if (room >= t.length * 6.7) h += '<text class="dg-startlab" x="' + (M.l + 8) + '" y="' + (M.t + IH - 10) + '">' + t + '</text>';
+        else if (room >= 11 * 6.7) h += '<text class="dg-startlab" x="' + (M.l + 8) + '" y="' + (M.t + IH - 27) + '">Data starts</text><text class="dg-startlab" x="' + (M.l + 8) + '" y="' + (M.t + IH - 10) + '">in ' + yrs[i0] + '</text>';
+        else late = " The data starts in " + yrs[i0] + "."; }
+      /* the lines, Boston last so it sits on top; a missing year breaks a line */
+      const path = a => { let d = "", pen = false; a.forEach((x, i) => { if (x == null){ pen = false; return; } d += (pen ? "L" : "M") + X(i).toFixed(1) + " " + y(x).toFixed(1); pen = true; }); return d; };
+      lines.slice().reverse().forEach(s => { h += '<path class="dg-l dg-l--' + s.l.id + '" d="' + path(s.a) + '"/>'; });
+      const ends = lines.map(s => { const i = lastIdx(s.a, 0, N - 1); return { s, i, x: X(i), y: y(s.a[i]), v: s.a[i] }; });
+      ends.forEach(e => { h += '<circle class="dg-end dg-f--' + e.s.l.id + '" cx="' + e.x + '" cy="' + e.y + '" r="' + (e.s.l.id === "boston" ? 4.5 : 3.2) + '"/>'; });
+      /* each line named at its end with its latest value; Boston's count under its name where the line is an index */
+      const real = S(k).boston, extra = m.kind === "idx" ? fmtN(real[lastIdx(real, 0, N - 1)]) + " " + m.unit : "";
+      if (!narrow){
+        const labs = ends.map(e => ({ e, y: e.y, h: e.s.l.id === "boston" && extra ? 34 : 18 })).sort((a, b) => a.y - b.y);
+        for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < labs[i - 1].h) labs[i].y = labs[i - 1].y + labs[i - 1].h;
+        const bot = M.t + IH + 8; let over = labs.length ? labs[labs.length - 1].y + labs[labs.length - 1].h - 9 - bot : 0;
+        if (over > 0){ labs[labs.length - 1].y -= over; for (let i = labs.length - 2; i >= 0; i--) if (labs[i + 1].y - labs[i].y < labs[i].h) labs[i].y = labs[i + 1].y - labs[i].h; }
+        labs.forEach(o => { const id = o.e.s.l.id;
+          h += '<text class="dg-endlab dg-t--' + id + '" x="' + (o.e.x + 9) + '" y="' + (o.y + 4.5) + '">' + o.e.s.l.name + ' <tspan class="dg-endval">' + valText(m.kind, o.e.v) + '</tspan></text>' +
+            (id === "boston" && extra ? '<text class="dg-endsub" x="' + (o.e.x + 9) + '" y="' + (o.y + 20.5) + '">' + extra + '</text>' : ""); });
+      }
+      h += '<g class="dg-hover" hidden><line class="dg-guide" y1="' + M.t + '" y2="' + (M.t + IH) + '"/>' + lines.map(s => '<circle class="dg-hd dg-f--' + s.l.id + '" r="4"/>').join("") + '</g></svg>';
+      v.host.innerHTML = h;
+      /* on a narrow screen the names move into a key under the chart */
+      key.hidden = !narrow;
+      key.innerHTML = narrow ? ends.map(e => '<li>' + sample(e.s.l.id) + '<span>' + e.s.l.name + '</span><b>' + valText(m.kind, e.v) + '</b>' +
+        (e.s.l.id === "boston" && extra ? '<span class="dg-key-x">' + extra + '</span>' : '') + '</li>').join("") : "";
+      v.src.textContent = "Source: cities.taimur.sh. " + m.note + late;
+      v.geo = { X, y, M, IW, IH, W, lines, i0, i1, near: px => Math.max(i0, Math.min(i1, Math.round((px - M.l) / IW * (N - 1)))) };
+      if (v.hover >= 0) show(Math.max(i0, Math.min(i1, v.hover)));
+    }
+    /* a year read: the guide, a dot on each line, and the card naming each line with its value */
+    function show(i, say){
+      const g = v.host.querySelector(".dg-hover"); v.hover = i;
+      if (!g || !v.geo || i < 0){ if (g) g.setAttribute("hidden", ""); v.tip.hidden = true; v.live.textContent = ""; return; }
+      const G = v.geo, k = v.keys[v.beat], m = MEASURES[k], x = G.X(i), real = S(k).boston;
+      g.removeAttribute("hidden");
+      const ln = g.querySelector(".dg-guide"); ln.setAttribute("x1", x); ln.setAttribute("x2", x);
+      const dots = g.querySelectorAll(".dg-hd");
+      const rows = G.lines.map((s, j) => { const val = s.a[i], d = dots[j];
+        if (val == null) d.setAttribute("hidden", ""); else { d.removeAttribute("hidden"); d.setAttribute("cx", x); d.setAttribute("cy", G.y(val)); }
+        return { name: s.l.name, id: s.l.id, t: val == null ? "no data" : valText(m.kind, val) + (s.l.id === "boston" && m.kind === "idx" && real[i] != null ? " <em>" + fmtN(real[i]) + " " + m.unit + "</em>" : "") }; });
+      v.tip.innerHTML = '<strong>' + D.years[i] + '</strong><div class="tip-sector">' + m.title + '</div><dl class="tip-grid">' +
+        rows.map(r => '<dt>' + sample(r.id) + r.name + '</dt><dd>' + r.t + '</dd>').join("") + '</dl>';
+      v.tip.hidden = false;
+      const tw = v.tip.offsetWidth, left = x + 14 + tw > G.W - 4 ? x - 14 - tw : x + 14;
+      v.tip.style.left = Math.max(4, Math.min(G.W - tw - 4, left)) + "px"; v.tip.style.top = (G.M.t + 6) + "px";
+      if (say) v.live.textContent = D.years[i] + ": " + rows.map(r => r.name + " " + r.t.replace(/<\/?em>/g, "")).join(", ") + ".";
+    }
+    function state(){ if (!v) return null;
+      return { beat: v.beat, key: v.keys[v.beat], keys: v.keys.slice(), on: Object.assign({}, v.on), hover: v.hover < 0 ? null : D.years[v.hover],
+        takeaway: sides[v.beat] ? sides[v.beat].querySelector(".dg-take-p").textContent : "" }; }
+    const redraw = () => { if (v) draw(); };
+    if (D && fig){ build(); window.addEventListener("resize", () => { clearTimeout(redraw.t); redraw.t = setTimeout(redraw, 120); }); }
+    return { setStep, select, setCompare, state, stats, takeaway, closePoints, rates, redraw, measures: MEASURES, beats: BEATS };
+  })();
   /* what each section leaves the reader with: three points, drafted from
      the section's own text and the facts its quiz turns on */
   const SEAL_POINTS = {
-    "Who am I?": [],
-    "Metro Industries": [
-      "2.3 million jobs across 877 industries, read three ways: by size, by the complexity of the work, and by how much of it can be sold outside the metro.",
-      "Sorted by tradability the mix falls into three tiers \u2014 traded, partly traded and local \u2014 and it is the traded tier that brings income in.",
-      "The metro\u2019s specializations are the traded industries it does far more of than a typical US metro, biotechnology R&amp;D among them: a matter of concentration, not size."
-    ],
-    "Worker Flows": [
-      "Two counts sit behind the city: 688K jobs inside its line and 334K jobs its residents hold \u2014 206 jobs here for every 100 residents hold. Boston is a net importer of workers.",
-      "Only one worker in four lives in the city, and its residents commute out too: 155K of their jobs are outside the line.",
-      "Finance and insurance is where the city most outdoes its metro, at 1.9\u00d7 the metro\u2019s share; Cambridge is its one near-even exchange."
-    ],
+    "Who am I as a place and metro?": [],
+    /* drawn instead, as Who am I?'s are: two cards in SEAL_KEYS (2026-10-28) */
+    "What do my metro and I produce?": [],
+    /* 3.2, "What is my growth question?" (2026-11-12): three takeaways and the question, their numbers computed
+       from window.DOING by DOINGVIEW.closePoints(). Keep the key even if emptied: without it the
+       chapter has no close, and part one's last close carries the Next into part two and anchors the seam */
+    "How am I doing?": window.DOINGVIEW.closePoints(),
     "Constraints Diagnosis": [
       "Every diagnosis starts with two questions, each read against the typical city: are people arriving or leaving, and is pay rising or falling?",
       "Boston\u2019s metro pairs fast pay growth with slow population growth \u2014 the mark of a supply constraint: people are being priced out.",
@@ -3599,8 +4407,35 @@ export function initPage(){
      population": the metro's most populous admin, drawn as its five largest), and is it a business or a
      residential admin (a needle: commuters in for every one out; above 1.25
      business, below 0.8 residential, between balanced). From who-2024.js. */
+  /* the metro's mark, as its icon circle draws it: in Who am I?'s snapshot card and in the produce chapter's first */
+  const ICO_METRO = '<svg class="sk-ico-metro" viewBox="0 0 30 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="15" cy="11" rx="13" ry="8.6" stroke-dasharray="2.6 3"/><path d="M10.5 15.5h9"/><path d="M12.2 15.5V10h3v5.5"/><path d="M16.6 15.5V7h3v8.5"/></svg>';
+  /* Who am I?'s first card (2026-11-07 as a third, whole-width card; 2026-11-08, Nil: "just have two panel ... First
+     panel is 'How does Boston compare with its metro?' use a comparison icon", then "look for ways to consolidate
+     this part, it looks too long ... we already show the numbers and bars in the previous sections, this should be
+     summary and takeaway. keep the information '3rd highest of 32'"): the question and its head on top, then a
+     compact list, a measure a line: its name, the gap from the metro in words, and the admin's rank among the metro's
+     admins at the right. No bars, no figures but the employed residents' count, whose metro figure is a placeholder.
+     From whoCompareSnap, the compare beat's own helpers, which the stats' script defines after the close is built:
+     until then an empty card stands in, and that script fills it */
+  const ICO_COMPARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M8 20v-7M16 20V5"/></svg>';
+  function whoSnapHtml(C){
+    if (!C) return '<div class="seal-key seal-key--cmp" data-snap hidden></div>';
+    const pop = C.rows.find(r => r.k === "population"), share = pop ? Math.round(pop.v / pop.m * 100) : null;
+    /* the population is the head's; the four others are the list, in the stats beats' order */
+    const rows = ["salary", "home_value", "unemployment", "employed"].map(k => C.rows.find(r => r.k === k)).filter(Boolean);
+    /* no "lower is better" hint here: the rank's own word ("17th lowest") says which way is good */
+    const row = r => '<div class="sk-cmp-row" role="row"><span class="sk-cmp-n" role="cell">' + r.name + '</span>' +
+      '<span class="sk-cmp-g" role="cell">' + r.gap + '</span><span class="sk-cmp-r" role="cell">' + r.rank + '</span></div>';
+    return '<div class="seal-key seal-key--cmp">' +
+      '<div class="sk-body"><p class="sk-eyebrow"><span class="sk-ico">' + ICO_COMPARE + '</span>How does Boston compare with its metro?</p>' +
+      '<p class="sk-head">' + (share !== null ? share + ' of every 100 people in Boston Metro live in Boston Admin' : 'Boston Admin against Boston Metro') + '</p></div>' +
+      '<div class="sk-cmp" role="table" aria-label="Boston Admin against Boston Metro">' +
+      '<div class="mi-sr" role="row"><span role="columnheader">Measure</span><span role="columnheader">Against Boston Metro</span><span role="columnheader">Rank among the metro\u2019s ' + C.n + ' admins of about 25,000 people or more</span></div>' +
+      rows.map(row).join("") + '</div></div>';
+  }
+  window.whoSnapHtml = whoSnapHtml;
   const SEAL_KEYS = {
-    "Who am I?": () => {
+    "Who am I as a place and metro?": () => {
       const W = window.WHO_2024; if (!W || !W.place || !W.metro || !W.in || !W.out) return "";
       const v = (D, k) => (D.ind.find(r => r.key === k) || {}).value;
       const admin = v(W.place, "population"), metro = v(W.metro, "population");
@@ -3634,21 +4469,60 @@ export function initPage(){
           '<line class="skd-needle" x1="' + G.cx + '" y1="' + G.cy + '" x2="' + (G.cx + G.rIn - 14) + '" y2="' + G.cy + '" style="--a:' + deg.toFixed(2) + 'deg"/>' +
           '<circle class="skd-pivot" cx="' + G.cx + '" cy="' + G.cy + '" r="6"/>' +
           '<text class="skd-big" x="' + G.cx + '" y="' + (G.cy - 30) + '" text-anchor="middle">' + ratio.toFixed(1) + '\u00d7</text></svg>'; })();
-      const ICO_ANCHOR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><path d="M12 7.2V21M7 11h10M4 15a8 8 0 0 0 16 0"/></svg>';
       /* the city icon, as Boston wears it in the commuting figure */
       const ICO_CITY = '<svg viewBox="0 0 24 30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + window.CITY_ICON + '</svg>';
       return '<div class="seal-keys">' +
-        /* the five most populous admins, Boston Admin's bar white and the others faint */
-        '<div class="seal-key"><div class="sk-viz sk-viz--rank" role="img" aria-label="The most populous admins in Boston Metro: ' + top.map(t => (t.here ? "Boston Admin" : t.name) + " " + K(t.pop)).join(", ") + '">' +
-          top.map(t => '<span class="skr-row' + (t.here ? ' is-here' : '') + '"><span class="skr-n">' + (t.here ? "Boston Admin" : t.name) + '</span><span class="skr-t"><i style="--w:' + (t.pop / top[0].pop * 100).toFixed(1) + '%"></i></span><b>' + K(t.pop) + '</b></span>').join("") + '</div>' +
-          '<div class="sk-body"><p class="sk-eyebrow"><span class="sk-ico">' + ICO_ANCHOR + '</span>Population anchor?</p>' +
-          '<p class="sk-head">' + (anchor ? "Boston Admin is Boston Metro\u2019s population anchor" : "Boston Admin is not Boston Metro\u2019s population anchor") + '</p>' +
-          '<p class="sk-fig">' + (anchor && next ? "The most populous of its " + places + " admins: " + K(top[0].pop) + " people, " + (top[0].pop / next.pop).toFixed(1) + " times " + next.name + ", the next largest"
-            : rank ? "The " + ["", "", "second", "third", "fourth", "fifth"][rank] + " most populous of Boston Metro\u2019s " + places + " admins" : "") + '</p></div></div>' +
-        '<div class="seal-key"><div class="sk-viz sk-viz--dial">' + dial + '</div>' +
-          '<div class="sk-body"><p class="sk-eyebrow"><span class="sk-ico">' + ICO_CITY + '</span>Business or residential admin?</p>' +
-          '<p class="sk-head">' + (zone === "bal" ? "Boston Admin is balanced: as many commute in as out" : "Boston Admin is a " + ZW[zone] + " admin") + '</p>' +
-          '<p class="sk-fig">' + ratio.toFixed(1) + ' commute in for every one who commutes out</p></div></div>' +
+        /* the comparison first (2026-11-08, Nil); the population anchor's card went with it, the comparison's
+           population row saying the same */
+        whoSnapHtml(window.whoCompareSnap && window.whoCompareSnap()) +
+        /* the second card in the first's order (2026-11-08, Nil: "make sure the title and big font text is similar to
+           the first card, its order etc"): the question and its head on top, the needle under them, its reading last */
+        '<div class="seal-key seal-key--dial"><div class="sk-body"><p class="sk-eyebrow"><span class="sk-ico">' + ICO_CITY + '</span>Business or residential admin?</p>' +
+          '<p class="sk-head">' + (zone === "bal" ? "Boston Admin is balanced: as many commute in as out" : "Boston Admin is a " + ZW[zone] + " admin") + '</p></div>' +
+          '<div class="sk-viz sk-viz--dial">' + dial + '</div>' +
+          '<p class="sk-fig">' + ratio.toFixed(1) + ' commute in for every one who commutes out</p></div>' +
+        '</div>';
+    },
+    /* What do my metro and I produce? closes on its two halves, each drawn as the anchor's ranked bars above (2026-10-28,
+       Nil: "do option A. For the first card; write Top traded industries in Metro Area, and for the numbers in both cards
+       label the column so that we know what they are"): Boston Metro's three largest traded industries by jobs
+       (industries-2024.js, the traded tier), and the sectors where Boston Admin gains the most workers, the jobs in Boston
+       less the jobs its residents hold (admin-sectors-2023.js). The sectors that lose are too small to draw beside the
+       gains and sit in one row of words. Each card keeps to its own source: the 2024 industries' total and LODES 2023's
+       never meet */
+    "What do my metro and I produce?": () => {
+      const D = window.BOSTON_INDUSTRIES_2024, A = window.ADMIN_SECTORS_2023, fc = window.fmtCount;
+      if (!D || !D.rows || !D.fields || !A || !A.sectors || !fc) return "";
+      const F = Object.fromEntries(D.fields.map((f, i) => [f, i]));
+      const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+      /* the metro's largest traded industries, named as the treemap names them */
+      const traded = D.rows.filter(r => r[F.tier] === 0).sort((a, b) => b[F.employ] - a[F.employ]).slice(0, 3);
+      /* each sector's gain or loss; the flow diagram's two shorter names (SK_SHORT) */
+      const SHORT = { "62": "Health care", "54": "Professional services" }, nm = s => SHORT[s.code] || s.short;
+      const net = A.sectors.map(s => ({ name: nm(s), d: s.jobs - s.residents }));
+      const gain = net.filter(x => x.d > 0).sort((a, b) => b.d - a.d), lose = net.filter(x => x.d < 0).sort((a, b) => a.d - b.d);
+      const top = gain.slice(0, 3), lost = -lose.reduce((t, x) => t + x.d, 0);
+      if (!traded.length || !top.length) return "";
+      const more = lose.length ? lose[0].name + (lose.length > 1 ? " and " + (lose.length - 1) + " more" : "") : "";
+      /* the anchor's rows, the first white and the others faint, the numbers' column named over them */
+      const rows = (hd, list, max) => '<span class="skr-hd">' + hd + '</span>' + list.map((t, i) => '<span class="skr-row' + (i ? '' : ' is-here') + '">' +
+        '<span class="skr-n">' + esc(t.name) + '</span><span class="skr-t">' + (t.w == null ? '' : '<i style="--w:' + (t.w / max * 100).toFixed(1) + '%"></i>') + '</span><b>' + t.v + '</b></span>').join("");
+      const ICO_CITY = '<svg viewBox="0 0 24 30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + window.CITY_ICON + '</svg>';
+      const lead = traded[0];
+      return '<div class="seal-keys seal-keys--level">' +
+        '<div class="seal-key"><div class="sk-viz sk-viz--rank" role="img" aria-label="' + esc("Boston Metro’s largest traded industries by jobs, " + D.year + ": " +
+          traded.map(r => r[F.short] + " " + fc(r[F.employ])).join(", ")) + '">' +
+          rows("Jobs", traded.map(r => ({ name: r[F.short], w: r[F.employ], v: fc(r[F.employ]) })), lead[F.employ]) + '</div>' +
+          '<div class="sk-body"><p class="sk-eyebrow"><span class="sk-ico">' + ICO_METRO + '</span>Top traded industries in Metro Area</p>' +
+          '<p class="sk-head">Boston Metro sells research and software</p>' +
+          '<p class="sk-fig">' + esc(lead[F.short]) + ' leads with ' + fc(lead[F.employ]) + ' jobs, at ' + lead[F.rca].toFixed(1) + ' times the national rate</p></div></div>' +
+        '<div class="seal-key"><div class="sk-viz sk-viz--rank" role="img" aria-label="' + esc("Workers Boston Admin receives or sends, net, by sector, " + A.year + ": " +
+          top.map((t, i) => t.name + (i ? " " : " receives ") + fc(t.d)).join(", ") + (lose.length ? "; " + more + (lose.length > 1 ? " sectors send " + fc(lost) + " together" : " sends " + fc(lost)) : "")) + '">' +
+          rows("Workers received or sent, net", top.map(t => ({ name: t.name, w: t.d, v: "+" + fc(t.d) })).concat(lose.length ? [{ name: more, w: null, v: fc(-lost) }] : []), top[0].d) + '</div>' +
+          '<div class="sk-body"><p class="sk-eyebrow"><span class="sk-ico">' + ICO_CITY + '</span>Receiver or sender of workers?</p>' +
+          '<p class="sk-head">Boston Admin is a net receiver in ' + gain.length + ' of ' + A.sectors.length + ' sectors</p>' +
+          '<p class="sk-fig">' + esc(top[0].name) + ' receives the most' + (lose.length > 1 ? '; the ' + lose.length + ' that send come to ' + fc(lost) + ' together'
+            : lose.length ? '; ' + esc(lose[0].name.toLowerCase()) + ' sends ' + fc(lost) : '') + '</p></div></div>' +
         '</div>';
     }
   };
@@ -3704,7 +4578,9 @@ export function initPage(){
      figures - the growth scatter's numbers, the sectors' jobs, the two
      workforces - not the reference's. */
   (function buildSeam(){
-    const anchor = document.getElementById("seal-2"), w = SECTIONS[2];
+    /* after the close of part one's last section, and hidden and shown with it (How am I doing? since 2026-11-02) */
+    const p1Last = partSecs(0).slice(-1)[0];
+    const anchor = document.getElementById("seal-" + p1Last), w = SECTIONS[p1Last];
     if (!anchor || !w) return;
     const CHECK = '<svg viewBox="0 0 10 8" width="9" height="7" aria-hidden="true"><path d="M1 4.2 3.7 6.8 9 1.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
     const ARROW = r => '<svg viewBox="0 0 16 10" width="16" height="10" aria-hidden="true" style="transform:rotate(' + r + 'deg)"><path d="M1 5h13M10 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -3740,12 +4616,6 @@ export function initPage(){
         top.map(([k, v]) => svRow(SHORT[k], Math.round(v / D.total * 100) + "%") +
           '<span class="sv-bar" style="width:' + pctW(v / max * 100) + '"></span>').join(""));
     }
-    /* worker flows: the two counts behind the city, jobs here and jobs its residents hold */
-    const HERE = 687736, HELD = 334026;
-    const vizFlows = rows("Jobs located in Boston, and jobs its residents hold",
-      svRow("jobs here", "688K") + '<span class="sv-bar" style="width:100%"></span>' +
-      svRow("held by residents", "334K") + '<span class="sv-bar" style="width:' + pctW(HELD / HERE * 100) + '"></span>' +
-      '<span class="sv-note">206 jobs here per 100 its residents hold</span>');
     /* constraints: the growth scatter's four quadrants, the city in the constrained-supply one */
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     let dots = "";
@@ -3762,7 +4632,17 @@ export function initPage(){
       '<text class="seam-viz-t" x="125" y="100" text-anchor="middle">population growth →</text>', "seam-viz--wide");
     const vizLevers = svg("0 0 230 62", "Levers",
       [[12, 77.2], [32, 157], [52, 115]].map(([y, x]) => '<g><line x1="10" x2="220" y1="' + y + '" y2="' + y + '" stroke="var(--mark-grey)" stroke-width="3" stroke-linecap="round"/><line x1="10" x2="' + x + '" y1="' + y + '" y2="' + y + '" stroke="#255862" stroke-width="3" stroke-linecap="round"/><circle cx="' + x + '" cy="' + y + '" r="6" fill="#255862"/></g>').join(""));
-    const done = [[0, "Who am I?", vizProfile], [1, "Metro Industries", vizSectors], [2, "Worker Flows", vizFlows]];
+    /* part one's sections, each with its small chart; How am I doing? (2026-11-12): Boston's jobs and population
+       growth a year over the last ten years, each against the US as the tick, from window.DOING */
+    const DR = window.DOINGVIEW && window.DOINGVIEW.rates();
+    const vizDoing = DR && DR.jobs.boston && DR.pop.boston
+      ? rows("Boston\u2019s growth a year: jobs located here " + DR.jobs.boston.v.toFixed(1) + "% a year from " + DR.jobs.from + " to " + DR.jobs.to + " against " + DR.jobs.us.v.toFixed(1) +
+          "% for all US cities combined, population " + DR.pop.boston.v.toFixed(1) + "% a year from " + DR.pop.from + " to " + DR.pop.to + " against " + DR.pop.us.v.toFixed(1) + "% for the US",
+          growthRow("jobs", DR.jobs.boston.v, DR.jobs.us.v, 2.5) + growthRow("population", DR.pop.boston.v, DR.pop.us.v, 2.5) +
+          '<span class="sv-note">tick: US cities, the US</span>')
+      : "";
+    const SEAM_VIZ = { "Who am I as a place and metro?": vizProfile, "What do my metro and I produce?": vizSectors, "How am I doing?": vizDoing };
+    const done = partSecs(0).map(k => [k, SECTIONS[k].name, SEAM_VIZ[SECTIONS[k].name] || ""]);
     const wall = '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="qmark" aria-hidden="true"><path d="M6 10h28v24H6z"/><path d="M6 18h28M6 26h28M16 10v8M26 10v8M11 18v8M21 18v8M31 18v8M16 26v8M26 26v8"/></svg>';
     const seam = document.createElement("section");
     seam.className = "seam"; seam.id = "seam"; seam.setAttribute("aria-labelledby", "seam-title");
@@ -3894,7 +4774,18 @@ export function initPage(){
      admin stands among US admins in a tooltip. Population leads, set larger. */
   (function(){
     const KEYS = ["population", "salary", "home_value", "unemployment"];
-    const NAME = { population: "Population", salary: "Average salary", home_value: "Home value", unemployment: "Unemployment" };
+    const NAME = { population: "Population", employed: "Employed residents", salary: "Average salary", home_value: "Home value", unemployment: "Unemployment" };
+    /* the lines and cards add employed residents under population, as the reference does (2026-11-03, Nil); the
+       bars, band and axis forms keep the four, the band having no distribution for it */
+    const SKEYS = ["population", "employed", "salary", "home_value", "unemployment"];
+    /* the Deep dive's chart, opt 2: the scatter's name for each measure it can draw, and the switch's mark (a small scatter) */
+    /* population too (2026-11-16, Nil, after the Deep dive's opt 3: "population row also get the compare button and it opens
+       the scatter chart"): its chart is every place along the population scale alone */
+    const GO_K = { population: "pop", employed: "emp", salary: "wage", home_value: "home", unemployment: "unemp" };
+    /* one word in both states (2026-11-16, Nil: "make the button as short as possible"): the pressed one is filled, its
+       scatter mark kept */
+    const GO_OFF = "Compare", GO_ON = "Compare";
+    const GO_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true" focusable="false"><path d="M2.5 2v11.5H14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="10" r="1.4" fill="currentColor"/><circle cx="8.6" cy="6.6" r="1.4" fill="currentColor"/><circle cx="11.6" cy="8.4" r="1.4" fill="currentColor"/><circle cx="12" cy="4.2" r="1.4" fill="currentColor"/></svg>';
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     const slug = n => n.toLowerCase().replace(/\s+/g, "-");
     const ARR = up => '<svg class="wt-arr" viewBox="0 0 10 10" aria-hidden="true"><path d="' + (up ? "M5 1 9.5 9H.5Z" : "M5 9 .5 1h9Z") + '" fill="currentColor"/></svg>';
@@ -3929,7 +4820,7 @@ export function initPage(){
     /* opt-5 "axis" (2026-10-23, Nil: "a few more options showing them on a line, similar ideas, to the point and clean"):
        the sketches' 3 in stand-line-sketches.html, with the judges' fixes; its 1 (words) and 2 (joined) were built as
        opt-5 and opt-7 and deleted the same day (Nil: "delete opt 5 and 7") */
-    let mode = (location.search.match(/[?&]table=(band|bars|cards|lines|axis)\b/) || [, TABLE_DEFAULT])[1];
+    let mode = (location.search.match(/[?&]table=(band|bars|cards|lines|axis|tip)\b/) || [, TABLE_DEFAULT])[1];
     /* the bars say each comparison at the end of its bar (Nil, 2026-10-15:
        the pick over the comparisons stacked in the text column), so the
        text column holds only the measure and Boston's figure */
@@ -3949,7 +4840,7 @@ export function initPage(){
        references, peers and switched-on peers (the charts below read them) */
     function make(id, C, opts){
       const on = new Set();
-      let host = null, D = null, avg = false, ro = null, sayW = 0, tipData = {}, tipsOn = false;
+      let host = null, D = null, avg = false, ro = null, tipData = {}, tipsOn = false;
       /* a sentence: the arrow and the size, then the words */
       function dChip(k, here, ref, label){
         const d = diff(k, here, ref), better = k === "unemployment" ? !d.up : d.up;
@@ -3959,7 +4850,18 @@ export function initPage(){
         const size = d.t.endsWith("\u00d7") ? d.t.slice(0, -1) + " times" : d.t;
         return '<span class="wt-d' + cls + '"><b>' + ARR(d.up) + size + '</b>' + (d.t.endsWith("\u00d7") ? " " + who : (d.up ? " above " : " below ") + who) + '</span>';
       }
-      const figure = (k, v) => '<span class="wt-val tipv" tabindex="0" data-unit="' + opts.unit + '" data-tip="' + esc(C.bucket[k]) + '">' + fmt(k, v) + '</span>';
+      /* the figure plain, no tooltip (2026-11-03, Nil: "Where does Boston Admin stand? - remove tooltip"); the
+         bucket's words stay in C.bucket, and the old "tipv" hover still answers should a figure carry the class again */
+      const figure = (k, v) => '<span class="wt-val">' + fmt(k, v) + '</span>';
+      /* a measure's row parts, shared by the lines and the box plot (2026-11-18, Nil: "keep all other functionalities like
+         compare, turning on peer city"): its name, its takeaway, the words a screen reader hears for its chart, and its
+         Compare switch */
+      const mName = k => '<span class="wt-name">' + NAME[k] + (k === "unemployment" ? '<span class="hint">lower is better</span>' : '') + '</span>';
+      const mTake = (k, v, us, pa) => '<p class="wt-tk">' + dChip(k, v, us, "US average") + (avg ? dChip(k, v, pa, "Peers") : '') + '</p>';
+      const mAria = (k, v, us, pa, onPeers) => NAME[k] + ': ' + opts.here + ' ' + fmt(k, v) + ', US average ' + fmt(k, us) + (avg ? ', peer average ' + fmt(k, pa) : '') + onPeers.map(pr => ', ' + pr.name + ' ' + fmt(k, pr[k])).join("");
+      const mGo = k => { const sk = GO_K[k], picked = !!sk && !!window.ddPicked && window.ddPicked(id) === sk, one = String(opts.unit || "US admins").replace(/s$/, "");
+        return { picked, attrs: sk ? ' data-sk="' + sk + '" data-set="' + id + '"' : '',
+          btn: sk ? '<button type="button" class="wt-go" data-set="' + id + '" data-sk="' + sk + '" aria-pressed="' + picked + '" aria-label="Compare ' + NAME[k].toLowerCase() + ' with every ' + one + (sk === "pop" ? '' : ', against population') + '">' + GO_ICON + '<span class="wt-go-w">' + (picked ? GO_ON : GO_OFF) + '</span></button>' : '' }; };
       /* opt-3 and opt-4: the takeaway first. Cards: a card a measure, its name and figure, the takeaway as its head,
          then the bars (the subject's, the US average's, the peer average's when on, any peer on). Lines: a row a measure,
          the name and figure, the takeaway, and a few unlabelled bars (a key over them names the colours) */
@@ -3968,27 +4870,99 @@ export function initPage(){
         const bar = (k, cls, lab, x, max, style) => '<span class="wt-bl ' + cls + '"' + (style || '') + '>' + lab + '</span><span class="wt-bt ' + cls + '"' + (style || '') + '><i style="width:' + (x / max * 100).toFixed(2) + '%"></i></span><span class="wt-bv ' + cls + '">' + fmt(k, x) + '</span>';
         /* opt-4's small bars are named before them (2026-10-23, Nil: "write Boston Admin and US average before the bars"); the key
            over the rows stays, set to the right */
-        const mini = (cls, lab, x, max, style) => '<span class="wt-ml ' + cls + '"' + (style || '') + '>' + lab + '</span><span class="wt-mb ' + cls + '"' + (style || '') + ' style="--w:' + (x / max * 100).toFixed(2) + '%' + (style ? style.replace(/^ style="/, ';').replace(/"$/, '') : '') + '"></span>';
+        const mini = (cls, lab, x, max, style) => '<span class="wt-ml ' + cls + '"' + (style || '') + '>' + lab + '</span><span class="wt-mb ' + cls + '" style="--w:' + (x / max * 100).toFixed(2) + '%' + (style ? style.replace(/^ style="/, ';').replace(/"$/, '') : '') + '"></span>';
         const key = '<p class="wt-mkey" aria-hidden="true"><span><i class="here"></i>' + opts.here + '</span><span><i class="us"></i>US average</span>' + (avg ? '<span><i class="pa"></i>Peer average</span>' : '') +
           onPeers.map(pr => '<span><i class="pe" style="--pc:var(--pc-' + slug(pr.name) + ')"></i>' + esc(pr.name) + '</span>').join("") + '</p>';
-        let h = '<div class="wt wt--' + mode + '" data-mode="' + mode + '">' + (cards ? '<div class="wt-cards">' : key);
-        KEYS.forEach(k => {
-          const v = here[k], us = C.us[k], pa = pavg[k], lower = k === "unemployment";
+        /* the bars share one height once a second comparison is on (2026-11-16, Nil, opt 2: "as more bars appear, the bars may
+           get thinner to make sure the page doesn't get super long"): from four bars the comparisons' names go to the key over
+           the rows, Boston keeps its name, and each bar is as thick as the room allows, so a row never grows */
+        const nOn = 2 + (avg ? 1 : 0) + onPeers.length, many = nOn > 3;
+        const thin = n => n > 3 ? ' data-many style="--bh:' + Math.max(3, Math.min(6, Math.floor((40 - (n - 2) * 3) / (n - 1)))) + 'px"' : '';
+        /* the switches say what they do (2026-11-16, Nil: "apply A" of scatter-cue-sketches.html): each reads "Compare"; the
+           line over the rows and population's note were removed the same day (Nil) */
+        /* opt-3 (2026-11-19, Nil: "keep the option 1 but put text describing 33 times etc, on a tooltip, adjust spacing
+           accordingly"): opt-1's rows without the takeaway column; the takeaway waits in the row, hidden, for the row's
+           tooltip, and the bars take the room it leaves */
+        const tipT = mode === "tip";
+        let h = '<div class="wt wt--' + (tipT ? 'lines wt--tip' : mode) + (many ? ' wt--many' : '') + '" data-mode="' + mode + '">' + (cards ? '<div class="wt-cards">' : key);
+        SKEYS.filter(k => here[k] != null && C.us[k] != null).forEach(k => {
+          const v = here[k], us = C.us[k], pa = pavg[k];
           const max = Math.max(v, us, avg ? pa : 0, ...onPeers.map(pr => pr[k])) * 1.04;
-          const name = '<span class="wt-name">' + NAME[k] + (lower ? '<span class="hint">lower is better</span>' : '') + '</span>';
-          const take = '<p class="wt-tk">' + dChip(k, v, us, "US average") + (avg ? dChip(k, v, pa, "Peers") : '') + '</p>';
-          const aria = NAME[k] + ': ' + opts.here + ' ' + fmt(k, v) + ', US average ' + fmt(k, us) + (avg ? ', peer average ' + fmt(k, pa) : '') + onPeers.map(pr => ', ' + pr.name + ' ' + fmt(k, pr[k])).join("");
+          const name = mName(k), take = mTake(k, v, us, pa), aria = mAria(k, v, us, pa, onPeers);
           if (cards){
             h += '<div class="wt-card"><p class="wt-ck">' + name + figure(k, v) + '</p>' + take +
               '<div class="wt-bars" role="img" aria-label="' + aria + '">' + bar(k, "here", opts.here, v, max) + bar(k, "us", "US average", us, max) + (avg ? bar(k, "pa", "Peer average", pa, max) : '') +
               onPeers.map(pr => bar(k, "pe", '<i class="wt-pd" aria-hidden="true"></i>' + esc(pr.name), pr[k], max, ' style="--pc:var(--pc-' + slug(pr.name) + ')"')).join("") + '</div></div>';
           } else {
-            h += '<div class="wt-ln"><div class="wt-ln-a">' + name + figure(k, v) + '</div><div class="wt-ln-b">' + take + '</div>' +
-              '<div class="wt-ln-c"><div class="wt-mini" role="img" aria-label="' + aria + '">' + mini("here", opts.here, v, max) + mini("us", "US average", us, max) + (avg ? mini("pa", "Peer average", pa, max) : '') +
-              onPeers.map(pr => mini("pe", esc(pr.name), pr[k], max, ' style="--pc:var(--pc-' + slug(pr.name) + ')"')).join("") + '</div></div></div>';
+            /* the row is the chart's switch (2026-11-16, review of opt 2: "have the toggles for charts be in the rows with the
+               metrics so you can click on the metric and then see the scatterplot version ... a visual indicator of what metric
+               is selected"): each measure the chart can draw has a switch at the row's end, the whole row answers the click, and
+               the row whose measure the chart shows is marked. Population's opens its own chart since 2026-11-16 (GO_K) */
+            const g = mGo(k);
+            h += '<div class="wt-ln' + (g.picked ? ' is-pick' : '') + '"' + g.attrs + '><div class="wt-ln-a">' + name + figure(k, v) + '</div><div class="wt-ln-b"' + (tipT ? ' hidden' : '') + '>' + take + '</div>' +
+              '<div class="wt-ln-c"><div class="wt-mini" role="img" aria-label="' + aria + '"' + thin(2 + (avg ? 1 : 0) + onPeers.length) + '>' + mini("here", opts.here, v, max) + mini("us", "US average", us, max) + (avg ? mini("pa", "Peer average", pa, max) : '') +
+              onPeers.map(pr => mini("pe", esc(pr.name), pr[k], max, ' style="--pc:var(--pc-' + slug(pr.name) + ')"')).join("") + '</div></div>' + g.btn + '</div>';
           }
         });
         return h + (cards ? '</div>' : '') + peersRow(true, true) + '</div>';
+      }
+      /* opt-2, the friendly box plot (2026-11-18, Nil: "the option should be our friendly box plot, keep all other
+         functionalities like compare, turning on peer city etc"): opt-1's rows, their names, figures, takeaways and Compare
+         switches, with the band of where US admins fall in the bars' place. The drawn key over the rows; a second key names
+         the peer average's ring and the peers' dots once any is on. The band's scale takes every peer, on or off, so it
+         keeps still as the chips are clicked; Boston is drawn last, and a mark it would cover drops to a lane under the rail (fit). Employed residents has no spread of its own in
+         the data: its band is population's, scaled by the US average's employed share, and its tooltip says so */
+      function banded(here, pavg, onPeers){
+        tipData = {};
+        const keyed = avg || onPeers.length > 0, pop = D.ind.find(q => q.key === "population");
+        const key = '<div class="wt-key wt-key--band"><span class="bk" aria-hidden="true"><span class="bk-lab bk-lab--all">Lighter: where 90 of every 100 ' + opts.unit + ' fall</span>' +
+            '<i class="bk-brk bk-brk--all"></i><i class="bk-all"></i><i class="bk-mid"></i><i class="bk-brk bk-brk--mid"></i>' +
+            '<span class="bk-lab bk-lab--mid">Darker: the middle half of them</span></span>' +
+          '<span class="vh">Each band spans where 90 of every 100 ' + opts.unit + ' fall; its darker middle holds the middle half of them.</span></div>';
+        /* no key of the peers' marks over the table (2026-11-19, Nil: "do not put a dot legend when clicked on a peer city"):
+           the chips below name them in their colours */
+        const mkey = "";
+        let h = '<div class="wt wt--lines wt--band' + (keyed ? ' wt--keyed' : '') + '" data-mode="band">' + key + mkey;
+        /* the names turn inward at the band's ends: guessed from the column's likely width, then measured (fit) */
+        const hw = host.clientWidth || 640, bw = hw >= 600 ? Math.max(160, (hw - 270) * .55) : Math.max(200, hw - 24);
+        const edge = (t, x, cw) => { const w = 100 * (t.length * cw + 4) / bw; return x > 100 - w / 2 ? " end" : x < w / 2 ? " start" : ""; };
+        const names = C.peers.map(pr => pr.name + " " + pr.st), list = names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
+        const one = opts.unit.replace(/^US /, "").replace(/s$/, ""), pcs = getComputedStyle(host);
+        const tr = s => '<span class="tt-r">' + s + '</span>';
+        SKEYS.filter(k => here[k] != null && C.us[k] != null).forEach(k => {
+          const v = here[k], us = C.us[k], pa = pavg[k], g = mGo(k);
+          const r = D.ind.find(q => q.key === k) || (k === "employed" && pop && C.us.population ? { scale: pop.scale, q: pop.q.map(x => x * us / C.us.population), est: true } : null);
+          const f = r && r.scale === "log" ? Math.log : (x => x), q = r ? r.q : null;
+          const all = [v, us].concat(pa != null ? [pa] : [], C.peers.map(pr => pr[k]).filter(x => x != null));
+          const lo = Math.min(...all, ...(q ? [q[0]] : [])), hi = Math.max(...all, ...(q ? [q[4]] : []));
+          const sxn = x => 1.5 + (f(x) - f(lo)) / ((f(hi) - f(lo)) || 1) * 96.5, sx = x => sxn(x).toFixed(2) + "%";
+          const usT = "US average " + fmt(k, us);
+          const bnd = '<div class="wt-bnd" data-k="' + k + '" tabindex="0" role="img" aria-label="' + mAria(k, v, us, pa, onPeers) +
+              (q ? '; 90 of every 100 ' + opts.unit + ' fall between ' + fmt(k, q[0]) + ' and ' + fmt(k, q[4]) + ', half of them between ' + fmt(k, q[1]) + ' and ' + fmt(k, q[3]) + (r.est ? ', estimated' : '') : '') + '">' +
+            '<span class="wb-rail"></span>' +
+            (q ? '<span class="wb-band" style="left:' + sx(q[0]) + ';width:' + (sxn(q[4]) - sxn(q[0])).toFixed(2) + '%"></span>' +
+                 '<span class="wb-mid" style="left:' + sx(q[1]) + ';width:' + (sxn(q[3]) - sxn(q[1])).toFixed(2) + '%"></span>' : '') +
+            '<span class="wb-ush" style="left:' + sx(us) + '"></span><span class="wb-us" data-tip="us" style="left:' + sx(us) + '"></span>' +
+            onPeers.map(pr => '<span class="wb-pe" data-tip="pe:' + esc(pr.name) + '" style="left:' + sx(pr[k]) + ';--pc:var(--pc-' + slug(pr.name) + ')"></span>').join("") +
+            (avg && pa != null ? '<span class="wb-pa" data-tip="pa" style="left:' + sx(pa) + '"></span>' : '') +
+            '<span class="wb-here" data-tip="here" style="left:' + sx(v) + '"></span>' +
+            '<span class="wb-name' + edge(opts.here, sxn(v), 7.4) + '" data-tip="here" style="left:' + sx(v) + '">' + opts.here + '</span>' +
+            '<span class="wb-ul' + edge(usT, sxn(us), 6.6) + '" data-tip="us" style="left:' + sx(us) + '">US average <span class="wb-n">' + fmt(k, us) + '</span></span></div>';
+          h += '<div class="wt-ln wt-bln' + (g.picked ? ' is-pick' : '') + '"' + g.attrs + '><div class="wt-ln-a">' + mName(k) + figure(k, v) + '</div><div class="wt-ln-b">' + mTake(k, v, us, pa) + '</div>' +
+            '<div class="wt-ln-c">' + bnd + '</div>' + g.btn + '</div>';
+          /* each mark's tooltip: its name and figure, and Boston's takeaways in the row's own words */
+          tipData[k] = {
+            here: { g: "here", name: opts.here, fig: fmt(k, v), rows: [tr(dChip(k, v, us, "US average"))].concat(avg && pa != null ? [tr(dChip(k, v, pa, "Peers"))] : []), note: C.bucket && C.bucket[k] },
+            us: { g: "us", name: "US average", fig: fmt(k, us), note: "The average of " + opts.unit },
+            pa: { g: "pa", name: "Peer average", fig: pa != null ? fmt(k, pa) : "", note: "The average of " + list },
+            band: q ? { g: "band", name: "Where " + opts.unit + " fall", kv: [["90 of every 100", fmt(k, q[0]) + " to " + fmt(k, q[4])], ["The middle half", fmt(k, q[1]) + " to " + fmt(k, q[3])], ["The middle " + one, fmt(k, q[2])]],
+              note: r.est ? "Estimated: the population band times the share of people employed, as for the US average" : "" } : null,
+            sum: { name: NAME[k], kv: [[opts.here, fmt(k, v)], ["US average", fmt(k, us)]].concat(avg && pa != null ? [["Peer average", fmt(k, pa)]] : [], onPeers.map(pr => [pr.name + " " + pr.st, fmt(k, pr[k])])) },
+            pe: {}
+          };
+          onPeers.forEach(pr => { tipData[k].pe[pr.name] = { g: "pe", pc: pcs.getPropertyValue("--pc-" + slug(pr.name)).trim(), name: pr.name + " " + pr.st, fig: fmt(k, pr[k]), note: "One of the closest peers" }; });
+        });
+        return h + peersRow(true, true) + '</div>';
       }
       /* opt-5 axis (2026-10-23): a row a measure on one line. One scale for the four rows, multiples of the US average
          spaced as on a slide rule, the US average a dashed line down to the track, Boston a dot with the sentence over it
@@ -4064,46 +5038,14 @@ export function initPage(){
       function render(){
         if (!host) return;
         requestAnimationFrame(peersFit);
-        const here = {}; D.ind.forEach(r => { here[r.key] = r.value; });
-        const peers = C.peers, pavg = {}; KEYS.forEach(k => { pavg[k] = mean(peers, k); });
+        const here = {}; D.ind.forEach(r => { here[r.key] = r.value; }); Object.assign(here, C.here || {});
+        const peers = C.peers, pavg = {}; SKEYS.forEach(k => { if (peers.every(pr => pr[k] != null)) pavg[k] = mean(peers, k); });
         const onPeers = peers.filter(pr => on.has(pr.name));
-        if (mode === "cards" || mode === "lines"){ host.innerHTML = simple(here, pavg, onPeers); return; }
+        if (mode === "cards" || mode === "lines" || mode === "tip"){ host.innerHTML = simple(here, pavg, onPeers); return; }
         if (mode === "axis"){ host.innerHTML = lined(here, pavg, onPeers); settle(); return; }
-        const side = mode === "bars" && form === "beside", band = mode === "band";
-        /* the band's head: the key, on top, beside the column's "Boston is";
-           the key holds the band alone (the marks are named on it), and the
-           peer average's circle only where its name found no room */
-        /* the key, one quiet line beside the head: a small band, the
-           whole of it where 90 of every 100 fall, then its darker tone
-           alone, the middle half (2026-10-17, Nil: the bracketed key took
-           too much room) */
-        /* the key as a drawing (2026-10-22, Nil: "an extremely easy to understand legend diagram for the box, what is
-           darker area, what is lighter area"): a small band with a bracket over its whole and one under its darker
-           middle, each named; then an info mark that opens a card whose band builds itself up in five steps */
-        const bandHead = () => '<div class="wt-row wt-row--head"><div class="wt-key wt-key--band">' +
-          '<span class="bk" aria-hidden="true"><span class="bk-lab bk-lab--all">Lighter: where 90 of every 100 ' + opts.unit + ' fall</span>' +
-            '<i class="bk-brk bk-brk--all"></i><i class="bk-all"></i><i class="bk-mid"></i><i class="bk-brk bk-brk--mid"></i>' +
-            '<span class="bk-lab bk-lab--mid">Darker: the middle half of them</span></span>' +
-          '<button type="button" class="term bk-i" aria-expanded="false" aria-label="How to read the band"></button>' +
-          '<span class="vh">The band spans where 90 of every 100 ' + opts.unit + ' fall; its darker middle holds the middle half of them.</span>' +
-          bandPop() + '</div><span class="wt-colh" aria-hidden="true">' + opts.here + ' is</span></div>';
-        /* the card: sixty admins along a line, the lighter band over 90 of every 100 of them, the darker middle, the US
-           average, then the subject's dot; a caption a step. Built in order, the steps come in one by one (bandSteps) */
-        const bandPop = () => { const N = 60, X = p => 20 + 260 * Math.pow(p, 1.5), xs = []; for (let i = 0; i < N; i++) xs.push(X((i + .5) / N));
-          const lo = X(.05), hi = X(.95), q1 = X(.25), q3 = X(.75), mean = xs.reduce((a, b) => a + b, 0) / N, here = X(.9);
-          const dots = xs.map((x, i) => '<circle class="ba-dot' + (x < lo || x > hi ? ' out' : '') + '" cx="' + x.toFixed(1) + '" cy="' + (55 + Math.sin(i * 2.4) * 9).toFixed(1) + '" r="3"/>').join("");
-          const caps = ["Every one of the " + opts.unit + ", placed along the line by this measure.", "The lighter band covers where 90 of every 100 of them fall.",
-            "The darker middle holds the middle half of them.", "The dashed line is the US average.", "The teal dot is " + opts.here + "."];
-          return '<span class="bk-pop" role="dialog" aria-label="How to read the band" hidden>' +
-            '<svg class="bk-anim" viewBox="0 0 300 110" aria-hidden="true"><line class="ba-rail" x1="0" x2="300" y1="55" y2="55"/>' +
-              '<rect class="ba-all" x="' + lo.toFixed(1) + '" y="48" width="' + (hi - lo).toFixed(1) + '" height="14"/>' +
-              '<rect class="ba-mid" x="' + q1.toFixed(1) + '" y="48" width="' + (q3 - q1).toFixed(1) + '" height="14"/>' +
-              '<g class="ba-dots">' + dots + '</g>' +
-              '<line class="ba-us" x1="' + mean.toFixed(1) + '" x2="' + mean.toFixed(1) + '" y1="40" y2="70"/>' +
-              '<circle class="ba-here" cx="' + here.toFixed(1) + '" cy="55" r="7"/></svg>' +
-            '<span class="bk-caps">' + caps.map((c, i) => '<span class="bk-cap bk-cap--' + (i + 1) + '"><b>' + (i + 1) + '</b>' + c + '</span>').join("") + '</span></span>'; };
-        if (band) tipData = {};
-        let h = '<div class="wt" data-mode="' + mode + '"' + (side ? ' data-form="beside"' : '') + (band && sayW ? ' style="--say-w:' + sayW + 'px"' : '') + '>' + (side ? colHead(opts.here) : band ? bandHead() : '');
+        if (mode === "band"){ host.innerHTML = banded(here, pavg, onPeers); requestAnimationFrame(fit); return; }
+        const side = mode === "bars" && form === "beside";
+        let h = '<div class="wt" data-mode="' + mode + '"' + (side ? ' data-form="beside"' : '') + '>' + (side ? colHead(opts.here) : '');
         KEYS.forEach(k => {
           const v = here[k], us = C.us[k], pa = pavg[k], lower = k === "unemployment";
           let tail = '';
@@ -4118,66 +5060,9 @@ export function initPage(){
             (C.lead && C.lead[k] ? '<p class="wt-lead">' + esc(C.lead[k]) + '</p>' : '') +
             (line ? '<p class="wt-refs">' + refLine("US average", us) + refLine("Peer average", pa) +
                       onPeers.map(pr => '<span class="wt-ref wt-ref--pe"><i class="wt-sw pe" style="--pc:var(--pc-' + slug(pr.name) + ')" aria-hidden="true"></i><span class="wt-rn">' + esc(pr.name) + ' <span class="num">' + fmt(k, pr[k]) + '</span></span></span>').join("") + '</p>'
-                  : side || band ? '' : '<p class="wt-diff">' + dChip(k, v, us, "US average") + dChip(k, v, pa, "Peers") + '</p>') + '</div><div class="wt-viz">';
-          if (mode === "band"){
-            /* the band runs from the 5th to the 95th percentile of every US
-               admin (or metro) with the measure, the darker middle the
-               middle half, on the distribution's own scale (log for people
-               and dollars), widened to take any mark beyond it; the rows
-               share nothing but their left edge */
-            const r = D.ind.find(q => q.key === k), f = r.scale === "log" ? Math.log : (x => x);
-            const [p5, p25, , p75, p95] = r.q;
-            const all = [v, us, pa].concat(onPeers.map(pr => pr[k]));
-            const lo = Math.min(p5, ...all), hi = Math.max(p95, ...all);
-            const sxn = x => 1.5 + (f(x) - f(lo)) / ((f(hi) - f(lo)) || 1) * 96.5, sx = x => sxn(x).toFixed(2) + "%";
-            /* the names turn inward at the band's ends: guessed here from
-               the band's likely width, then measured (fit, after drawing) */
-            const hw = host.clientWidth || 640, bw = hw >= 600 ? Math.max(120, Math.min(340, hw - 430)) : hw;
-            const edge = (t, x, cw) => { const w = 100 * (t.length * cw + 4) / bw; return x > 100 - w / 2 ? " end" : x < w / 2 ? " start" : ""; };
-            /* the peer average, switched on, stands on the band's line as a peer does: no lane, no name; its chip
-               in the peers row is its key, its tooltip its figure (2026-10-18, Nil: "treat it as a city showing.
-               show it on the plot line without label"); its takeaway does go under "Boston is" (the peers' do not) */
-            const lane = false;
-            h += '<div class="wt-bnd' + (lane ? ' has-lane' : '') + '" data-k="' + k + '" tabindex="0" role="img" aria-label="' + NAME[k] + ': ' + opts.here + ' ' + fmt(k, v) + ', US average ' + fmt(k, us) + (avg ? ', peer average ' + fmt(k, pa) : '') +
-                '; 90 of every 100 ' + opts.unit + ' fall between ' + fmt(k, p5) + ' and ' + fmt(k, p95) + ', half of them between ' + fmt(k, p25) + ' and ' + fmt(k, p75) + '">' +
-              '<span class="wb-rail"></span>' +
-              '<span class="wb-band" style="left:' + sx(p5) + ';width:' + (sxn(p95) - sxn(p5)).toFixed(2) + '%"></span>' +
-              '<span class="wb-mid" style="left:' + sx(p25) + ';width:' + (sxn(p75) - sxn(p25)).toFixed(2) + '%"></span>' +
-              '<span class="wb-ush" style="left:' + sx(us) + '"></span><span class="wb-us" data-tip="us" style="left:' + sx(us) + '"></span>' +
-              (avg ? '<span class="wb-pa" data-tip="pa" style="left:' + sx(pa) + '"></span>' : '') +
-              '<span class="wb-here" data-tip="here" style="left:' + sx(v) + '"></span>' +
-              /* the peers last, so one at Boston's own figure still shows, on Boston's dot */
-              onPeers.map(pr => '<span class="wb-pe" data-tip="pe:' + esc(pr.name) + '" style="left:' + sx(pr[k]) + ';--pc:var(--pc-' + slug(pr.name) + ')"></span>').join("") +
-              '<span class="wb-name' + edge(opts.here, sxn(v), 7.4) + '" data-tip="here" style="left:' + sx(v) + '">' + opts.here + '</span>' +
-              '<span class="wb-ul' + edge("US avg " + fmt(k, us), sxn(us), 6.6) + '" data-tip="us" style="left:' + sx(us) + '">US avg <span class="wb-n">' + fmt(k, us) + '</span></span>' +
-              '</div>';
-            /* the gap to an average, in words: "33 times the US avg",
-               "3% below the peer avg" (the tooltips spell "average" out) */
-            const gap = (x, whose) => { const d = diff(k, v, x); if (d.same) return { t: "about the same as the " + whose };
-              const times = d.t.endsWith("\u00d7"); return { up: d.up, better: lower ? !d.up : d.up, size: times ? d.t.slice(0, -1) + " times" : d.t, rest: (times ? "the " : d.up ? "above the " : "below the ") + whose }; };
-            /* the third column: the takeaway in one line, the peer average's
-               (when on) level with its lane */
-            const say = (x, whose) => { const g = gap(x, whose), who = '<span class="wt-who">' + opts.here + ' is </span>';
-              return g.t ? '<span class="wt-say">' + who + g.t + '</span>' : '<span class="wt-say' + (g.better ? ' is-good' : ' is-bad') + '">' + who + '<b>' + ARR(g.up) + g.size + '</b> ' + g.rest + '</span>'; };
-            tail = '<div class="wt-cmp">' + say(us, "US avg") + (avg ? say(pa, "peer avg") : '') + '</div>';
-            /* what each mark's tooltip says: its glyph and name, its figure,
-               how Boston compares (as column 3 says it), a note */
-            const row = (x, whose) => { const g = gap(x, whose);
-              return g.t ? '<span class="tt-r">' + g.t + '</span>' : '<span class="tt-r' + (g.better ? ' is-good' : ' is-bad') + '"><b>' + ARR(g.up) + g.size + '</b> ' + g.rest + '</span>'; };
-            const names = peers.map(pr => pr.name + " " + pr.st), list = names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
-            const one = opts.unit.replace(/^US /, "").replace(/s$/, "");
-            tipData[k] = {
-              here: { g: "here", name: opts.here, fig: fmt(k, v), rows: [row(us, "US average")].concat(avg ? [row(pa, "peer average")] : []), note: C.bucket[k] },
-              us: { g: "us", name: "US average", fig: fmt(k, us), note: "The average of " + opts.unit },
-              pa: { g: "pa", name: "Peer average", fig: fmt(k, pa), note: "The average of " + list },
-              band: { g: "band", name: "Where " + opts.unit + " fall", kv: [["90 of every 100", fmt(k, p5) + " to " + fmt(k, p95)], ["The middle half", fmt(k, p25) + " to " + fmt(k, p75)], ["The middle " + one, fmt(k, r.q[2])]] },
-              sum: { name: NAME[k], kv: [[opts.here, fmt(k, v)], ["US average", fmt(k, us)]].concat(avg ? [["Peer average", fmt(k, pa)]] : []) },
-              pe: {}
-            };
-            /* the peer's colour read here: the tooltip hangs off the body, outside the section that names it */
-            const pcs = getComputedStyle(host);
-            onPeers.forEach(pr => { tipData[k].pe[pr.name] = { g: "pe", pc: pcs.getPropertyValue("--pc-" + slug(pr.name)).trim(), name: pr.name + " " + pr.st, fig: fmt(k, pr[k]), note: "One of the closest peers" }; });
-          } else if (mode === "bars"){
+                  : side ? '' : '<p class="wt-diff">' + dChip(k, v, us, "US average") + dChip(k, v, pa, "Peers") + '</p>') + '</div><div class="wt-viz">';
+          /* the box plot (opt-2) is drawn by banded() since 2026-11-18 */
+          if (mode === "bars"){
             const bar = (cls, lab, x, style) => '<span class="wt-bl ' + cls + '"' + (style || '') + '>' + lab + '</span><span class="wt-bt ' + cls + '"' + (style || '') + '><i style="width:' + pct(x) + '"></i></span><span class="wt-bv ' + cls + '">' + fmt(k, x) + '</span>' +
               (side ? (cls === "us" || cls === "pa" ? beside(k, v, x, opts.here) : '<span class="wt-ba"></span>') : '');
             h += '<div class="wt-bars">' + bar("here", opts.here, v) + bar("us", "US average", us) + bar("pa", "Peer average", pa) +
@@ -4204,9 +5089,8 @@ export function initPage(){
           h += '</div>' + tail + '</div>';
         });
         /* how the peers were matched is the label's card in both forms (2026-10-18, Nil: the bars as the box plot) */
-        h += peersRow(band, true) + '</div>';
+        h += peersRow(false, true) + '</div>';
         host.innerHTML = h;
-        if (band) requestAnimationFrame(fit);
       }
       /* the band's names, measured once drawn: Boston's and the US
          average's turn inward where they would pass the band's ends; the
@@ -4224,31 +5108,36 @@ export function initPage(){
         peersFit();
         if (mode === "axis"){ settle(); return; }
         if (mode !== "band") return;
-        let lost = false;
-        /* the takeaway column as wide as its longest line, measured where
-           the three columns stand side by side */
-        const row = host.querySelector(".wt-row:not(.wt-row--head)");
-        if (row && getComputedStyle(row).gridTemplateColumns.split(" ").length >= 3){
-          let w = 0; host.querySelectorAll(".wt-say,.wt-row--head .wt-colh").forEach(e => { e.style.width = "max-content"; w = Math.max(w, e.getBoundingClientRect().width); e.style.width = ""; });
-          w = Math.ceil(Math.min(w, 280)); const t = host.querySelector(".wt");
-          if (w && t && w !== sayW){ sayW = w; t.style.setProperty("--say-w", w + "px"); } }
+        /* the box plot's names, Boston's and the US average's, turned inward where they would pass the band's ends */
         host.querySelectorAll(".wt-bnd").forEach(b => {
           const B = b.getBoundingClientRect(); if (!B.width) return;
           b.querySelectorAll(".wb-name,.wb-ul").forEach(n => { n.classList.remove("start", "end"); const r = n.getBoundingClientRect();
             if (r.left < B.left - .5) n.classList.add("start"); else if (r.right > B.right + .5) n.classList.add("end"); });
-          const pl = b.querySelector(".wb-pl"); if (!pl) return;
-          const dots = [...b.querySelectorAll(".wb-pe")].map(d => d.getBoundingClientRect());
-          const room = () => { const r = pl.getBoundingClientRect(); return r.left >= B.left - .5 && r.right <= B.right + .5 && !dots.some(d => d.top < r.bottom && r.top < d.bottom && d.left < r.right + 3 && r.left < d.right + 3); };
-          pl.classList.remove("lt"); pl.style.visibility = "";
-          if (!room()){ pl.classList.add("lt"); if (!room()){ pl.style.visibility = "hidden"; lost = true; } }
+          /* a peer or the peer average that Boston's dot (or another mark) would cover drops to a lane under the US
+             average's name, hung from the rail by a short ink tick, so every mark that is on stays in sight */
+          b.querySelectorAll(".wb-tk").forEach(t => t.remove()); b.style.height = "";
+          const here = b.querySelector(".wb-here"), ms = [...b.querySelectorAll(".wb-pa"), ...b.querySelectorAll(".wb-pe")];
+          ms.forEach(m => { m.style.top = ""; });
+          if (!here || !ms.length) return;
+          const at = (e, halo) => { const r = e.getBoundingClientRect(); return { x: (r.left + r.right) / 2, r: r.width / 2 + halo }; };
+          const lanes = [[at(here, 2)]], L1 = 66, LS = 14, first = b.querySelector(".wb-pe,.wb-pa");
+          ms.forEach(m => { const o = at(m, 1.5); let n = 0;
+            while (lanes[n] && lanes[n].some(p => Math.abs(p.x - o.x) < p.r + o.r)) n++;
+            (lanes[n] = lanes[n] || []).push(o);
+            if (!n) return;
+            const top = L1 + (n - 1) * LS, tk = document.createElement("span");
+            m.style.top = top + "px"; tk.className = "wb-tk"; tk.setAttribute("aria-hidden", "true");
+            tk.style.left = m.style.left; tk.style.top = "36px"; tk.style.height = Math.max(0, top - (o.r - 1.5) - 36) + "px";
+            b.insertBefore(tk, first); });
+          if (lanes.length > 1) b.style.height = (L1 + (lanes.length - 2) * LS + 9) + "px";
         });
-        const kw = host.querySelector(".k-pa-w"); if (kw) kw.hidden = !lost;
       }
       /* the figure and its two differences, and the peers' switches, as the
          table draws them, for the charts below it */
       function head(k){
         if (!D) return "";
-        const v = D.ind.find(r => r.key === k).value;
+        const r0 = D.ind.find(r => r.key === k), v = r0 ? r0.value : (C.here || {})[k];
+        if (v == null) return "";
         return '<div class="wt-head"><span class="wt-name">' + NAME[k] + (k === "unemployment" ? '<span class="hint">lower is better</span>' : '') + '</span>' +
           figure(k, v) + '</div>' +
           '<p class="wt-diff">' + dChip(k, v, C.us[k], "US average") + dChip(k, v, mean(C.peers, k), "Peers") + '</p>';
@@ -4265,7 +5154,7 @@ export function initPage(){
           /* the peers in a group of their own, so a second line of them starts under the first peer, not under the
              label or the peer average (2026-10-23, Nil) */
           '<span class="wt-pgrp">' + C.peers.map(pr => '<button type="button" class="wt-peer" data-set="' + id + '" data-p="' + esc(pr.name) + '" aria-pressed="' + on.has(pr.name) + '" style="--pc:var(--pc-' + slug(pr.name) + ')"><i aria-hidden="true"></i>' + esc(pr.name) + ' ' + pr.st + '</button>').join("") + '</span>' +
-          '<span class="wt-how">' + (withAvg ? 'Click the peer average or a peer to show it on the chart.' : 'Click a peer to show it on the chart.') + '</span></p>';
+          '<span class="wt-how"><span class="wt-how1">' + (withAvg ? 'Click the peer average or a peer to show it on the chart.' : 'Click a peer to show it on the chart.') + '</span><span class="wt-how2">Click a peer to add it to the table and the chart.</span></span></p>';
       }
       /* the band's tooltips: the mark nearest the pointer (inside a margin
          round it, the dashed line's wider) says its name and figure, the
@@ -4280,10 +5169,11 @@ export function initPage(){
         bandTipClear();
         if (!b || !ids) return;
         if (ids === "band") b.classList.add("is-hot-band");
-        else [].concat(ids).forEach(id => b.querySelectorAll('[data-tip="' + CSS.escape(id) + '"]').forEach(e => { if (!/\bwb-(name|ul|pl)\b/.test(e.className)) e.classList.add("is-hot"); }));
+        else [].concat(ids).forEach(id => b.querySelectorAll('[data-tip="' + CSS.escape(id) + '"]').forEach(e => { if (!/\bwb-(name|ul)\b/.test(e.className)) e.classList.add("is-hot"); }));
       }
       function bandTip(ev){
-        const b = ev.target.closest ? ev.target.closest(".wt-bnd") : null, T = b && mode === "band" && tipData[b.dataset.k];
+        if (mode !== "band") return;
+        const b = ev.target.closest ? ev.target.closest(".wt-bnd") : null, T = b && tipData[b.dataset.k];
         if (!T){ bandTipOff(); return; }
         /* the marks within a margin of the pointer, ranked by the distance to
            their box (0 inside it), a tie going to the later mark, the one
@@ -4298,13 +5188,16 @@ export function initPage(){
           if (id.startsWith("pe:")){ const near = hits.filter(h => h.e.dataset.tip.startsWith("pe:") && h.d <= best.d + 2 && Math.abs(h.r.left - best.r.left) < 6);
             if (near.length > 1){ ids = near.map(h => h.e.dataset.tip); const ps = ids.map(i => T.pe[i.slice(3)]).filter(Boolean);
               t = { g: "pe", pc: ps[ps.length - 1].pc, name: "Closest peers here", kv: ps.map(q => [q.name, q.fig]) }; } }
+          /* Boston's dot is drawn over any peer under it (2026-11-18): the peers it covers are listed in its tip */
+          if (id === "here"){ const under = hits.filter(h => h.e.dataset.tip.startsWith("pe:") && h.d <= 1).map(h => h.e.dataset.tip);
+            if (under.length){ ids = ids.concat(under); t = Object.assign({}, t, { kv: under.map(i => T.pe[i.slice(3)]).filter(Boolean).map(q => [q.name, q.fig]) }); } }
           /* over the marks and their names together, so the tip never hides a name */
           const u = { left: 1e9, right: -1e9, top: 1e9, bottom: -1e9 };
           ids.forEach(i => b.querySelectorAll('[data-tip="' + CSS.escape(i) + '"]').forEach(e => { if (e.style.visibility === "hidden") return; const r = e.getBoundingClientRect();
             u.left = Math.min(u.left, r.left); u.right = Math.max(u.right, r.right); u.top = Math.min(u.top, r.top); u.bottom = Math.max(u.bottom, r.bottom); }));
           hot(b, ids); placeTip(tipHtml(t), u); return; }
-        const z = b.querySelector(".wb-band").getBoundingClientRect();
-        if (x >= z.left && x <= z.right && y >= z.top - 6 && y <= z.bottom + 6){ hot(b, "band"); placeTip(tipHtml(T.band), { left: x, right: x, top: z.top, bottom: z.bottom }); return; }
+        const zb = b.querySelector(".wb-band"), z = zb && T.band && zb.getBoundingClientRect();
+        if (z && x >= z.left && x <= z.right && y >= z.top - 6 && y <= z.bottom + 6){ hot(b, "band"); placeTip(tipHtml(T.band), { left: x, right: x, top: z.top, bottom: z.bottom }); return; }
         bandTipOff();
       }
       function mount(el, data){ host = el; D = data;
@@ -4337,6 +5230,16 @@ export function initPage(){
     }
     function bandTipClear(){ document.querySelectorAll(".wt-bnd .is-hot").forEach(e => e.classList.remove("is-hot")); document.querySelectorAll(".wt-bnd.is-hot-band").forEach(e => e.classList.remove("is-hot-band")); }
     function bandTipOff(){ bandTipClear(); tipBand = null; if (tip && tip.dataset.from === "band") tip.hidden = true; }
+    /* opt-3's row tooltip: the measure's name and its takeaway over the row's bars, from the pointer or the keyboard */
+    { const takeTip = row => { const b = row.querySelector(".wt-ln-b"), c = row.querySelector(".wt-ln-c"), n = row.querySelector(".wt-name");
+        if (!b || !c) return; placeTip('<b>' + (n ? n.firstChild.textContent : "") + '</b>' + b.innerHTML, c.getBoundingClientRect(), row); tipEl().classList.add("wt-tip--take"); };
+      const rowOf = ev => ev.target.closest && ev.target.closest(".wt--tip .wt-ln");
+      document.addEventListener("mouseover", ev => { const r = rowOf(ev); if (r && !r.contains(ev.relatedTarget)) takeTip(r); });
+      document.addEventListener("mouseout", ev => { const r = rowOf(ev); if (r && !r.contains(ev.relatedTarget)) bandTipOff(); });
+      document.addEventListener("focusin", ev => { const r = rowOf(ev); if (r && ev.target.matches(":focus-visible")) takeTip(r); });
+      document.addEventListener("focusout", ev => { if (rowOf(ev)) bandTipOff(); });
+      /* a tap on a row opens its takeaway (touch has no hover); a tap elsewhere closes it */
+      document.addEventListener("pointerdown", ev => { const r = rowOf(ev); if (r && ev.pointerType !== "mouse" && !(ev.target.closest && ev.target.closest("button, a, input, select"))) setTimeout(() => takeTip(r), 0); }); }
     document.addEventListener("pointerdown", ev => { if (!(ev.target.closest && ev.target.closest(".wt-bnd"))) bandTipOff(); }, true);
     /* a scroll hides the band's tip, or (one a focused band opened) moves it with the band once the scroll settles */
     { const pg = document.getElementById("pages"); if (pg) pg.addEventListener("scroll", () => {
@@ -4382,14 +5285,21 @@ export function initPage(){
         if (!eye || eye.querySelector(".wt-table-opt")) return;
         const st = document.createElement("div"); st.className = "mi-studies"; const pid = "whoTablesPanel" + (id === "page-overview" ? "" : "M");
         st.innerHTML = '<button type="button" class="mi-studies-btn" aria-expanded="false" aria-controls="' + pid + '">opt</button>' +
-          '<div class="mi-studies-panel" id="' + pid + '" role="group" aria-label="Design studies" hidden><label class="mi-study"><span>Tables</span>' +
-          '<select class="wt-table-opt" aria-label="How the tables draw Boston Admin and Boston Metro against the US and their peers"><option value="bars">1 Named bars</option><option value="band">2 Box plots</option><option value="cards">3 Cards</option><option value="lines">4 Lines</option><option value="axis">5 One axis</option></select></label></div>';
+          '<div class="mi-studies-panel" id="' + pid + '" role="group" aria-label="Design studies" hidden><label class="mi-study mi-study--keep"><span>Tables</span>' +
+          /* shown in v-5, two choices (2026-11-18, Nil: "design an opt. The option should be our friendly box plot"): the
+             lines as shipped, or the box plot with all they do; the bars, cards and one axis are kept in the code but reachable only in v-6 and v-7 (v-5 keeps only ?table=band) */
+          '<select class="wt-table-opt" aria-label="How the tables draw Boston Admin and Boston Metro against the US and their peers"><option value="lines">opt-1 Lines</option><option value="band">opt-2 Friendly box plot</option><option value="tip">opt-3 Lines, takeaways on hover</option></select></label>' +
+          (window.ovBasemap ? '<label class="mi-study"><span>Basemap</span><select class="wt-basemap-opt" aria-label="The map under the outlines"><option value="landing">1 Site paper, blue water</option><option value="section">2 Site paper, docked grey</option><option value="carto">3 CARTO (before)</option></select></label>' : '') + '</div>';
         eye.appendChild(st);
         const btn = st.querySelector(".mi-studies-btn"), panel = st.querySelector(".mi-studies-panel"), sel = st.querySelector("select");
         sel.value = mode;
         btn.addEventListener("click", () => { const open = panel.hidden; panel.hidden = !open; btn.setAttribute("aria-expanded", String(open)); });
         document.addEventListener("click", ev => { if (!st.contains(ev.target) && !panel.hidden){ panel.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
         sel.addEventListener("change", () => set(sel.value));
+        /* the basemap: the reference site's paper in its landing palette (2026-11-02), its docked grey, or the earlier CARTO tiles */
+        const bs = st.querySelector(".wt-basemap-opt");
+        if (bs){ bs.value = window.ovBasemap.mode(); if (!window.ovBasemap.gl){ bs.querySelectorAll('option:not([value="carto"])').forEach(o => { o.disabled = true; }); }
+          bs.addEventListener("change", () => { const got = window.ovBasemap.set(bs.value); document.querySelectorAll(".wt-basemap-opt").forEach(s => { s.value = got; }); }); }
       });
     }
     function setForm(f){
@@ -4401,7 +5311,7 @@ export function initPage(){
       compare(document.getElementById("whoCompare"));
     }
     function set(m){
-      mode = ["band", "cards", "lines", "axis"].includes(m) ? m : "bars";
+      mode = ["band", "cards", "lines", "axis", "tip"].includes(m) ? m : "bars";
       document.querySelectorAll(".wt-table-opt").forEach(sel => { sel.value = mode; });
       const u = new URL(location.href); if (mode === TABLE_DEFAULT) u.searchParams.delete("table"); else u.searchParams.set("table", mode);
       history.replaceState(null, "", u.pathname + u.search + u.hash);
@@ -4413,13 +5323,13 @@ export function initPage(){
     /* the metro's admins on the four measures: the scatter's rows (admins of about 25,000 people and up) that the
        commuting outlines place inside the metro, with the admin itself; the admin's rank on each, lowest first for
        unemployment, and who leads where it does not (2026-10-22) */
-    const COLK = { population: "pop", salary: "wage", home_value: "home", unemployment: "unemp" };
+    const COLK = { population: "pop", salary: "wage", home_value: "home", unemployment: "unemp", employed: "emp" };
     const ordinal = n => { const m = n % 100, d = n % 10; return n + (m >= 11 && m <= 13 ? "th" : d === 1 ? "st" : d === 2 ? "nd" : d === 3 ? "rd" : "th"); };
     function metroRanks(){
       const S = window.WHO_SCATTER_2024, G = window.WHO_COMMUTE_GEO; if (!S || !G) return null;
       const C = Object.fromEntries(S.cols.map((c, i) => [c, i])), inM = new Set(G.places.features.filter(f => f.properties.inMsa).map(f => f.properties.place_id));
       const rows = S.rows.filter(r => r[C.id] === S.here || inM.has(r[C.id])), RK = { n: rows.length, rows, C, here: S.here, of: {} };
-      KEYS.forEach(k => { const c = C[COLK[k]], asc = k === "unemployment", srt = rows.slice().sort((a, b) => asc ? a[c] - b[c] : b[c] - a[c]);
+      KEYS.concat("employed").forEach(k => { const c = C[COLK[k]], asc = k === "unemployment", srt = rows.slice().sort((a, b) => asc ? a[c] - b[c] : b[c] - a[c]);
         RK.of[k] = { rank: srt.findIndex(r => r[C.id] === S.here) + 1, lead: srt[0][C.id] === S.here ? null : { name: srt[0][C.name], v: srt[0][c] } }; });
       return RK;
     }
@@ -4522,24 +5432,30 @@ export function initPage(){
       el.innerHTML = h + (RK ? '<p class="wt-rknote">Ranks are among the ' + RK.n + ' Boston Metro admins of about 25,000 people or more, 2024.</p>' : '') + '</div>';
     }
     compare(document.getElementById("whoCompare"));
+    /* the comparison for the chapter's close (2026-11-07): the beat that drew it is gone, its four measures stay as a
+       snapshot card. A row a measure: the admin's and the metro's figures, the gap said as the lines said it, the
+       admin's rank among the metro's admins */
+    window.whoCompareSnap = () => {
+      const W = window.WHO_2024, RK = metroRanks(); if (!W || !RK) return null;
+      const val = (g, k) => g.ind.find(r => r.key === k).value;
+      const MOST = { population: "largest", salary: "highest", home_value: "highest", unemployment: "lowest", employed: "most" };
+      const rankOf = k => { const r = RK.of[k]; return r && r.rank ? (r.rank === 1 ? "<b>" + MOST[k].charAt(0).toUpperCase() + MOST[k].slice(1) + "</b>" : "<b>" + ordinal(r.rank) + "</b> " + MOST[k]) + " of " + RK.n : ""; };
+      const rows = KEYS.map(k => { const v = val(W.place, k), m = val(W.metro, k), lower = k === "unemployment";
+        const d = k === "population" ? null : diff(k, v, m);
+        const gap = k === "population" ? Math.round(v / m * 100) + " of every 100 of the metro\u2019s people"
+          : d.same ? "about the same as the metro" : (d.t.endsWith("\u00d7") ? d.t.slice(0, -1) + " times the metro" : d.t + (d.up ? " above" : " below") + " the metro");
+        return { k, name: NAME[k], lower, v, m, fv: fmt(k, v), fm: fmt(k, m), up: d ? d.up : null, same: d ? d.same : false, t: d ? d.t : "", gap, rank: rankOf(k) }; });
+      /* employed residents (2026-11-08): the admin's own count and its rank; the metro's figure in the data is a placeholder, so no gap */
+      const E = window.WHO_COMPARE_2024 && window.WHO_COMPARE_2024.here && window.WHO_COMPARE_2024.here.employed;
+      if (E) rows.push({ k: "employed", name: NAME.employed, lower: false, v: E, m: null, fv: fmt("population", E), fm: "", up: null, same: false, t: "", gap: fmt("population", E) + " people", rank: rankOf("employed") });
+      return { n: RK.n, rows };
+    };
+    /* the close was built before this script ran: its stand-in card takes the snapshot now */
+    document.querySelectorAll(".seal-key--cmp[data-snap]").forEach(el => { if (window.whoSnapHtml) el.outerHTML = window.whoSnapHtml(window.whoCompareSnap()); });
     window.whoCompareAlt = { mode: () => cmpMode, set(m){ cmpMode = ["bars", "cards"].includes(m) ? m : "lines";
       document.querySelectorAll(".wt-compare-opt").forEach(sel => { sel.value = cmpMode; });
       const u = new URL(location.href); if (cmpMode === COMPARE_DEFAULT) u.searchParams.delete("compare"); else u.searchParams.set("compare", cmpMode);
       history.replaceState(null, "", u.pathname + u.search + u.hash); compare(document.getElementById("whoCompare")); } };
-    /* the band key's info mark: its card opens under the key and its band builds up a step at a time, round and round;
-       with reduced motion the five steps stand at once. Escape, a click elsewhere or the mark again closes it */
-    const bandSteps = { open: null, t: 0 };
-    function bandStep(pop, n){ pop.dataset.step = n; pop.className = "bk-pop" + [1, 2, 3, 4, 5].filter(i => i <= n).map(i => " s" + i).join(""); }
-    function bandClose(){ const o = bandSteps.open; if (!o) return; clearInterval(bandSteps.t); o.pop.hidden = true; o.btn.setAttribute("aria-expanded", "false"); bandSteps.open = null; }
-    function bandOpen(btn){ bandClose(); const pop = btn.parentNode.querySelector(".bk-pop"); if (!pop) return;
-      pop.hidden = false; btn.setAttribute("aria-expanded", "true"); bandSteps.open = { btn, pop };
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches){ bandStep(pop, 5); pop.classList.add("is-static"); return; }
-      pop.classList.remove("is-static"); let n = 1; bandStep(pop, n);
-      bandSteps.t = setInterval(() => { n = n % 5 + 1; if (n === 1){ bandStep(pop, 0); setTimeout(() => bandStep(pop, 1), 350); } else bandStep(pop, n); }, 1700); }
-    document.addEventListener("click", ev => { const b = ev.target.closest(".bk-i");
-      if (b){ if (bandSteps.open && bandSteps.open.btn === b) bandClose(); else bandOpen(b); return; }
-      if (bandSteps.open && !bandSteps.open.pop.contains(ev.target)) bandClose(); });
-    document.addEventListener("keydown", ev => { if (ev.key === "Escape" && bandSteps.open){ const b = bandSteps.open.btn; bandClose(); b.focus(); } });
     if (window.WHO_COMPARE_2024) tables.admin = make("admin", window.WHO_COMPARE_2024, { here: "Boston Admin", unit: "US admins", peersWord: "Closest peers:" });
     if (window.WHO_COMPARE_METRO_2024) tables.metro = make("metro", window.WHO_COMPARE_METRO_2024, { here: "Boston Metro", unit: "US metros", peersWord: "Closest peer metros:" });
     window.whoTables = tables;
@@ -4631,26 +5547,46 @@ export function initPage(){
      opt-2, the chart without the map, is the default (Nil, 2026-10-15) */
   window.whoRight = /[?&]right=map\b/.test(location.search) ? "map" : "chart";
   if (document.getElementById("ovWrap")) document.getElementById("ovWrap").dataset.right = window.whoRight;
+  /* the scatter card's study (2026-11-02), read before the charts are built: opt-2, the band card, is the default */
+  const SCTIP_DEFAULT = "card";
+  window.whoScTip = SCTIP_DEFAULT;
   (function(){
   function build(D, CMP, hosts, opts){
     if (!D || !CMP || !hosts.length) return;
     const NS = "http://www.w3.org/2000/svg";
     const C = {}; D.cols.forEach((c, i) => { C[c] = i; });
-    const rows = D.rows, n = rows.length;
+    /* the chart's own copy: the year switch rewrites its values, and the 2024 file is read elsewhere too (the compare ranks, the close) */
+    const rows = D.rows.map(r => r.slice()), n = rows.length;
+    /* employed residents for a set without them (the metros): placeholders, not data (2026-11-03, Nil: "the numbers can
+       be fake"). Each row's population times a share fixed by its id, 44 to 58 per 100; Boston and its peers take the
+       stand table's figures, so the two agree. 2014 uses the same shares */
+    const EMPX = C.emp == null && opts.fakeEmp ? new Float32Array(n) : null;
+    if (EMPX){ C.emp = rows[0].length; const fix = {}; D.peers.forEach((id, j) => { if (CMP.peers[j]) fix[id] = CMP.peers[j].employed; });
+      rows.forEach((r, i) => { let h = 0; String(r[C.id]).split("").forEach(ch => { h = (h * 31 + ch.charCodeAt(0)) % 9973; });
+        const f = r[C.id] === D.here && CMP.here ? CMP.here.employed : fix[r[C.id]];
+        EMPX[i] = f ? f / r[C.pop] : .44 + (h / 9973) * .14; r[C.emp] = Math.round(r[C.pop] * EMPX[i]); }); }
     /* years of pay for a home: a typical home's value over the average
        salary, worked out here for every row (opt-2's fourth measure) */
-    if (C.home != null && C.wage != null && C.yp == null){ C.yp = D.cols.length; D.cols.push("yp"); rows.forEach(r => r.push(r[C.home] / r[C.wage])); }
+    if (C.home != null && C.wage != null && C.yp == null){ C.yp = rows[0].length; rows.forEach(r => r.push(r[C.home] / r[C.wage])); }
     const hereI = rows.findIndex(r => r[C.id] === D.here);
     const peerI = D.peers.map(id => rows.findIndex(r => r[C.id] === id)).filter(i => i >= 0);
     const slug = s => s.toLowerCase().replace(/\s+/g, "-");
     const mean = (is, k) => is.reduce((s, i) => s + rows[i][C[k]], 0) / is.length;
     const ALL = rows.map((r, i) => i);
+    /* the chart's year (2026-11-03, Nil: the sentence's 2024 a choice): 2024, or 2014 from who-scatter-2014.js,
+       the same rows keyed by id; a row with no 2014 values stands down that year (gone) */
+    const SC_YEAR_PICK = false;
+    const THEN = opts.then || null, gone = new Uint8Array(n);
+    let year = D.year || 2024;
+    const shown = () => ALL.filter(i => !gone[i]);
     /* the references: the first table's figures, so the beats and the table agree */
     const US = { pop: CMP.us.population, emp: null, wage: CMP.us.salary, home: CMP.us.home_value, unemp: CMP.us.unemployment, yp: CMP.us.home_value / CMP.us.salary };
-    const RATE = C.emp != null ? mean(ALL, "emp") / mean(ALL, "pop") : 0;
+    let RATE = C.emp != null ? mean(ALL, "emp") / mean(ALL, "pop") : 0;
     const pm = k => { const m = CMP.peers.reduce((s, p) => s + p[k], 0) / CMP.peers.length; return k === "unemployment" ? Math.round(m * 100) / 100 : m; };
     const PAVG = { pop: pm("population"), emp: C.emp != null ? mean(peerI, "emp") : 0, wage: pm("salary"), home: pm("home_value"), unemp: pm("unemployment"),
       yp: CMP.peers.reduce((s, p) => s + p.home_value / p.salary, 0) / CMP.peers.length };
+    const VCOLS = ["pop", "emp", "wage", "home", "unemp"].filter(c => C[c] != null);
+    const NOW = { v: rows.map(r => VCOLS.map(c => r[C[c]])), us: Object.assign({}, US), pa: Object.assign({}, PAVG), rate: RATE };
     const M = {
       pop:   { name: "Population", log: true },
       emp:   { name: "Employed residents", log: true, src: "BLS LAUS" },
@@ -4659,11 +5595,13 @@ export function initPage(){
       unemp: { name: "Unemployment", pct: true, max: 16, src: "BLS LAUS" },
       yp:    { name: "Years of pay", long: "Years of pay for a home", yrs: true, max: 20 }
     };
-    M.unemp.max = Math.ceil(Math.max(...rows.map(r => r[C.unemp])) / 5) * 5;
-    M.yp.max = Math.ceil(Math.max(...rows.map(r => r[C.yp])) / 5) * 5;
+    const maxes = () => { const is = shown();
+      M.unemp.max = Math.ceil(Math.max(...is.map(i => rows[i][C.unemp])) / 5) * 5;
+      M.yp.max = Math.ceil(Math.max(...is.map(i => rows[i][C.yp])) / 5) * 5; };
+    maxes();
     const ORDER = ["wage", "home", "unemp"];
     /* the switch's buttons: opt-2 adds years of pay (CSS hides it in opt-1) */
-    const BTN = ["wage", "home", "yp", "unemp"];
+    const BTN = ["wage", "home", "yp", "unemp"].concat(C.emp != null ? ["emp"] : []);  /* employed residents, 2026-11-03 */
     const opt2 = () => window.whoRight === "chart";
     /* the right side's opt-1 (2026-10-15): the dots in five colours, the
        fifths of the drawn set for the measure on, shared with the map. Cuts
@@ -4671,14 +5609,32 @@ export function initPage(){
        legend's precision, and each row classed against the rounded cuts,
        so the legend's ranges are exactly true */
     const FIFTH = {};
-    BTN.forEach(kk => { const vals = rows.map(r => r[C[kk]]).sort((a, b) => a - b);
+    const fifths = () => BTN.forEach(kk => { const vals = shown().map(i => rows[i][C[kk]]).sort((a, b) => a - b);
       const q = p => { const h = (vals.length - 1) * p, lo = Math.floor(h); return vals[lo] + (vals[Math.min(lo + 1, vals.length - 1)] - vals[lo]) * (h - lo); };
       const round = v => (M[kk].pct || M[kk].yrs) ? Math.round(v * 10) / 10 : Math.round(v / 1000) * 1000;
       const cuts = [.2, .4, .6, .8].map(p => round(q(p))), cls = new Uint8Array(n);
       rows.forEach((r, i) => { let c = 0; cuts.forEach(t => { if (r[C[kk]] >= t) c++; }); cls[i] = c; });
       FIFTH[kk] = { cuts, cls }; });
+    fifths();
+    /* the year set: every row's values, the averages, the rate, the axes' tops and the fifths, then each chart redrawn */
+    const yearFns = [];
+    function setYear(y){
+      if (y === year || (y !== 2024 && !THEN)) return;
+      year = y; const then = y !== 2024, at = THEN ? THEN.cols.reduce((o, c, j) => (o[c] = j, o), {}) : {};
+      rows.forEach((r, i) => { const t = then ? THEN.rows[r[C.id]] : null; gone[i] = then && !t ? 1 : 0;
+        VCOLS.forEach((c, j) => { r[C[c]] = t ? (c === "emp" && EMPX ? Math.round(r[C.pop] * EMPX[i]) : t[at[c]]) : NOW.v[i][j]; });
+        if (C.yp != null) r[C.yp] = r[C.home] / r[C.wage]; });
+      if (then){ const u = THEN.us;
+        Object.assign(US, { pop: u.population, wage: u.salary, home: u.home_value, unemp: u.unemployment, yp: u.home_value / u.salary });
+        const pi = peerI.filter(i => !gone[i]), pmn = kk => mean(pi, kk);
+        Object.assign(PAVG, { pop: pmn("pop"), emp: C.emp != null ? pmn("emp") : 0, wage: pmn("wage"), home: pmn("home"), unemp: Math.round(pmn("unemp") * 100) / 100, yp: pmn("yp") });
+        RATE = C.emp != null ? mean(shown(), "emp") / mean(shown(), "pop") : 0;
+      } else { Object.assign(US, NOW.us); Object.assign(PAVG, NOW.pa); RATE = NOW.rate; }
+      maxes(); fifths();
+      yearFns.forEach(f => f());
+    }
     const tintOn = () => (window.whoRight || "map") === "map";
-    const TKEY = { wage: "salary", home: "home_value", unemp: "unemployment", yp: "yp" };
+    const TKEY = { wage: "salary", home: "home_value", unemp: "unemployment", yp: "yp", emp: "employed", pop: "population" };
     const fmt = (v, k, full) => {
       const m = M[k];
       if (m.pct) return v.toFixed(1) + "%";
@@ -4705,7 +5661,9 @@ export function initPage(){
           ms.forEach(m => { const v = m * Math.pow(10, e); if (v >= lo && v <= hi) t.push(v); });
         if (t.length <= most) return t;
       }
-      return [];
+      /* a narrow axis (the Deep dive's choice 2 in the map's card): every second or third power of ten, never none */
+      const d = []; for (let e = Math.ceil(Math.log10(lo)); e <= Math.floor(Math.log10(hi)); e++) d.push(Math.pow(10, e));
+      const st = Math.ceil(d.length / most); return d.filter((v, i) => i % st === 0);
     }
     function linTicks(lo, hi, len){
       const most = Math.max(3, Math.floor(len / 44));
@@ -4716,7 +5674,7 @@ export function initPage(){
       const f = log ? Math.log : (v => v), fl = f(lo), fh = f(hi);
       return v => a + (f(v) - fl) / (fh - fl) * (b - a);
     }
-    const ext = k => { let lo = Infinity, hi = -Infinity; rows.forEach(r => { const v = r[C[k]]; if (v < lo) lo = v; if (v > hi) hi = v; }); return [lo, hi]; };
+    const ext = k => { let lo = Infinity, hi = -Infinity; rows.forEach((r, i) => { if (gone[i]) return; const v = r[C[k]]; if (v < lo) lo = v; if (v > hi) hi = v; }); return [lo, hi]; };
     const pad = ([lo, hi], log) => log ? [lo / Math.pow(hi / lo, .03), hi * Math.pow(hi / lo, .03)] : [Math.max(0, lo - (hi - lo) * .03), hi];
     const pagesEl = document.getElementById("pages");
 
@@ -4754,17 +5712,36 @@ export function initPage(){
       const dark = i => { const s = setOn(); return !!s && i !== hereI && s(i); };
       const setSize = () => { const s = setOn(); return s ? rows.reduce((c, r, i) => c + (s(i) ? 1 : 0), 0) : 0; };
       const setNote = () => ask && ask.note ? ask.note(few(setSize())) : "";
-      const headFor = kk => kk === "yp" ? headYp() : (T ? T.head(TKEY[kk]) : "");
+      /* the tables are 2024's: another year's header is made here, as years of pay's is, from the rows */
+      const headThen = kk => { const b = rows[hereI][C[kk]], low = kk === "unemp";
+        const d = (ref, who) => { let up, size, words;
+          if (ref == null || !ref) return '';
+          if (M[kk].pct){ const g = Math.round((b - ref) * 10) / 10; if (Math.abs(g) < .05) return '<span class="wt-d">about the same as ' + who + '</span>'; up = g > 0; size = Math.abs(g).toFixed(1) + " pts"; words = (up ? "above " : "below ") + who; }
+          else { const q = b / ref; if (Math.abs(q - 1) < .01) return '<span class="wt-d">about the same as ' + who + '</span>'; up = q > 1;
+            if (q >= 2){ size = (q >= 10 ? Math.round(q) : q.toFixed(1)) + " times"; words = who; } else { size = Math.round(Math.abs(q - 1) * 100) + "%"; words = (up ? "above " : "below ") + who; } }
+          return '<span class="wt-d ' + ((low ? !up : up) ? 'is-good' : 'is-bad') + '"><b>' + ARRW(up) + size + '</b> ' + words + '</span>'; };
+        return '<div class="wt-head"><span class="wt-name">' + M[kk].name + ', ' + year + (low ? '<span class="hint">lower is better</span>' : '') + '</span><span class="wt-val">' + fmt(b, kk) + '</span></div>' +
+          '<p class="wt-diff">' + d(US[kk], "the US average") + d(PAVG[kk], "its peers") + '</p>'; };
+      const headFor = kk => kk === "yp" ? headYp() : year !== 2024 ? headThen(kk) : (T ? T.head(TKEY[kk]) : "");
       /* opt-2's finder: one admin at a time, marked in the house's orange */
-      const finder = SW ? '<div class="sc-find"><label class="ctl-label" for="scFind' + uid + '">Find a' + (noun === "admin" ? "n admin" : " metro") + '</label>' +
-          '<div class="sc-find-box"><input type="text" id="scFind' + uid + '" role="combobox" aria-expanded="false" aria-controls="scFindList' + uid + '" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Type a name">' +
+      /* the box names itself (2026-11-03, Nil: the search redesigned): a magnifier and "Find an admin" inside it, no label beside */
+      const findWord = "Find a" + (noun === "admin" ? "n admin" : " metro");
+      const finder = SW ? '<div class="sc-find"><label class="vh" for="scFind' + uid + '">' + findWord + '</label>' +
+          '<div class="sc-find-box"><svg class="sc-find-ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.75" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' +
+          '<input type="text" id="scFind' + uid + '" role="combobox" aria-expanded="false" aria-controls="scFindList' + uid + '" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="' + findWord + '">' +
           '<button type="button" class="sc-find-clear" hidden>Clear</button><ul class="sc-find-list" id="scFindList' + uid + '" role="listbox" hidden></ul></div></div>' : '';
       /* opt-2 says what the chart shows as a sentence, Metro Industries'
          way (2026-10-17, Nil): the measure a blank in it, a native select
          dressed as Metro Industries' .mi-pick; opt-1 keeps the buttons */
       /* it says what the chart holds: the admins LAUS publishes, of about 25,000 people or more; every metro with the measures */
-      const sentence = SW ? '<p class="sc-sentence">' + (noun === "metro" ? "US metros" : "US admins of about 25,000 people or more") + ', by <span class="mi-pick sc-pick"><span class="mi-measure" aria-hidden="true"></span><select aria-label="The measure up the side of the chart">' +
-          BTN.map(m => '<option value="' + m + '"' + (m === k ? ' selected' : '') + '>' + M[m].name.toLowerCase() + '</option>').join("") + '</select></span> and population, in 2024</p>' : '';
+      /* the title names the chart, no picker in it (2026-11-16, Nil, after the Deep dive's opt 3: "we don't give options to
+         change the scatter plot y axis from the control sentence. it will just be a regular title with the y axis bold"):
+         the rows' Compare switches choose the measure; population's own chart is "by population" */
+      const sentence = SW ? '<p class="sc-sentence">' + (noun === "metro" ? "US metros" : "US admins") + ', by <span class="sc-mlead"><b class="sc-mword">' + (k === "pop" ? "population" : M[k].name.toLowerCase()) + '</b><span class="sc-mand"' + (k === "pop" ? ' hidden' : '') + '> and population</span></span>, in ' +
+          /* the year a blank too, as the treemap beats have it (2026-11-03, Nil); since 2026-11-16 plain words, no blank
+             (Nil: "in the first section scatter plots, remove the year selection"): SC_YEAR_PICK brings the blank back */
+          (SC_YEAR_PICK && THEN ? '<span class="mi-pick sc-pick sc-year"><span class="mi-measure" aria-hidden="true"></span><select aria-label="Year">' +
+            [2024, 2014].map(y => '<option value="' + y + '"' + (y === year ? ' selected' : '') + '>' + y + '</option>').join("") + '</select></span>' : '<span class="sc-yr">' + year + '</span>') + '</p>' : '';
       host.innerHTML = (SW ? '<div class="who-fl-ctl who-sc-ctl">' + sentence + '<span class="ctl-label">' + (tintOn() ? "Chart and map show" : "Chart shows") + '</span><div class="seg" role="group" aria-label="The measure up the side of the chart">' +
           BTN.map(m => '<button type="button" class="seg-btn' + (m === k ? ' is-active' : '') + '" data-m="' + m + '" aria-pressed="' + (m === k) + '">' + M[m].name + '</button>').join("") + '</div>' + finder + '</div>' : '') +
         '<div class="who-sc-cmp">' + headFor(k) + '</div>' +
@@ -4772,10 +5749,19 @@ export function initPage(){
       const plot = host.querySelector(".who-sc-plot"), svg = plot.querySelector("svg"), tip = host.querySelector(".who-sc-tip"), note = host.querySelector(".who-sc-note"), peersHost = host.querySelector(".who-sc-peers");
       const ctl = host.querySelector(".who-sc-ctl"), cmp = host.querySelector(".who-sc-cmp"), live = host.querySelector(".sc-live");
       /* the sentence's blank as wide as its word (Metro Industries' fitPick) */
-      const pick = host.querySelector(".sc-pick select");
-      const fitPick = () => { if (!pick) return; const mm = pick.parentNode.querySelector(".mi-measure"), o = pick.options[pick.selectedIndex]; if (!mm || !o) return; mm.textContent = o.text; if (mm.offsetWidth) pick.style.width = "calc(" + (mm.offsetWidth / parseFloat(getComputedStyle(mm).fontSize)).toFixed(3) + "em + 24px)"; };
+      const pick = host.querySelector(".sc-pick:not(.sc-year) select"), yearPick = host.querySelector(".sc-year select");
+      const fitPick = () => [pick, yearPick].forEach(p => { if (!p) return; const mm = p.parentNode.querySelector(".mi-measure"), o = p.options[p.selectedIndex]; if (!mm || !o) return; mm.textContent = o.text; if (mm.offsetWidth) p.style.width = "calc(" + (mm.offsetWidth / parseFloat(getComputedStyle(mm).fontSize)).toFixed(3) + "em + 24px)"; });
       fitPick(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitPick);
+      /* the title's measure in its words; "and population" stands down on population's own chart */
+      /* the title may stand in the beat or travel with the chart (the map's place, the window): each copy follows */
+      const mword = () => [host, beat].forEach(at => { if (!at) return;
+        at.querySelectorAll(".sc-mword").forEach(w => { w.textContent = k === "pop" ? "population" : M[k].name.toLowerCase(); });
+        at.querySelectorAll(".sc-mand").forEach(a => { a.hidden = k === "pop"; }); });
       const onSet = T ? T.on : new Set(), isOn = i => onSet.has(rows[i][C.name]);
+      /* the Deep dive's choice 2: in the map's place the chart shows only what the chips press, the peer average with them,
+         and names a peer as its chip does ("Oakland CA") */
+      const inFig = () => !!host.closest("#ddFig"), avgOff = () => inFig() && !(T && T.avg);
+      const peerName = i => { const p = inFig() && T && T.C && T.C.peers ? T.C.peers.find(q => q.name === rows[i][C.name]) : null; return p ? p.name + " " + p.st : rows[i][C.name]; };
       const drawPeers = () => { peersHost.innerHTML = T ? T.peersRow() : "";
         /* opt-1: a peer shows on the map too */
         const how = tintOn() && peersHost.querySelector(".wt-how"); if (how) how.textContent = "Click a peer to show it on the chart and the map."; };
@@ -4796,23 +5782,87 @@ export function initPage(){
       const gCall = el("g", "sc-calls", gMarks);
       let cur = null, curPa = null, geo = null, raf = 0, entered = false;
       /* nothing is left on the edge: the unemployment axis reaches the highest rate */
-      const aria = () => svg.setAttribute("aria-label", M[k].name + " by population, 2024: " + (noun === "metro" ? "Boston Metro " : "Boston Admin ") + fmt(rows[hereI][C[k]], k, true) + ", peer average " + fmt(PAVG[k], k, true) +
-        (k === "emp" ? ", US average " + Math.round(RATE * 100) + " employed per 100 residents" : ", US average " + fmt(US[k], k, true)) + ".");
+      const aria = () => svg.setAttribute("aria-label", (k === "pop" ? "Population, each " + noun + " a dot along a scale of it, " : M[k].name + " by population, ") + year + ": " + (noun === "metro" ? "Boston Metro " : "Boston Admin ") + fmt(rows[hereI][C[k]], k, true) + ", peer average " + fmt(PAVG[k], k, true) +
+        (k === "emp" ? ", US average " + Math.round(RATE * 100) + " employed per 100 residents" : ", US average " + fmt(US[k], k, true)) + "." +
+        ((window.whoScTip || "card") !== "today" ? " The arrow keys go from " + noun + " to " + noun + ", Home back to " + rows[hereI][C.name] + " " + opts.tag + ", Escape closes the card." : ""));
       aria();
       /* the measure's reading, under the chart, from the beat's template */
       const says = SW && host.closest(".ov-block") ? host.closest(".ov-block").querySelector("template.who-sc-says") : null;
-      const say = () => { if (!says) return; const t = says.content.querySelector('[data-m="' + k + '"]'); note.className = "who-sc-note who-sc-say"; note.innerHTML = t ? t.innerHTML : ""; note.hidden = !t; note.setAttribute("aria-live", "polite");
+      /* the readings are written for 2024; another year says only its figures, in the tables' words */
+      const sayThen = () => { const b = rows[hereI][C[k]], who = (noun === "metro" ? "Boston Metro" : "Boston Admin");
+        const gap = (ref, w) => { if (M[k].pct || M[k].yrs){ const g = Math.round((b - ref) * 10) / 10, u = M[k].pct ? " points " : " years ";
+            return Math.abs(g) < .05 ? "about the same as " + w : Math.abs(g).toFixed(1) + u + (M[k].pct ? (g > 0 ? "above " : "below ") : (g > 0 ? "more than " : "fewer than ")) + w; }
+          const q = b / ref; return Math.abs(q - 1) < .01 ? "about the same as " + w : q >= 2 ? (q >= 10 ? Math.round(q) : q.toFixed(1)) + " times " + w : Math.round(Math.abs(q - 1) * 100) + "% " + (q > 1 ? "above " : "below ") + w; };
+        const what = k === "yp" ? "a typical " + who + " home cost " + fmt(b, k) + " of the average salary" : who + "’s " + WHAT[k] + " was " + fmt(b, k);
+        return "In " + year + " " + what + ", " + gap(US[k], "the US average") + " and " + gap(PAVG[k], "its peers") + "."; };
+      const say = () => { if (!says) return; const t = year !== 2024 ? { innerHTML: sayThen() } : says.content.querySelector('[data-m="' + k + '"]'); note.className = "who-sc-note who-sc-say"; note.innerHTML = t ? t.innerHTML : ""; note.hidden = !t; note.setAttribute("aria-live", "polite");
         /* opt-2 reads it in the words beside the panel */
         const slot = beat && beat.querySelector(".sc-say"); if (slot) slot.innerHTML = t ? '<p class="lede">' + t.innerHTML + '</p>' : ""; };
 
+      /* the side of a measure's chart: its domain, its ticks, and the gutter its tick labels take */
+      const yDom = yk => (M[yk].pct || M[yk].yrs) ? [0, M[yk].max] : pad(ext(yk), true);
+      const yTicks = (yk, yd, H) => M[yk].log ? logTicks(yd[0], yd[1], H) : linTicks(yd[0], yd[1], H);
+      const gutFor = (yk, yt, fs) => Math.max(...yt.map(v => tickFmt(v, yk).length)) * fs * .62 + 10;
+      /* ---- opt 3's population (2026-11-16, Nil: first "shows the city's population relative to other admins or metros as
+         a bubble chart that stylistically follows the other charts", then "make it more similar to a scatter with one axis
+         (consider something vertically oriented)", a vertical beeswarm; later the same day, "build recommendation" for
+         coherence with the other charts): population ACROSS, on the scatters' own axis (their scale, ticks, margins, frame
+         and the gutter of the measure the reader came from), so a measure picked next only raises or lowers each dot. Each
+         place a dot of the scatters' size, grey and opacity, set up or down from the middle at random within a band as thick
+         as places of its size are many (a sina plot), overlapping as the scatters' cloud does, so it has their texture
+         rather than a packed swarm's rows. The subject, the peers and the peer average on the middle line, nudged apart where
+         they would meet; the US average a dashed upright line named over the plot ---- */
+      let side = k === "pop" ? "wage" : k;
+      const SINA_D = .05;   /* places to a square pixel at the cloud's thickest, about the admin scatters' core */
+      const sinas = {};
+      function sinaFor(W, H, m, x){
+        const key = [year, W, H, m.l, m.t, m.b, phone() ? 1 : 0].join(":");
+        if (sinas[key]) return sinas[key];
+        const x0 = m.l, cols = Math.max(1, Math.ceil(W - m.r - x0) + 1), cnt = new Float32Array(cols), is = shown();
+        const col = i => Math.min(cols - 1, Math.max(0, Math.round(x(rows[i][C.pop]) - x0)));
+        is.forEach(i => { cnt[col(i)]++; });
+        /* how many places to a pixel across, smoothed over a few pixels */
+        const sd = Math.max(3, (cols - 1) / 120), R = Math.ceil(sd * 3), ker = [];
+        for (let d = -R; d <= R; d++) ker.push(Math.exp(-d * d / (2 * sd * sd)));
+        const ks = ker.reduce((a, b) => a + b, 0), den = new Float32Array(cols);
+        let peak = 0;
+        for (let c = 0; c < cols; c++){ let s = 0; for (let d = -R; d <= R; d++){ const q = c + d; if (q >= 0 && q < cols) s += cnt[q] * ker[d + R]; }
+          den[c] = s / ks; if (den[c] > peak) peak = den[c]; }
+        /* the band at its thickest as close-set as SINA_D, within the plot; never so thin that a sparse set (the metros) lies flat */
+        const cy = (m.t + H - m.b) / 2, room = (H - m.b - m.t) / 2 - 8;
+        const hPeak = Math.max(room * .45, Math.min(room, peak / (2 * SINA_D))), A = peak ? hPeak / peak : 0;
+        const ys = new Float32Array(n);
+        is.forEach(i => { ys[i] = cy + (2 * jit[i] - 1) * Math.max(2.5, A * den[col(i)]); });
+        return (sinas[key] = { ys, cy });
+      }
+      function swarmLayout(W, H, fs){
+        const sd = yDom(side), m = { l: Math.round(gutFor(side, yTicks(side, sd, H), fs)), r: 14, t: fs + 18, b: fs * 2 + 18 };
+        const xd = pad(ext("pop"), true), x = scale(xd[0], xd[1], m.l, W - m.r, true);
+        const S = sinaFor(W, H, m, x), pos = new Float32Array(n * 2);
+        for (let i = 0; i < n; i++){ pos[2 * i] = x(rows[i][C.pop]); pos[2 * i + 1] = S.ys[i]; }
+        /* the marks on the middle line, each moved up or down by the least that clears those already set */
+        const set = [];
+        const put = (X, r) => { for (let s = 0; s < 400; s++) for (const g of s ? [-1, 1] : [1]){ const Y = S.cy + g * s;
+          if (set.every(([a, b, q]) => Math.hypot(a - X, b - Y) >= q + r + 1.5)){ set.push([X, Y, r]); return Y; } } return S.cy; };
+        pos[2 * hereI + 1] = put(pos[2 * hereI], 7);
+        peerI.forEach(i => { pos[2 * i + 1] = put(pos[2 * i], 5); });
+        const pa = [x(PAVG.pop), put(x(PAVG.pop), 5.5)];
+        return { k: "pop", swarm: true, W, H, m, fs, x, xd, yt: [], pos, pa };
+      }
       function layout(kk){
         /* opt-2: as tall as its box (a taller drawing would be scaled down, and its 13px with it) */
         const PR = plot.getBoundingClientRect(), W = Math.floor(PR.width) || plot.clientWidth, H = SW ? Math.max(180, Math.floor(PR.height) || plot.clientHeight) : phone() ? 280 : 360, fs = 13 * pvK();
+        /* population as its own chart while it is the measure on; as the strip the chart rises from, before it is */
+        if (kk === "pop" && k === "pop" && SW) return swarmLayout(W, H, fs);
         const yk = kk === "pop" ? null : kk;
-        const yd = yk ? ((M[yk].pct || M[yk].yrs) ? [0, M[yk].max] : pad(ext(yk), true)) : null;
-        const yt = yd ? (M[yk].log ? logTicks(yd[0], yd[1], H) : linTicks(yd[0], yd[1], H)) : [];
-        const gut = yk ? Math.max(...yt.map(v => tickFmt(v, yk).length)) * fs * .62 + 10 : 6;
+        const yd = yk ? yDom(yk) : null;
+        const yt = yd ? yTicks(yk, yd, H) : [];
+        const gut = yk ? gutFor(yk, yt, fs) : 6;
         const m = { l: Math.round(gut), r: 14, t: fs + 18, b: fs * 2 + 18 };
+        /* the search ends where the plot does, at its last gridline (2026-11-03, Nil: "find admin right aligned with the graph") */
+        const fb = (beat || host).querySelector(".sc-find");
+        if (fb && PR.width){ const cr = fb.parentElement.getBoundingClientRect().right;
+          fb.style.marginRight = Math.max(0, Math.round(cr - (PR.left + W - m.r))) + "px"; }
         const xd = pad(ext("pop"), true);
         const x = scale(xd[0], xd[1], m.l, W - m.r, true);
         const pos = new Float32Array(n * 2);
@@ -4836,11 +5886,13 @@ export function initPage(){
         const line = (cls, x1, y1, x2, y2) => { const e = el("line", cls, gStatic); e.setAttribute("x1", x1); e.setAttribute("y1", y1); e.setAttribute("x2", x2); e.setAttribute("y2", y2); return e; };
         const bottom = H - m.b;
         /* opt-2: a question may wash a population range under the cloud (an open end reaches the edge); nothing with no question */
-        const vis = SW && yd && ask && ask.band ? ask.band : null;
+        /* opt 3's population (L.swarm) is drawn as the scatters are: their population axis, gridlines and frame, no scale up
+           the side, the US average an upright line */
+        const vis = SW && (yd || L.swarm) && ask && ask.band ? ask.band : null;
         if (vis){ const a = Math.max(vis[0], xd[0]), b = Math.min(vis[1] || Infinity, xd[1]), r = el("rect", "sc-band", gStatic);
           r.setAttribute("x", x(a)); r.setAttribute("y", m.t); r.setAttribute("width", Math.max(0, x(b) - x(a))); r.setAttribute("height", bottom - m.t); }
         /* opt-2 draws the axes: a gridline within 6px of one would read as a second edge, so the axis stands in for it */
-        const axes = SW && yd;
+        const axes = SW && (yd || L.swarm);
         logTicks(xd[0], xd[1], W - m.l - m.r).forEach(v => { const X = x(v); if (!axes || X - m.l >= 6) line("sc-grid", X, m.t, X, bottom); t("sc-tick", X, bottom + fs + 6, fmt(v, "pop"), "middle"); });
         t("sc-axt", W - m.r, H - 4, "Population", "end");
         yt.forEach(v => { const Y = y(v); if (!axes || bottom - Y >= 6) line("sc-grid", m.l, Y, W - m.r, Y); t("sc-tick", m.l - 6, Y + fs * .35, tickFmt(v, k), "end"); });
@@ -4848,16 +5900,26 @@ export function initPage(){
         if (pick && !pick.style.width) fitPick();
         /* opt-2: the two axes drawn, in the rule Metro Industries' bar charts set under their heads (2026-10-17, Nil) */
         if (axes){ line("sc-axis", m.l, bottom, W - m.r, bottom); line("sc-axis", m.l, m.t, m.l, bottom); }
-        const axt = t("sc-axt", 0, m.t - 10, SW && k === "yp" ? M[k].long : M[k].name, "start");
-        /* the note: the question's set while one stands, else the lede's sentence; it shortens, then stands down, rather than meet the axis name */
-        if (SW){ const meets = e => { const p = e.getBBox(), r2 = axt.getBBox(); return p.x < r2.x + r2.width + 12; };
-          /* opt-1's dots are in their fifths' colours, so not "grey" */
-          const each = tintOn() ? "Each dot is a US " : "Each grey dot is a US ";
-          if (setOn()){ const e = t("sc-note", W - m.r, m.t - 10, setNote(), "end"); if (meets(e)) e.remove(); }
-          else { let e = t("sc-note", W - m.r, m.t - 10, each + (noun === "metro" ? "metro" : "admin of about 25,000 people or more"), "end");
-            if (meets(e)){ e.remove(); e = t("sc-note", W - m.r, m.t - 10, each + noun, "end"); if (meets(e)) e.remove(); } } }
+        const axt = L.swarm ? null : t("sc-axt", 0, m.t - 10, SW && k === "yp" ? M[k].long : M[k].name, "start");
+        /* the note: the question's set while one stands; it stands down rather than meet the axis name.
+           No "Each grey dot is a US admin" line otherwise (2026-11-03, Nil): the sentence above says what the dots are */
+        if (SW){ const meets = e => { if (!axt) return false; const p = e.getBBox(), r2 = axt.getBBox(); return p.x < r2.x + r2.width + 12; };
+          if (setOn()){ const e = t("sc-note", W - m.r, m.t - 10, setNote(), "end"); if (meets(e)) e.remove(); } }
         else t("sc-note", W - m.r, m.t - 10, (tintOn() ? "Each dot is " : "Each grey dot is ") + opts.unit, "end");
-        if (k === "emp"){
+        if (L.swarm){
+          /* the line upright at the US average's population, named over the plot where the scatters name their measure, so
+             it never sits on the cloud; kept inside the chart's width */
+          const X = x(US.pop);
+          if (X >= m.l && X <= W - m.r){
+            line("sc-usavg-halo", X, m.t, X, bottom); line("sc-usavg", X, m.t, X, bottom);
+            const lab = t("sc-avglab", X, m.t - 10, "US average ", "middle"), v = document.createElementNS(NS, "tspan");
+            v.setAttribute("class", "sc-avgval"); v.textContent = fmt(US.pop, "pop"); lab.appendChild(v);
+            const b = lab.getBBox();
+            if (b.x < 0){ lab.setAttribute("x", 0); lab.setAttribute("text-anchor", "start"); }
+            else if (b.x + b.width > W){ lab.setAttribute("x", W); lab.setAttribute("text-anchor", "end"); }
+            gStatic.querySelectorAll(".sc-usavg-halo, .sc-usavg, .sc-avglab").forEach(e => gRef.appendChild(e));
+          }
+        } else if (k === "emp"){
           const p0 = Math.max(xd[0], yd[0] / RATE), p1 = Math.min(xd[1], yd[1] / RATE);
           line("sc-usavg", x(p0), y(p0 * RATE), x(p1), y(p1 * RATE));
           const lab = t("sc-avglab", x(p1) - 6, y(p1 * RATE) + fs + 6, "US average, " + Math.round(RATE * 100) + " per 100 residents", "end");
@@ -4877,19 +5939,21 @@ export function initPage(){
          no room steps outward on a leader, else takes the least overlap */
       function drawLabels(L){
         gLabels.textContent = "";
+        [pavgBg, pavg].forEach(c => { c.style.display = avgOff() ? "none" : ""; });   /* back in the window, the ring is back */
         const { pos, pa, m, W, H, fs } = L, boxes = [], segs = [];
         gRef.querySelectorAll(".sc-avglab").forEach(e => { const b = e.getBBox(); boxes.push([b.x - 2, b.y, b.x + b.width + 2, b.y + b.height, 60]); });
         gStatic.querySelectorAll(".sc-axt, .sc-note, .sc-bandlab").forEach(e => { const b = e.getBBox(); boxes.push([b.x - 2, b.y, b.x + b.width + 2, b.y + b.height, 60]); });
         /* the US average's line: a name across it reads as struck through */
         if (L.y && L.k !== "emp" && US[L.k] != null){ const Y = L.y(US[L.k]); boxes.push([m.l, Y - 3, W - m.r, Y + 3, 60, "line"]); }
+        else if (L.swarm && US.pop != null){ const X = L.x(US.pop); boxes.push([X - 3, m.t, X + 3, H - m.b, 60, "line"]); }
         const callI = calls();
         /* the US average's name moves to the line's other end if a marked place sits on it */
         const al = gRef.querySelector(".sc-avglab");
-        if (al && callI.length){ const hit = () => { const b = al.getBBox(); return callI.some(i => { const X = pos[2 * i], Y = pos[2 * i + 1]; return X + 10 > b.x && X - 10 < b.x + b.width && Y + 10 > b.y && Y - 10 < b.y + b.height; }); };
+        if (al && callI.length && !L.swarm){ const hit = () => { const b = al.getBBox(); return callI.some(i => { const X = pos[2 * i], Y = pos[2 * i + 1]; return X + 10 > b.x && X - 10 < b.x + b.width && Y + 10 > b.y && Y - 10 < b.y + b.height; }); };
           if (hit()){ const start = al.getAttribute("text-anchor") === "start"; al.setAttribute("x", start ? W - m.r : m.l + 4); al.setAttribute("text-anchor", start ? "end" : "start"); if (hit()){ al.setAttribute("x", start ? m.l + 4 : W - m.r); al.setAttribute("text-anchor", start ? "start" : "end"); } } }
-        const marks = [[pos[2 * hereI], pos[2 * hereI + 1], 8]].concat(peerI.filter(isOn).map(i => [pos[2 * i], pos[2 * i + 1], 6]), callI.map(i => [pos[2 * i], pos[2 * i + 1], 8]), [[pa[0], pa[1], 8]]);
+        const marks = [[pos[2 * hereI], pos[2 * hereI + 1], 8]].concat(peerI.filter(isOn).map(i => [pos[2 * i], pos[2 * i + 1], 6]), callI.map(i => [pos[2 * i], pos[2 * i + 1], 8]), avgOff() ? [] : [[pa[0], pa[1], 8]]);
         marks.forEach(([X, Y, r]) => boxes.push([X - r, Y - r, X + r, Y + r, 12]));
-        const lim = SW && L.yd ? [m.l + 2, 2, W - 2, H - m.b - 2] : [m.l - 4, 2, W - 2, H - m.b + 4];
+        const lim = SW && (L.yd || L.swarm) ? [m.l + 2, 2, W - 2, H - m.b - 2] : [m.l - 4, 2, W - 2, H - m.b + 4];
         const cost = b => { let c = (b[0] < lim[0] || b[2] > lim[2] || b[1] < lim[1] || b[3] > lim[3]) ? 1e6 : 0;
           boxes.forEach(o => { const w = Math.min(b[2], o[2]) - Math.max(b[0], o[0]), h = Math.min(b[3], o[3]) - Math.max(b[1], o[1]); if (w > 0 && h > 0) c += w * h * (o[4] || 3); }); return c; };
         const centres = marks.map(([X, Y]) => [X, Y]);
@@ -4933,12 +5997,12 @@ export function initPage(){
             gLabels.insertBefore(ln, gLabels.firstChild);
           }
         };
-        /* opt-2 names Boston with its figure where there is room (on a phone the figure is in the header under the band) */
-        place(pos[2 * hereI], pos[2 * hereI + 1], 8, SW && !phone() ? (noun === "metro" ? "Boston Metro " : "Boston Admin ") + fmt(rows[hereI][C[L.k]], L.k) : (noun === "metro" ? "Boston Metro" : "Boston Admin"), "sc-lab--here");
+        /* Boston by name alone, no figure after it (2026-11-03, Nil) */
+        place(pos[2 * hereI], pos[2 * hereI + 1], 8, noun === "metro" ? "Boston Metro" : "Boston Admin", "sc-lab--here");
         /* the found admin and the questions' places, each with its figure */
         callI.forEach(i => place(pos[2 * i], pos[2 * i + 1], 8, rows[i][C.name] + (i === found && noun === "admin" ? ", " + rows[i][C.st] : "") + " " + fmt(rows[i][C[L.k]], L.k), "sc-lab--call"));
-        place(pa[0], pa[1], 8, "Peer average", "sc-lab--avg");
-        peerI.filter(isOn).sort((a, b) => pos[2 * a] - pos[2 * b]).forEach(i => place(pos[2 * i], pos[2 * i + 1], 6, rows[i][C.name], "", true));
+        if (!avgOff()) place(pa[0], pa[1], 8, "Peer average", "sc-lab--avg");
+        peerI.filter(isOn).sort((a, b) => pos[2 * a] - pos[2 * b]).forEach(i => place(pos[2 * i], pos[2 * i + 1], 6, peerName(i), "", true));
       }
       /* the dots in their fifths' colours (opt-1), or the plain grey */
       function tint(){ const F = tintOn() && !setOn() && FIFTH[k]; host.classList.toggle("is-tinted", !!F);
@@ -4954,12 +6018,14 @@ export function initPage(){
         for (let i = 0; i < n; i++){ const d = dots[i]; if (d){ d.setAttribute("cx", p[2 * i].toFixed(1)); d.setAttribute("cy", p[2 * i + 1].toFixed(1)); } }
         peerI.forEach((i, j) => { peerDots[j].setAttribute("cx", p[2 * i]); peerDots[j].setAttribute("cy", p[2 * i + 1]); });
         hereDot.setAttribute("cx", p[2 * hereI]); hereDot.setAttribute("cy", p[2 * hereI + 1]);
-        [pavgBg, pavg].forEach(c => { c.setAttribute("cx", pa[0]); c.setAttribute("cy", pa[1]); c.setAttribute("r", 5.5); }); curPa = [pa[0], pa[1]];
+        [pavgBg, pavg].forEach(c => { c.setAttribute("cx", pa[0]); c.setAttribute("cy", pa[1]); c.setAttribute("r", 5.5); c.style.display = avgOff() ? "none" : ""; }); curPa = [pa[0], pa[1]];
         gCall.textContent = "";
         calls().forEach(i => { const f = i === found, c = el("circle", f ? "sc-found" : "sc-call", gCall);
           c.setAttribute("cx", p[2 * i]); c.setAttribute("cy", p[2 * i + 1]); c.setAttribute("r", f ? 8 : 6.5);
           const d = el("circle", "sc-calldot", gCall); d.setAttribute("cx", p[2 * i]); d.setAttribute("cy", p[2 * i + 1]); d.setAttribute("r", 3.6); });
         peerI.forEach((i, j) => { peerDots[j].style.display = isOn(i) ? "" : "none"; if (dots[i]) dots[i].style.display = isOn(i) ? "none" : ""; });
+        /* a row with no values in the year on stands down */
+        for (let i = 0; i < n; i++) if (dots[i] && peerI.indexOf(i) < 0) dots[i].style.display = gone[i] ? "none" : "";
       }
       /* drawn at its own positions, or, before the beat arrives, at the beat
          before's, from which it moves once seen */
@@ -4974,33 +6040,170 @@ export function initPage(){
         cancelAnimationFrame(raf);
         if (!entered && !reduce()){ const P = layout(prevK); cur = P.pos; paint(P.pos, P.pa); gLabels.classList.remove("is-in"); return; }
         if (!animate || !cur || reduce()){ cur = L.pos; paint(L.pos, L.pa); drawLabels(L); gLabels.classList.add("is-in"); return; }
-        const from = cur, fromPa = curPa || layout(prevK).pa, t0 = performance.now(), dur = 800, p = new Float32Array(n * 2);
+        /* the produce beats' tempo (2026-11-03, Nil): 950ms, the names fading back in from 55% of it */
+        const from = cur, fromPa = curPa || layout(prevK).pa, t0 = performance.now(), dur = 950, p = new Float32Array(n * 2);
+        let named = false;
         const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
         const tick = now => {
           const u = Math.min(1, (now - t0) / dur), e = ease(u);
           for (let i = 0; i < n * 2; i++) p[i] = from[i] + (L.pos[i] - from[i]) * e;
           paint(p, [fromPa[0] + (L.pa[0] - fromPa[0]) * e, fromPa[1] + (L.pa[1] - fromPa[1]) * e]); cur = p;
+          if (!named && u >= .55) { named = true; drawLabels(L); requestAnimationFrame(() => gLabels.classList.add("is-in")); }
           if (u < 1) raf = requestAnimationFrame(tick);
-          else { cur = L.pos; drawLabels(L); requestAnimationFrame(() => gLabels.classList.add("is-in")); }
+          else cur = L.pos;
         };
         raf = requestAnimationFrame(tick);
       }
       /* the card: the nearest admin under the pointer, or the peers' average */
+      /* the card's study (2026-11-02, Nil: "look at all the existing tooltips and design tooltip for scatter plots"):
+         opt-1 the card as it was; opt-2 the section's band card (the mark's glyph and name, the figure, how it compares
+         as the tables say it, then its population and its rank on the chart); opt-3 the figure as named bars, the place,
+         the subject and the US average, as the stand beat's lines draw them; opt-4 the shortest. Opt-2 to opt-4 sit
+         centred over the dot on a caret and stay inside the plot, the ring takes the mark's size, the US average's line
+         answers too, a tap holds the card until a tap elsewhere or a scroll, Escape closes it, the arrows step through
+         the dots from the keyboard, and the type grows with the presenter's */
       const said = i => document.dispatchEvent(new CustomEvent("who:hover", { detail: { set: opts.set, i, from: "chart" } }));
+      /* one card form since the hand-off (2026-11-03); fresh() stays as the card's switch for the code that reads it */
+      const tipMode = () => "card", fresh = () => true;
+      let kbI = null;
       const hideTip = () => { if (!tip.hidden) said(null); tip.hidden = true; hover.style.display = "none"; };
+      /* the ring round the mark, clear of its edge */
+      const markR = h => h.avg ? 5.5 : h.i === hereI ? 7 : peerI.indexOf(h.i) >= 0 && isOn(h.i) ? 5 : phone() ? 2.2 : 2.6;
+      const ringR = h => fresh() ? markR(h) + 3.5 : 6;
       function near(ev){
         if (!geo || !cur) return null;
         const r = svg.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top;
-        let best = -1, bd = 14 * 14;
-        for (let i = 0; i < n; i++){ const dx = cur[2 * i] - px, dy = cur[2 * i + 1] - py, d = dx * dx + dy * dy;
+        /* a finger is wider than a pointer: the new cards reach 22px for it, as the map's dots do */
+        const reach = fresh() && ev.pointerType && ev.pointerType !== "mouse" ? 22 : 14;
+        let best = -1, bd = reach * reach;
+        for (let i = 0; i < n; i++){ if (gone[i]) continue; const dx = cur[2 * i] - px, dy = cur[2 * i + 1] - py, d = dx * dx + dy * dy;
           if (d < bd || (d === bd && (i === hereI || peerI.indexOf(i) >= 0))){ bd = d; best = i; } }
         const dpx = geo.pa[0] - px, dpy = geo.pa[1] - py;
-        if (dpx * dpx + dpy * dpy < bd) return { avg: true, x: geo.pa[0], y: geo.pa[1] };
-        return best < 0 ? null : { i: best, x: cur[2 * best], y: cur[2 * best + 1] };
+        if (!avgOff() && dpx * dpx + dpy * dpy < bd) return { avg: true, x: geo.pa[0], y: geo.pa[1] };
+        if (best >= 0) return { i: best, x: cur[2 * best], y: cur[2 * best + 1] };
+        /* the US average's dashed line, where no dot is near */
+        if (fresh() && k !== "emp" && geo.y && px >= geo.m.l && px <= geo.W - geo.m.r){ const Y = geo.y(US[k]); if (Math.abs(py - Y) <= 5) return { us: true, x: px, y: Y }; }
+        if (fresh() && geo.swarm && py >= geo.m.t && py <= geo.H - geo.m.b){ const X = geo.x(US.pop); if (Math.abs(px - X) <= 5) return { us: true, x: X, y: py }; }
+        return null;
+      }
+      /* what the new cards say */
+      const escT = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      const clean = s => String(s).replace(/ (Town|city)(?= \(|$)/, "");
+      const subj = rows[hereI][C.name] + " " + opts.tag;
+      const ord = v => v.toLocaleString("en-US") + (v % 100 >= 11 && v % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][v % 10] || "th");
+      const popF = v => v >= 1e6 ? (v / 1e6).toFixed(2).replace(/0$/, "").replace(/\.0$/, "") + "M" : fmt(v, "pop");
+      const lowBetter = kk => kk === "unemp" || kk === "yp";
+      /* a gap said as the tables say it: a multiple past twice, else a share; points for a rate, years for years */
+      const gapRow = (v, ref, who, plain) => {
+        let up, same, size, words;
+        /* a rate's or years' gap from the figures as shown, so 9.2 against 5.0 says 4.2 */
+        if (M[k].pct || M[k].yrs){ v = Math.round(v * 10) / 10; ref = Math.round(ref * 10) / 10; }
+        if (M[k].pct){ const d = v - ref; up = d > 0; same = Math.abs(d) < .05; size = Math.abs(d).toFixed(1) + " pts"; words = (up ? " above " : " below ") + who; }
+        else if (M[k].yrs){ const d = Math.round((v - ref) * 10) / 10; up = d > 0; same = Math.abs(d) < .05; size = Math.abs(d).toFixed(1) + " years"; words = (up ? " more than " : " fewer than ") + who; }
+        else { const q = v / ref; up = q > 1; same = Math.abs(q - 1) < .01;
+          if (q >= 2){ size = (q >= 10 ? Math.round(q) : q.toFixed(1)) + " times"; words = " " + who; } else { size = Math.round(Math.abs(q - 1) * 100) + "%"; words = (up ? " above " : " below ") + who; } }
+        if (same) return '<span class="tt-r">About the same as ' + escT(who) + '</span>';
+        /* an average is no place to do better or worse: its gaps stay in ink */
+        return '<span class="tt-r' + (plain ? "" : (lowBetter(k) ? !up : up) ? " is-good" : " is-bad") + '"><b>' + ARRW(up) + size + '</b>' + escT(words) + '</span>';
+      };
+      const WHAT = { wage: "average salary", home: "home value", unemp: "unemployment", yp: "years of pay for a home", emp: "employed residents", pop: "population" };
+      /* the card's comparisons (2026-11-03, Nil: "compare 2 data points against Boston admin, don't need to mention
+         US average"): each names its measure, "18% higher average salary than Boston Admin", population in ink */
+      const MORE = { pop: ["larger", "smaller"], emp: ["more", "fewer"], wage: ["higher", "lower"], home: ["higher", "lower"] };
+      /* the measure's name bold in ink; up and down in the page's green and red, population too, larger read as up as the
+         stand table reads it (2026-11-03, Nil) */
+      const cmpRow = (kk, v, ref, who) => {
+        const what = '\u0001' + (kk === "pop" ? "population" : kk === "yp" ? "years of pay" : WHAT[kk]) + '\u0002';
+        let up, same, size, words;
+        if (M[kk].pct || M[kk].yrs){ v = Math.round(v * 10) / 10; ref = Math.round(ref * 10) / 10; }
+        if (M[kk].pct){ const d = v - ref; up = d > 0; same = Math.abs(d) < .05; size = Math.abs(d).toFixed(1) + " pts"; words = (up ? " higher " : " lower ") + what + " than " + who; }
+        else if (M[kk].yrs){ const d = Math.round((v - ref) * 10) / 10; up = d > 0; same = Math.abs(d) < .05; size = Math.abs(d).toFixed(1); words = (up ? " more " : " fewer ") + what + " than " + who; }
+        else { const q = v / ref; up = q > 1; same = Math.abs(q - 1) < .01;
+          if (q >= 2){ size = (q >= 10 ? Math.round(q) : q.toFixed(1)) + " times"; words = " " + who + "'s " + what; }
+          else { size = Math.round(Math.abs(q - 1) * 100) + "%"; words = " " + MORE[kk][up ? 0 : 1] + " " + what + " than " + who; } }
+        const strong = s => escT(s).replace("\u0001", '<strong class="tt-w">').replace("\u0002", "</strong>");
+        if (same) return '<span class="tt-r">' + strong('About the same ' + what + ' as ' + who) + '</span>';
+        const tone = (lowBetter(kk) ? !up : up) ? " is-good" : " is-bad";
+        return '<span class="tt-r' + tone + '"><b>' + ARRW(up) + size + '</b>' + strong(words) + '</span>';
+      };
+      /* counted from the nearer end: "19th lowest", not "1,566th highest" */
+      const rankNote = i => { const v = rows[i][C[k]], low = lowBetter(k); let a = 1, b = 1;
+        let on = 0; for (let j = 0; j < n; j++){ if (gone[j]) continue; on++; const w = rows[j][C[k]]; if (low ? w < v : w > v) a++; if (low ? w > v : w < v) b++; }
+        const top = a <= b, r = top ? a : b, dir = k === "yp" ? (top ? "fewest" : "most") : k === "pop" ? (top ? "largest" : "smallest") : low === top ? "lowest" : "highest";
+        if (k === "pop") return (r === 1 ? "The " + dir : "The " + ord(r) + " " + dir) + " of the " + on.toLocaleString("en-US") + " " + noun + "s on the chart" + (year !== 2024 ? " in " + year : "") + ".";
+        return (r === 1 ? "The " + dir : ord(r) + " " + dir) + " " + WHAT[k] + " of the " + on.toLocaleString("en-US") + " " + noun + "s on the chart" + (year !== 2024 ? " in " + year : "") + "." +
+          (k === "unemp" ? " Lower is better." : k === "yp" ? " Fewer is easier to afford." : ""); };
+      /* the card's parts: the mark it is about, as drawn, and the references it is set against */
+      function tipFacts(h){
+        const hr = rows[hereI], atHere = [subj, hr[C[k]], hr[C.pop]];
+        if (h.us) return { g: "us", plain: true, name: "US average", short: "US average", v: US[k], refs: [[rows[hereI][C[k]], subj, "here"]], vs: [subj, hr[C[k]], null],
+          note: k === "yp" ? "The US average home value over the US average salary." : "The average of all US " + noun + "s, not only those on the chart." };
+        if (h.avg) return { g: "pa", plain: true, name: "Peer average", short: "Peer average", v: PAVG[k], pop: PAVG.pop, refs: [[rows[hereI][C[k]], subj, "here"]], vs: atHere, yp: [PAVG.home, PAVG.wage],
+          note: "The average of " + listOf(CMP.peers.map(p => p.name + " " + p.st)) + "." };
+        const i = h.i, r = rows[i], here = i === hereI, peer = peerI.indexOf(i) >= 0;
+        return { g: here ? "here" : "pe", pc: here ? null : peer && isOn(i) ? "var(--pc-" + slug(r[C.name]) + ")" : dark(i) ? "var(--control-edge)" : "var(--mark-grey)",
+          name: (here ? subj : clean(r[C.name])) + ", " + r[C.st], short: here ? subj : clean(r[C.name]), v: r[C[k]], pop: r[C.pop], yp: [r[C.home], r[C.wage]],
+          refs: here ? [[PAVG[k], "the peer average", "pa"]] : [[rows[hereI][C[k]], subj, "here"]],
+          vs: here ? ["the peer average", PAVG[k], PAVG.pop] : atHere,
+          note: (peer ? "One of the closest peers. " : "") + rankNote(i) };
+      }
+      const unitW = () => k === "yp" ? " of pay for a home" : " " + WHAT[k];
+      function cardHtml(d){
+        /* the name alone, no mark beside it (2026-11-03, Nil) */
+        const head = '<div class="tt-h"><span>' + escT(d.name) + '</span></div>';
+        /* the measure, then population, each against Boston (Boston itself against the peer average) */
+        const rowsH = () => { const [who, v, pop] = d.vs, r = [cmpRow(k, d.v, v, who)];
+          if (pop != null && d.pop != null && k !== "pop") r.push(cmpRow("pop", d.pop, pop, who));
+          return '<div class="tt-rows">' + r.join("") + '</div>'; };
+        const kv = (k === "yp" && d.yp ? [["Home value", fmt(d.yp[0], "home")], ["Average salary", fmt(d.yp[1], "wage")]] : []).concat(d.pop != null && k !== "pop" ? [["Population", popF(d.pop)]] : []);
+        /* the measure and the population as one list, in the same style, then the comparisons (2026-11-03, Nil:
+           "show salary and population with the same standard styling and show the comparison after"). The card is the
+           only form since the hand-off (2026-11-03: the Card study's other forms were stripped) */
+        const facts = [[k === "yp" ? M.yp.long : M[k].name, k === "pop" ? popF(d.v) : fmt(d.v, k)]].concat(kv);
+        return head + '<dl class="tt-kv tt-kv--lead">' + facts.map(([a, b]) => '<dt>' + a + '</dt><dd>' + b + '</dd>').join("") + '</dl>' + rowsH();
+      }
+      /* centred over the mark, under it where the top has no room, inside the plot either way */
+      function placeCard(h){
+        tip.style.left = "0px"; tip.style.top = "0px";
+        const W = plot.clientWidth, H = plot.clientHeight, tw = tip.offsetWidth, th = tip.offsetHeight, g = (h.us ? 4 : ringR(h)) + 9;
+        const sx = cur[2 * hereI], sy = cur[2 * hereI + 1], vy = Math.min(Math.max(4, h.y - th / 2), Math.max(4, H - th - 4));
+        /* the subject's dot and name, which a card about any other mark keeps in sight */
+        let sb = null;
+        if (h.i !== hereI){ sb = [sx - 9, sy - 9, sx + 9, sy + 9];
+          const lab = [...gLabels.querySelectorAll("text")].find(t => t.textContent.indexOf(subj) === 0);
+          if (lab){ const b = lab.getBBox(); sb = [Math.min(sb[0], b.x), Math.min(sb[1], b.y), Math.max(sb[2], b.x + b.width), Math.max(sb[3], b.y + b.height)]; } }
+        const spot = { above: [Math.min(Math.max(4, h.x - tw / 2), Math.max(4, W - tw - 4)), h.y - th - g], right: [h.x + g, vy], left: [h.x - g - tw, vy] };
+        spot.below = [spot.above[0], h.y + g];
+        const fits = s => spot[s][0] >= 4 && spot[s][1] >= 0 && spot[s][0] + tw <= W - 4 && spot[s][1] + th <= H;
+        const clear = s => !sb || spot[s][0] > sb[2] || spot[s][0] + tw < sb[0] || spot[s][1] > sb[3] || spot[s][1] + th < sb[1];
+        /* above the mark; else beside it, away from the subject (the subject's own card towards the middle); else under
+           it. The US average's line goes under before beside */
+        const away = (h.i === hereI ? h.x < W / 2 : sx < h.x) ? "right" : "left", other = away === "right" ? "left" : "right";
+        const order = h.us ? ["above", "below", away, other] : ["above", away, other, "below"];
+        const side = order.find(s => fits(s) && clear(s)) || order.find(fits) || "above";
+        const lx = spot[side][0], ly = Math.max(0, spot[side][1]);
+        ["above", "below", "left", "right"].forEach(s => tip.classList.toggle("is-" + s, s === side));
+        tip.style.setProperty("--cx", Math.min(Math.max(12, h.x - lx), tw - 12) + "px");
+        tip.style.setProperty("--cy", Math.min(Math.max(12, h.y - ly), th - 12) + "px");
+        tip.style.left = lx + "px"; tip.style.top = ly + "px";
+      }
+      function showCard(h, kb){
+        const d = tipFacts(h);
+        tip.className = "who-sc-tip is-new is-" + tipMode(); tip.innerHTML = cardHtml(d); tip.hidden = false;
+        if (h.us) hover.style.display = "none";
+        else { hover.setAttribute("r", ringR(h)); hover.setAttribute("cx", h.x); hover.setAttribute("cy", h.y); hover.style.display = ""; }
+        said(h.avg || h.us ? null : h.i);
+        placeCard(h);
+        /* said as sentences: each line of the card, a figure with its name */
+        if (kb && live) live.textContent = [...tip.querySelectorAll(".tt-h, .tt-fig, .tt-line, .tt-r, .tt-cap, .tt-bl, dt, .tt-soft, .tt-note")]
+          .map(e => (e.matches("dt") ? e.textContent + " " + e.nextElementSibling.textContent : e.matches(".tt-bl") ? e.textContent + " " + e.nextElementSibling.nextElementSibling.textContent : e.textContent).replace(/\s+/g, " ").trim().replace(/\.$/, ""))
+          .join(". ") + ".";
       }
       function showTip(ev){
         if (!entered) return;
         const h = near(ev); if (!h){ hideTip(); return; }
+        if (fresh()){ showCard(h, false); return; }
+        tip.className = "who-sc-tip"; hover.setAttribute("r", 6);
         const lines = [];
         if (h.avg) lines.push("<b>Peer average</b>", "Population " + fmt(PAVG.pop, "pop"), M[k].name + " " + fmt(PAVG[k], k));
         else { const r = rows[h.i];
@@ -5016,18 +6219,45 @@ export function initPage(){
       }
       svg.addEventListener("pointermove", showTip); svg.addEventListener("pointerdown", showTip);
       svg.addEventListener("pointerleave", ev => { if (ev.pointerType === "mouse") hideTip(); });
+      /* the new cards let go: a tap elsewhere, a scroll, Escape */
+      document.addEventListener("pointerdown", ev => { if (fresh() && !tip.hidden && !plot.contains(ev.target)) hideTip(); }, true);
+      if (pagesEl) pagesEl.addEventListener("scroll", () => { if (fresh() && !tip.hidden && document.activeElement !== svg) hideTip(); }, { passive: true });
+      document.addEventListener("keydown", ev => { if (ev.key === "Escape" && fresh() && !tip.hidden) hideTip(); });
+      /* from the keyboard: the chart takes focus at Boston; left and right go to the next smaller or larger admin, up and
+         down to the next higher or lower on the measure, Home back to Boston */
+      const byM = {}, orderM = () => byM[k + year] || (byM[k + year] = shown().sort((p, q) => rows[p][C[k]] - rows[q][C[k]] || q - p));
+      const at = i => ({ i, x: cur[2 * i], y: cur[2 * i + 1] });
+      svg.addEventListener("focus", () => { if (!fresh() || !entered || !cur || !svg.matches(":focus-visible")) return; if (kbI == null) kbI = hereI; showCard(at(kbI), true); });
+      svg.addEventListener("blur", () => { if (fresh()) hideTip(); });
+      svg.addEventListener("keydown", ev => {
+        if (!fresh() || !entered || !cur) return;
+        let j = kbI == null ? hereI : kbI;
+        if (ev.key === "ArrowLeft"){ let q = j + 1; while (q < n && gone[q]) q++; if (q < n) j = q; }
+        else if (ev.key === "ArrowRight"){ let q = j - 1; while (q >= 0 && gone[q]) q--; if (q >= 0) j = q; }
+        else if (ev.key === "ArrowUp" || ev.key === "ArrowDown"){ const o = orderM(), p = o.indexOf(j); j = o[Math.max(0, Math.min(o.length - 1, p + (ev.key === "ArrowUp" ? 1 : -1)))]; }
+        else if (ev.key === "Home") j = hereI;
+        else return;
+        ev.preventDefault(); kbI = j; showCard(at(j), true);
+      });
+      /* the study switched: the card closes; the chart takes the keyboard in the new cards only */
+      const tipAttrs = () => { if (fresh()){ svg.setAttribute("tabindex", "0"); svg.setAttribute("role", "application"); } else { svg.removeAttribute("tabindex"); svg.setAttribute("role", "img"); } aria(); };
+      tipAttrs();
+      document.addEventListener("who:sctip", () => { hideTip(); tipAttrs(); });
       /* a peer switched on or off anywhere: its dot and name come and go here too */
       document.addEventListener("who:peers", ev => { if (ev.detail && ev.detail.set && ev.detail.set !== opts.set) return; drawPeers(); if (!geo || !cur) return; paint(cur, curPa || geo.pa); if (entered) drawLabels(geo); });
       drawPeers(); say();
       render(false);
-      if (window.ResizeObserver){ let lw = 0, lh = 0; new ResizeObserver(() => { if (plot.clientWidth === lw && plot.clientHeight === lh) return; lw = plot.clientWidth; lh = plot.clientHeight; render(false); }).observe(plot); }
+      if (window.ResizeObserver){ let lw = 0, lh = 0; new ResizeObserver(() => { if (plot.clientWidth === lw && plot.clientHeight === lh) return; lw = plot.clientWidth; lh = plot.clientHeight; if (fresh()) hideTip(); render(false); }).observe(plot); }
       /* the switch: the header, the reading and the axes change at once, the dots move */
       function set(nk, keepAsk){
-        if (!SW || nk === k || BTN.indexOf(nk) < 0) return;
+        if (!SW || nk === k || (BTN.indexOf(nk) < 0 && nk !== "pop")) return;
         if (!keepAsk && ask) closeAsk(false);
         prevK = k; k = nk;
+        /* population's chart keeps the gutter of the measure the reader came from, so going back only moves the dots up or down */
+        if (prevK !== "pop") side = prevK;
         beat.querySelectorAll(".who-sc-ctl .seg-btn").forEach(b => { const on = b.dataset.m === k; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", String(on)); });
-        if (pick && pick.value !== k){ pick.value = k; fitPick(); }
+        if (pick && pick.value !== k && k !== "pop"){ pick.value = k; fitPick(); }
+        mword();
         cmp.innerHTML = headFor(k);
         aria(); say(); hideTip(); gLabels.classList.remove("is-in");
         entered = true;
@@ -5037,6 +6267,19 @@ export function initPage(){
       /* on the beat, not the panel: on a phone the controls stand in the column under the band */
       if (SW) beat.addEventListener("click", ev => { const b = ev.target.closest(".who-sc-ctl .seg-btn"); if (b) set(b.dataset.m); });
       if (pick) pick.addEventListener("change", () => { fitPick(); set(pick.value); });
+      /* the year: the dots move to the year's values, the rows with none stand down; a question (asked of 2024) closes */
+      if (yearPick) yearPick.addEventListener("change", () => { if (ask) closeAsk(false); setYear(+yearPick.value); });
+      yearFns.push(() => {
+        if (yearPick && +yearPick.value !== year){ yearPick.value = String(year); }
+        const yr = host.querySelector(".sc-yr"); if (yr) yr.textContent = year;
+        fitPick();
+        if (found != null && gone[found]){ found = null; const f = host.querySelector(".sc-find input"), c = host.querySelector(".sc-find-clear"); if (f) f.value = ""; if (c) c.hidden = true; }
+        if (kbI != null && gone[kbI]) kbI = null;
+        cmp.innerHTML = headFor(k); aria(); say(); hideTip(); gLabels.classList.remove("is-in");
+        if (live) live.textContent = "The chart shows " + year + ".";
+        render(entered);
+        /* the map beside (opt-1) repaints from the year's rows and fifths */
+        document.dispatchEvent(new CustomEvent("who:measure", { detail: { set: opts.set, k } })); });
       /* ---- opt-2: Ask the chart. A question sets the chart (the measure,
          the dark set, the fade, the places named) and its answer opens
          under it; one at a time; the row again, or any change of measure,
@@ -5046,10 +6289,8 @@ export function initPage(){
       const ASKS = {
         a1: { m: "wage", dark: "pop", at: 500e3, band: [500e3, Infinity], fade: true, callouts: ["0667000", "2622000"], note: n => "Dark dots: the " + n + " admins of 500,000 people or more" },
         a2: { m: "home", dark: "above", fade: true, callouts: ["0643280", "0668000", "0644000"], note: n => "Dark dots: the " + n + " admins where a home is worth more" },
-        a3: { m: "yp", dark: "state", st: "MA", fade: true, callouts: ["2521990", "2545560"], note: n => "Dark dots: the " + n + " admins in Massachusetts" },
         m1: { m: "wage", dark: "above", fade: true, callouts: ["41940", "34940", "35620"], note: n => "Dark dots: the " + n + " metros that pay more" },
-        m2: { m: "home", dark: "above", fade: true, callouts: ["41940", "27980", "31080"], note: n => "Dark dots: the " + n + " metros where a home is worth more" },
-        m3: { m: "yp", dark: "pop", at: 1e6, band: [1e6, Infinity], fade: true, callouts: ["31080", "35620", "38300"], note: n => "Dark dots: the " + n + " metros of a million people or more" } };
+        m2: { m: "home", dark: "above", fade: true, callouts: ["41940", "27980", "31080"], note: n => "Dark dots: the " + n + " metros where a home is worth more" } };
       let askBack = null;
       /* the tab on the panel while an answer stands, Metro Industries' own:
          what the chart is showing, and the way back, named for the measure
@@ -5078,6 +6319,8 @@ export function initPage(){
         const back = ask ? askBack : k;
         if (ask) closeAsk(false);
         const st = ASKS[q.dataset.ask]; if (!st) return;
+        /* the questions are asked of 2024 */
+        if (year !== 2024) setYear(2024);
         askBack = back; ask = st; host.classList.add("is-asked"); host.dataset.asked = q.dataset.ask; showTab(true);
         if (live) live.textContent = setNote();
         q.setAttribute("aria-expanded", "true"); q.closest(".ask-item").classList.add("is-on");
@@ -5111,10 +6354,12 @@ export function initPage(){
         const show = () => { const raw = fin.value.trim(), q = norm(raw);
           /* empty, or still the place picked: the whole list (the picked place lit) */
           if (!q || (found != null && raw === label(found))){
-            opts2 = BYPOP; hi = found != null ? BYPOP.indexOf(found) : -1;
-            list.innerHTML = '<li class="sc-opt-head" role="presentation">All ' + rows.length.toLocaleString("en-US") + ' US ' + noun + 's, largest first</li>' + opts2.map(item).join("");
+            /* the year's rows only: one with no values that year is not on the chart */
+            opts2 = BYPOP.filter(i => !gone[i]); hi = found != null ? opts2.indexOf(found) : -1;
+            /* no "All 1,584 US admins, largest first" head (2026-11-03, Nil) */
+            list.innerHTML = opts2.map(item).join("");
           } else {
-            const sc = rows.map((r, i) => { const nm = NAMES[i]; const s = nm.startsWith(q) ? 0 : nm.split(/[\s-]+/).some(w => w.startsWith(q)) ? 1 : nm.includes(q) ? 2 : 9; return [s, -r[C.pop], i]; })
+            const sc = rows.map((r, i) => { if (gone[i]) return [9, 0, i]; const nm = NAMES[i]; const s = nm.startsWith(q) ? 0 : nm.split(/[\s-]+/).some(w => w.startsWith(q)) ? 1 : nm.includes(q) ? 2 : 9; return [s, -r[C.pop], i]; })
               .filter(a => a[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 8);
             opts2 = sc.map(a => a[2]); hi = opts2.length ? 0 : -1;
             list.innerHTML = opts2.length ? opts2.map(item).join("")
@@ -5161,7 +6406,7 @@ export function initPage(){
       function arrange(){
         if (!SW) return;
         /* in the presenter view the panel is the whole screen, so they come back into it */
-        const out = opt2() && matchMedia("(max-width:899px)").matches && !pvOn();
+        const out = opt2() && matchMedia("(max-width:899px)").matches && !pvOn() && !host.closest(".dd-pane");   /* nor in the Deep dive's window */
         if (out && ctl.parentNode !== slot){ slot.append(ctl, cmp, peersHost); }
         else if (!out && ctl.parentNode === slot){ host.insertBefore(ctl, host.firstChild); host.insertBefore(cmp, plot); host.insertBefore(peersHost, live); }
       }
@@ -5169,11 +6414,13 @@ export function initPage(){
       /* a dot pointed at on the map: ringed here, with no card */
       document.addEventListener("who:hover", ev => { const d = ev.detail || {}; if (d.set !== opts.set || d.from !== "map") return;
         if (d.i == null || !cur || !entered){ hover.style.display = "none"; return; }
-        hover.setAttribute("cx", cur[2 * d.i]); hover.setAttribute("cy", cur[2 * d.i + 1]); hover.style.display = ""; });
+        hover.setAttribute("r", ringR({ i: d.i })); hover.setAttribute("cx", cur[2 * d.i]); hover.setAttribute("cy", cur[2 * d.i + 1]); hover.style.display = ""; });
       /* for the map beside it: the rows, the fifths, the measure on */
       (window.WHO_SC = window.WHO_SC || {})[opts.set] = { rows, C, M, FIFTH, hereI, peerI, isOn, get k(){ return k; }, unit: opts.unit, tag: opts.tag,
         /* a question's set and the places named, for the map to show the same */
-        asking: () => !!setOn(), dark, setNote, calls, get found(){ return found; },
+        asking: () => !!setOn(), dark, setNote, calls, get found(){ return found; }, gone, get year(){ return year; },
+        /* the Deep dive opens the chart on a measure or a year of its choosing */
+        set: m => set(m), setYear: y => setYear(y),
         refresh(){ const lab = ctl && ctl.querySelector(".ctl-label"); if (lab) lab.textContent = tintOn() ? "Chart and map show" : "Chart shows"; fitPick();
           arrange(); placeWords(); drawPeers(); cmp.innerHTML = headFor(k); render(false); if (entered && cur) paint(cur, geo.pa); },
         /* the presenter view: the beat arrives without a scroll, and the controls follow the panel */
@@ -5191,9 +6438,9 @@ export function initPage(){
     hosts.forEach(h => Chart(h, h.dataset.measure));
   }
   build(window.WHO_SCATTER_2024, window.WHO_COMPARE_2024, [...document.querySelectorAll('.who-sc[data-measure]:not([data-set="metro"])')],
-    { set: "admin", unit: "a US admin", tag: "Admin" });
+    { set: "admin", unit: "a US admin", tag: "Admin", then: window.WHO_SCATTER_2014 });
   build(window.WHO_METRO_SCATTER_2024, window.WHO_COMPARE_METRO_2024, [...document.querySelectorAll('.who-sc[data-set="metro"]')],
-    { set: "metro", unit: "a US metro", tag: "Metro" });
+    { set: "metro", unit: "a US metro", tag: "Metro", then: window.WHO_METRO_SCATTER_2014, fakeEmp: true });
   })();
 
   /* ---- Who are you?: the right side of the scatter beats (2026-10-15) ----
@@ -5237,7 +6484,8 @@ export function initPage(){
         fillColor: cssv("--pc-" + slug(rows[i][C.name])), fillOpacity: 1, interactive: false }));
       const here = L.circleMarker(pts[rows[W.hereI][C.id]], { renderer: rMarks, radius: 6.5, color: "#fff", weight: 2, opacity: 1,
         fillColor: cssv("--geo-city"), fillOpacity: 1, interactive: false });
-      const ring = L.circleMarker(L48.getCenter(), { renderer: rMarks, radius: 7, color: ink, weight: 2, fill: false, interactive: false });
+      const ring = L.circleMarker(L48.getCenter(), { renderer: rMarks, radius: 7, color: cssv("--mk-pa") || ink, weight: 2, fill: false, interactive: false });
+      document.addEventListener("who:marks", () => { ring.setStyle({ color: cssv("--mk-pa") || ink }); W.peerI.forEach((i, j) => peerMk[j].setStyle({ fillColor: cssv("--pc-" + slug(rows[i][C.name])) })); });
       const legend = document.createElement("div"); legend.className = "who-legend who-legend--fifths"; legend.hidden = true; host.appendChild(legend);
       const offRows = rows.filter(r => { const p = pts[r[C.id]]; return p && !L48.contains(p); });
       const offStates = [...new Set(offRows.map(r => String(r[C.st]).split("-").map(t => STATE[t]).filter(Boolean)).flat())].sort();
@@ -5248,7 +6496,7 @@ export function initPage(){
       const W = s.W, F = W.FIFTH[W.k], cols = [1, 2, 3, 4, 5].map(j => cssv("--fifth-" + j)), r = (s.set === "metro" ? 3.4 : 2.6) * (phone() ? .78 : 1);
       /* a question standing on the chart: its set dark and the rest faded, as the chart shows them */
       const Q = W.asking && W.asking(), grey = cssv("--mark-grey"), dk = cssv("--control-edge");
-      s.order.forEach(i => s.mk[i].setStyle(Q ? { fillColor: W.dark(i) ? dk : grey, fillOpacity: W.dark(i) ? 1 : .3, radius: r } : { fillColor: cols[F.cls[i]], fillOpacity: .95, radius: r }));
+      s.order.forEach(i => s.mk[i].setStyle(W.gone && W.gone[i] ? { fillOpacity: 0, opacity: 0, radius: r } : Q ? { fillColor: W.dark(i) ? dk : grey, fillOpacity: W.dark(i) ? 1 : .3, opacity: 1, radius: r } : { fillColor: cols[F.cls[i]], fillOpacity: .95, opacity: 1, radius: r }));
       /* a peer that is on: its coloured dot, and its cloud dot stands aside;
          one that sits on Boston at this zoom rings Boston's dot instead */
       const hp = ovLeaflet.latLngToContainerPoint(s.here.getLatLng());
@@ -5319,7 +6567,7 @@ export function initPage(){
       });
     }
     /* the nearest dot under the pointer: its card here, its ring there */
-    const vis = s => s.order.filter(i => !s.W.isOn(i) || s.W.peerI.indexOf(i) < 0).concat(s.W.peerI.filter(s.W.isOn), [s.W.hereI]);
+    const vis = s => s.order.filter(i => !(s.W.gone && s.W.gone[i]) && (!s.W.isOn(i) || s.W.peerI.indexOf(i) < 0)).concat(s.W.peerI.filter(s.W.isOn), [s.W.hereI]);
     function nearest(s, x, y, reach){
       if (!s.proj){ s.proj = new Map(); vis(s).forEach(i => { const q = ovLeaflet.latLngToContainerPoint(s.pts[s.rows[i][s.C.id]]); s.proj.set(i, q); }); }
       let best = null, bd = reach * reach;
@@ -5390,7 +6638,7 @@ export function initPage(){
       if (window.whoNationBeat) window.whoNationBeat(on ? on.id : null);
       if (typeof ovZoom === "function") ovZoom(true);
     }
-    /* the "opt" word in each scatter beat's counter */
+    /* the "opt" word in each scatter beat's counter (the Card study was stripped for the hand-off, 2026-11-03) */
     wrap.querySelectorAll(".sc-beat").forEach(beat => {
       const eye = beat.querySelector(":scope > .ct-eyebrow"); if (!eye) return;
       const st = document.createElement("div"); st.className = "mi-studies"; const pid = "scRight" + beat.id.replace(/\W/g, "");
@@ -5398,7 +6646,7 @@ export function initPage(){
         '<div class="mi-studies-panel" id="' + pid + '" role="group" aria-label="Design studies" hidden><label class="mi-study"><span>Right side</span>' +
         '<select class="sc-right-opt" aria-label="What the right side shows: opt-1 the map of every admin beside the chart, opt-2 the chart alone"><option value="map">opt-1</option><option value="chart">opt-2</option></select></label></div>';
       eye.appendChild(st);
-      const btn = st.querySelector(".mi-studies-btn"), panel = st.querySelector(".mi-studies-panel"), sel = st.querySelector("select");
+      const btn = st.querySelector(".mi-studies-btn"), panel = st.querySelector(".mi-studies-panel"), sel = st.querySelector(".sc-right-opt");
       sel.value = window.whoRight;
       btn.addEventListener("click", () => { const open = panel.hidden; panel.hidden = !open; btn.setAttribute("aria-expanded", String(open)); });
       document.addEventListener("click", ev => { if (!st.contains(ev.target) && !panel.hidden){ panel.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
@@ -5463,7 +6711,7 @@ export function initPage(){
     host.innerHTML = '<div class="who-fl-head"><div class="who-fl-all"><b>' + K(TOTAL) + '</b><span>workers who live in Boston, work in Boston, or both</span></div>' +
       '<div class="who-fl-labs">' + GROUPS.map(g => '<div class="who-fl-lab who-fl-lab--' + g.k + '"><b>' + K(g.n) + (g.dir ? ' <em class="who-fl-dir"><i class="who-fl-c">commute </i>' + g.dir.replace("commute ", "") + '</em>' : '') + '</b><span>' + g.name + '</span><small>' + g.share + '</small></div>').join("") + '</div></div>' +
       '<svg role="img" aria-label="' + K(TOTAL) + ' workers: ' + GROUPS.map(g => K(g.n) + " " + g.name.charAt(0).toLowerCase() + g.name.slice(1)).join(", ") + '"></svg>' +
-      '<p class="who-fl-note">One dot is about ' + K(PER) + ' people. <button type="button" class="who-fl-replay">' +
+      '<p class="who-fl-note"><span class="who-fl-key"><svg class="vk-dot" width="8" height="8" aria-hidden="true"><circle cx="4" cy="4" r="3"/></svg>One dot is about ' + K(PER) + ' people.</span> <button type="button" class="who-fl-replay">' +
         '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1M2.5 2.5v3h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Play again</button></p>';
     const svg = host.querySelector("svg");
     const dots = [];
@@ -5601,6 +6849,518 @@ export function initPage(){
     fitCtl();
   })();
 
+  /* ---- Who are you?: the Groups study's opt-4, the reference's two charts
+     (2026-11-02, Nil: "For the venn diagram beat add this as an option:
+     https://cities.taimur.sh/usa/place/boston-ma More people commute into
+     Boston than out of it section. Both its top and below diagrams together
+     with their color"). Drawn as the reference draws them, its layout rules,
+     colours and type read from its bundle: on top the jobs in Boston (blue)
+     and the jobs its working residents hold (orange, multiplied over the
+     blue, so the 190K who do both come out grey-green), two rectangles on
+     one scale with the two totals in brackets over them; under them every
+     US place with 1,000 or more working residents by its jobs per working
+     resident, 44 bins on a log scale, with Boston's line, its peers' ticks
+     and their average. The Venn grows from the left as the beat plays, as
+     the reference's does; the histogram stands at once. Where it departs:
+     the cards round their counts (the house rule for commuting counts), the
+     peers are the page's four (the reference averages five, adding Yonkers,
+     to 1.48), the peer average's name steps to the other side of its line
+     rather than lie under Boston's, the wrapped words under the axis, and on
+     a phone the band holds the Venn and the histogram stands in the column.
+     window.whoFlowsRef, switched by the Venn's whoFlowsAlt below. ---- */
+  (function(){
+    const fig = window.whoFlowsFig, W = window.WHO_2024;
+    if (!fig || !W || !W.in || !W.out) return;
+    const host = fig.host, K = window.fmtCount;
+    const JOBS = W.in.jobsHere, RES = W.out.residentWorkers, BOTH = W.in.heldByResidents, IN = Math.max(0, JOBS - BOTH), OUT = Math.max(0, RES - BOTH);
+    const PCT = (a, b) => Math.round(a / b * 100) + "%", FULL = n => n.toLocaleString("en-US"), q = v => +(+v).toFixed(2);
+    /* place_commute as the reference reads it: each place's latest LODES year to 2024, the 8,209 with 1,000 or more
+       working residents and any jobs; bins a 22nd of a decade wide from 0.1 to 10, the end bins holding all beyond;
+       Boston's rank counts the places above it */
+    const BAL = { n: 8209, rank: 603, me: JOBS / RES,
+      counts: [282, 69, 52, 84, 110, 113, 128, 124, 186, 189, 225, 248, 280, 310, 307, 340, 404, 402, 433, 412, 397, 389,
+               382, 416, 366, 339, 246, 198, 183, 147, 103, 80, 71, 47, 34, 27, 26, 15, 10, 6, 4, 1, 9, 15],
+      peers: [["Washington, DC", 2.086197815000031], ["Oakland, CA", 1.1109701071630005], ["Long Beach, CA", 0.8400687670301359], ["Cambridge, MA", 2.74537518187487]] };
+    BAL.max = Math.max(...BAL.counts); BAL.avg = BAL.peers.reduce((s, p) => s + p[1], 0) / BAL.peers.length;
+    const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    /* the presenter's type step: each chart is laid out that much smaller in units and shown at its full size */
+    const scale = () => { const w = document.getElementById("ovWrap"); if (!w || !w.classList.contains("is-presenting")) return 1;
+      return Math.max(1, parseFloat(getComputedStyle(w).getPropertyValue("--pv-k")) || 1); };
+    let ctx;
+    const tw = (s, size, weight) => { if (ctx === undefined) ctx = document.createElement("canvas").getContext("2d");
+      if (!ctx) return s.length * size * .53; ctx.font = weight + " " + size + "px 'Source Sans 3','Source Sans Pro',sans-serif"; return ctx.measureText(s).width; };
+    const nw = s => tw(s, 18, 700), ww = s => tw(s, 13, 600);
+    /* words into lines no wider than max; null when a word alone is wider */
+    const lines = (s, max, size, weight) => { const out = []; let cur = "";
+      for (const w of s.split(" ")){ const t = cur ? cur + " " + w : w;
+        if (tw(t, size, weight) <= max) cur = t; else { if (!cur || tw(w, size, weight) > max) return null; out.push(cur); cur = w; } }
+      if (cur) out.push(cur); return out; };
+    const tipHtml = (title, rows) => '<b>' + title + '</b><dl>' + rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join("") + '</dl>';
+
+    /* ---- the Venn, on the reference's constants: its pad, gaps, bracket rows, label rows and block height bounds */
+    const PAD = 8, GAP = 3, IP = 10, BR = 22, TK = 6, BG = 8, ROW = 30, CLH = 17, HB0 = 72, HB1 = 200;
+    const SRC = ["LODES, 2023.", "Counts jobs, not people: someone with two jobs is counted twice."];
+    const NAMES = { in: "commute in", both: "live and work in Boston", out: "commute out" }, NUMS = { in: K(IN), both: K(BOTH), out: K(OUT) };
+    const VTIP = {
+      in:   ["Commute in", [["Jobs", K(IN)], ["of the jobs in Boston", PCT(IN, JOBS)]]],
+      both: ["Live and work in Boston", [["Jobs", K(BOTH)], ["of jobs here", PCT(BOTH, JOBS)], ["of working residents", PCT(BOTH, RES)]]],
+      out:  ["Commute out", [["Jobs", K(OUT)], ["of working residents", PCT(OUT, RES)]]] };
+    /* a part's label inside its block: the count with its name beside it, or the name under it on up to three lines;
+       null when it does not fit, and it stands under the block on a leader */
+    function inside(num, head, extra, segW, hb){
+      const o = segW - 2 * IP, a = nw(num); if (a > o) return null;
+      const same = a + 5 + ww(head) <= o, more = extra && ww(extra) <= o ? [extra] : [], fits = n => 24 + 17 * n + IP <= hb;
+      if (same && more.length && fits(1)) return { head, lines: more };
+      if (same && fits(0)) return { head, lines: [] };
+      const wr = lines(head, o, 13, 600);
+      return wr && wr.length <= 3 && fits(wr.length) ? { head: null, lines: wr } : null;
+    }
+    /* widths on one scale (the three parts end to end fill the width), heights from what the brackets, the labels
+       under and the source line leave, the whole stack centred. opt.cap: the source line in the figure (on a phone
+       it stands over the column's histogram instead); opt.floor: the blocks' least height (72, the reference's; in
+       the phone band, which cannot grow, as low as 24). need: the height the stack takes at that floor */
+    function vennLayout(Wd, Hd, opt){
+      const total = IN + BOTH + OUT, inner = Math.max(0, Wd - 2 * PAD); if (!(inner > 0) || !(Hd > 0) || !total) return null;
+      const k = inner / total, w = { in: IN * k, both: BOTH * k, out: OUT * k }, x = { in: PAD, both: PAD + w.in, out: PAD + w.in + w.both }, xEnd = PAD + inner;
+      /* the source line on one line, else at its sentence break, else wrapped to the width */
+      const one = SRC.join(" "), caps = !opt.cap ? [] : tw(one, 13, 400) <= inner ? [one] : SRC.every(s => tw(s, 13, 400) <= inner) ? SRC : (lines(one, inner, 13, 400) || SRC);
+      const HEAD = 2 * (BR + 4 + TK) + BG + 6, LO = opt.floor;
+      const stack = (rows, e) => HEAD + 2 * (GAP + e) + (rows ? 8 + rows * ROW : 0) + (caps.length ? 14 + caps.length * CLH : 0);
+      const blockH = rows => { let hb = HB1; for (let i = 0; i < 3; i++){ const e = Math.max(4, .04 * hb); hb = Math.max(LO, Math.min(HB1, Hd - stack(rows, e))); } return hb; };
+      const place = hb => { const lab = {}, under = [];
+        ["in", "both", "out"].forEach(s => { const f = inside(NUMS[s], NAMES[s], s === "in" ? "live elsewhere" : null, w[s], hb);
+          if (f) lab[s] = f; else under.push({ s, w: nw(NUMS[s]) + 5 + ww(NAMES[s]), cx: x[s] + w[s] / 2 }); });
+        const ends = []; let rows = 0;
+        under.forEach(u => { const xl = Math.min(Math.max(u.cx - u.w / 2, PAD), xEnd - u.w); let r = 0;
+          while (ends[r] !== undefined && ends[r] + 12 > xl) r++;
+          ends[r] = xl + u.w; rows = Math.max(rows, r + 1); lab[u.s] = { below: true, x: xl, row: r, lx: u.cx }; });
+        /* a lower row's leader must not run through a label above it: it moves over, past that label but inside its
+           own part and under its own label; else the label above steps left of it, keeping its own leader under it;
+           failing both, the two swap rows once and the pass runs again (a 320 phone: the shared part's leader and
+           the out label have no room either way, but swapped the shared part's label can step left) */
+        const steer = swap => under.forEach(u => { const lo = lab[u.s]; if (!lo.row) return;
+          under.forEach(v => { const up = lab[v.s]; if (up.row >= lo.row || lo.lx <= up.x - 6 || lo.lx >= up.x + v.w + 6) return;
+            const nx = up.x + v.w + 6;
+            if (nx <= x[u.s] + w[u.s] - 2 && nx >= lo.x && nx <= lo.x + u.w) lo.lx = nx;
+            else { const nl = Math.max(PAD, lo.lx - 6 - v.w);
+              if (up.lx >= nl && up.lx <= nl + v.w) up.x = nl;
+              else if (swap){ const r0 = up.row; up.row = lo.row; lo.row = r0; } } }); });
+        steer(true); steer(false);
+        return { lab, rows }; };
+      const need = stack(place(LO).rows, Math.max(4, .04 * LO)) + LO;
+      /* sized for the rows actually drawn: a lower block can drop another label under it, so again until the count holds */
+      let hb = blockH(0), P = place(hb);
+      for (let i = 0, r = 0; i < 4 && P.rows > r; i++){ r = P.rows; hb = blockH(r); P = place(hb); }
+      const e = Math.max(4, .04 * hb), top0 = Math.max(0, (Hd - (stack(P.rows, e) + hb)) / 2), blockTop = top0 + HEAD + GAP + e, blockBot = blockTop + hb;
+      const brk = (from, to, n, verb) => { const num = K(n), lw = s => nw(num) + 5 + ww(s); let words = verb + " in Boston";
+        if (lw(words) > inner) words = verb + " here"; const L = lw(words);
+        return { from, to, num, words, left: Math.min(Math.max((from + to) / 2 - L / 2, PAD), xEnd - L) }; };
+      const workY = top0 + BR + 4, liveY = workY + TK + BG + BR + 4, belowTop = blockBot + GAP + e + 8;
+      return { w, x, xEnd, hb, e, blockTop, blockBot, lab: P.lab, rows: P.rows, caps, need, workY, liveY, belowTop,
+        work: brk(x.in, x.both + w.both, JOBS, "work"), live: brk(x.both, xEnd, RES, "live"),
+        capTop: belowTop + (P.rows ? P.rows * ROW : 0) + 14 - (P.rows ? 0 : 8) };
+    }
+    /* p, 0 to 1: the blocks grow from the left keeping their proportions, the names fade in over the last two fifths */
+    function vennSvg(L, p){
+      const M = ease(p), a = Math.max(0, Math.min(1, (p - .6) / .4));
+      const cw = { in: L.w.in * M, both: L.w.both * M, out: L.w.out * M }, cx = { in: PAD, both: PAD + cw.in, out: PAD + cw.in + cw.both };
+      let h = '<rect class="rv-work" x="' + q(cx.in) + '" y="' + q(L.blockTop) + '" width="' + q(cw.in + cw.both) + '" height="' + q(L.hb) + '"/>' +
+        '<rect class="rv-live" x="' + q(cx.both) + '" y="' + q(L.blockTop - L.e) + '" width="' + q(cw.both + cw.out) + '" height="' + q(L.hb + 2 * L.e) + '"/>';
+      ["in", "both", "out"].forEach(s => { const o = s === "in" ? 0 : L.e;
+        h += '<rect class="rv-hit' + (vk === s ? ' is-on' : '') + '" data-k="' + s + '" x="' + q(cx[s]) + '" y="' + q(L.blockTop - o) + '" width="' + q(cw[s]) + '" height="' + q(L.hb + 2 * o) + '"/>'; });
+      h += '<g class="rv-labs" opacity="' + q(a) + '">';
+      [[L.work, L.workY], [L.live, L.liveY]].forEach(([b, y]) => {
+        h += '<path class="rv-brk" d="M' + q(b.from + .5) + ',' + q(y + TK) + 'V' + q(y) + 'H' + q(b.to - .5) + 'V' + q(y + TK) + '"/>' +
+          '<text class="rv-t" x="' + q(b.left) + '" y="' + q(y - 7) + '"><tspan class="rv-n">' + b.num + '</tspan><tspan class="rv-w" dx="5">' + b.words + '</tspan></text>'; });
+      ["in", "both", "out"].forEach(s => { const lb = L.lab[s];
+        if (!lb.below){ const x0 = L.x[s] + IP;
+          h += '<text class="rv-t rv-t--' + s + '" x="' + q(x0) + '" y="' + q(L.blockTop + IP + 16) + '"><tspan class="rv-n">' + NUMS[s] + '</tspan>' +
+            (lb.head ? '<tspan class="rv-w" dx="5">' + lb.head + '</tspan>' : '') +
+            lb.lines.map((t, i) => '<tspan class="rv-w" x="' + q(x0) + '" dy="' + (i ? 17 : 20) + '">' + t + '</tspan>').join("") + '</text>';
+          return; }
+        const c = lb.lx, R = L.belowTop + lb.row * ROW + 18;
+        h += '<line class="rv-ldr rv-ldr--' + s + '" x1="' + q(c) + '" x2="' + q(c) + '" y1="' + q(L.blockBot + 2) + '" y2="' + q(R - 15) + '"/>' +
+          '<text class="rv-t rv-u--' + s + '" x="' + q(lb.x) + '" y="' + q(R) + '"><tspan class="rv-n">' + NUMS[s] + '</tspan><tspan class="rv-w" dx="5">' + NAMES[s] + '</tspan></text>'; });
+      return h + '</g>' + (L.caps.length ? '<text class="rv-cap" x="' + PAD + '" y="' + q(L.capTop + 13) + '">' + L.caps.map((t, i) => '<tspan x="' + PAD + '" dy="' + (i ? CLH : 0) + '">' + t + '</tspan>').join("") + '</text>' : '');
+    }
+
+    /* ---- the histogram, on the reference's frame, read more simply (2026-11-08, Nil: "bars - is there a way to make it
+       more user-friendly? I don't understand this. also make peers optional with same interaction similar to the
+       previous sections"; balance-histogram-sketches.html, option 2): the reference's 44 bins paired into 22, each
+       coloured by the needle's zone (residential under 0.8 jobs per working resident, balanced to 1.25, business
+       above), the places beyond Boston in the full blue under a bracket saying their share; no count axis, the bars
+       are a shape, a line under them says what one counts; under the axis the ratios as "times" and the two ends in
+       words. The peer average and the peers only when chosen, through the chips beat 1 uses: one state for both
+       beats, the stats tables' "admin" set, whose click handler on the frame toggles it */
+    const LOV = .1, HIV = 10, NB = BAL.counts.length / 2, TICKS = [.5, 1, 2, 5];
+    const C22 = []; for (let i = 0; i < NB; i++) C22.push(BAL.counts[2 * i] + BAL.counts[2 * i + 1]); const MAX22 = Math.max(...C22);
+    const edge = i => Math.pow(10, -1 + i * 2 / NB), fx = v => v >= 10 ? v.toFixed(0) : v.toFixed(2), fx1 = v => v.toFixed(1);
+    const zoneOf = v => v < .8 ? "res" : v <= 1.25 ? "bal" : "bus";
+    const NBSP = String.fromCharCode(160), T_LO = "Fewer jobs than workers" + NBSP + "→", T_HI = "←" + NBSP + "More jobs than workers";
+    /* over the chart: its title alone (2026-11-08, Nil: "find a user friendly way to title this graph", then "remove"
+       the takeaway sentence under it); the share above Boston stays in the screen-reader text */
+    const ABOVE = Math.round(BAL.rank / BAL.n * 100);
+    const TITLE = 'Where Boston stands among ' + FULL(BAL.n) + ' US admins';
+    const pslug = name => name.split(",")[0].trim().toLowerCase().replace(/\s+/g, "-"), pshort = name => name.split(",")[0].trim();
+    /* the peers' state is the stats tables' (beat 1's chips and these are one set of switches) */
+    const TBL = () => window.whoTables && window.whoTables.admin;
+    const peerOn = p => { const t = TBL(); return !!(t && t.on.has(pshort(p[0]))); }, avgOn = () => { const t = TBL(); return !!(t && t.avg); };
+    /* "Closest peers" as beat 1's tables lead it (2026-11-08, Nil: "put i tooltip together with closest peers, similar to
+       the previous sections"): the term button, whose card the stats' script registers as who-peers-admin */
+    const KEY = () => '<p class="wt-peers who-ref-peers"><span class="wt-pk"><button type="button" class="term" data-term="who-peers-admin" aria-expanded="false">Closest peers</button></span>' +
+      '<button type="button" class="wt-peer wt-peer--avg" data-set="admin" data-avg="1" aria-pressed="' + avgOn() + '"><i aria-hidden="true"></i><span class="wt-pl" data-t="Peer average">Peer average</span></button><span class="wt-sep" aria-hidden="true"></span>' +
+      '<span class="wt-pgrp">' + BAL.peers.map(p => '<button type="button" class="wt-peer" data-set="admin" data-p="' + pshort(p[0]) + '" aria-pressed="' + peerOn(p) + '" style="--pc:var(--pc-' + pslug(p[0]) + ')"><i aria-hidden="true"></i><span class="wt-pl" data-t="' + p[0].replace(",", "") + '">' + p[0].replace(",", "") + '</span></button>').join("") + '</span>' +
+      '</p>';
+    const TOP = 48;  /* over the plot: the zones' names, Boston's name over its line, whose top meets the longest bar */
+    function histLayout(Wd, Hd){
+      const plotW = Math.max(0, Wd - 32); if (!(plotW > 0) || !(Hd > 0)) return null;
+      /* read business first (2026-11-09, Nil: "make the order business, balance and residence", as the Venn's dots run
+         commute in, both, commute out): the axis runs from the most jobs per working resident on the left to the fewest */
+      const x = v => 16 + (1 - (Math.log10(Math.min(HIV, Math.max(LOV, v))) + 1) / 2) * plotW, one = x(1);
+      /* the ends' words keep to the plot's width (the 16px margins stay clear) */
+      const hi = (ww(T_HI) <= one - 24 ? [T_HI] : lines(T_HI, one - 24, 14, 600)) || [T_HI];
+      const lo = (ww(T_LO) <= Wd - 24 - one ? [T_LO] : lines(T_LO, Wd - 24 - one, 14, 600)) || [T_LO];
+      const la = Math.max(lo.length, hi.length), right = 16 + plotW;
+      /* under the plot: the ticks (17) and the ends' words */
+      const below = 17 + 17 * la + 14;
+      const plotH = Math.max(24, Hd - TOP - below), base = TOP + plotH;
+      return { Wd, plotW, plotH, base, x, one, lo, hi, la, right, y: c => base - c / MAX22 * plotH };
+    }
+    function histSvg(L){
+      const x = L.x, base = L.base, right = 16 + L.plotW, B = x(BAL.me);
+      let h = '';
+      /* the zones named over the plot, each at its middle; where a narrow chart (the words column under 1200) would
+         run the residential name into "Balanced" it moves left of it, and shortens to "Residential" past the edge */
+      /* the three names shorten together where the plot is narrow (the words column under 1200), and one that still
+         has no room beside "Balanced" is left out: the bars' colours and the axis words name its zone (review, 2026-11-08) */
+      const zw = t => tw(t, 14, 600);
+      let [rT, balT, bT] = ["Residential admins", "Balanced admins", "Business admins"];
+      if (zw(rT) + zw(balT) + zw(bT) + 2 * 10 > right - 16) [rT, balT, bT] = ["Residential", "Balanced", "Business"];
+      const wR = zw(rT), wBal = zw(balT), wB = zw(bT), limL = x(1) - wBal / 2 - 10, limR = x(1) + wBal / 2 + 10;
+      /* business on the left of "Balanced", residential on its right */
+      const bX = Math.max(16 + wB / 2, Math.min(limL - wB / 2, x(Math.sqrt(1.25 * HIV)))), rX = Math.min(right - wR / 2, Math.max(limR + wR / 2, x(Math.sqrt(LOV * .8))));
+      if (bX + wB / 2 > limL) bT = ""; if (rX - wR / 2 < limR) rT = "";
+      h += (rT ? '<text class="rh-zone rh-zone--res" x="' + q(rX) + '" y="12" text-anchor="middle">' + rT + '</text>' : '') +
+        '<text class="rh-zone rh-zone--bal" x="' + q(x(1)) + '" y="12" text-anchor="middle">' + balT + '</text>' +
+        (bT ? '<text class="rh-zone rh-zone--bus" x="' + q(bX) + '" y="12" text-anchor="middle">' + bT + '</text>' : '');
+      /* Boston's own bin is split at its line, so the full blue starts where the bracket does and holds the bracket's share */
+      C22.forEach((c, i) => { const a = Math.min(x(edge(i)), x(edge(i + 1))), b = Math.max(x(edge(i)), x(edge(i + 1))), y = L.y(c), z = zoneOf(Math.sqrt(edge(i) * edge(i + 1))), me = edge(i) < BAL.me && BAL.me < edge(i + 1);
+        const bar = (x0, x1, beyond) => '<rect data-i="' + i + '" class="rh-bar rh-bar--' + z + (beyond ? ' rh-bar--beyond' : '') + '" x="' + q(x0) + '" y="' + q(y) + '" width="' + q(Math.max(0, x1 - x0)) + '" height="' + q(base - y) + '"/>';
+        h += me ? bar(a + .5, B - .5, true) + bar(B + .5, b - .5, false) : bar(a + .5, b - .5, edge(i) >= BAL.me); });
+      h += '<line class="rh-base" x1="16" x2="' + q(right) + '" y1="' + q(base) + '" y2="' + q(base) + '"/>' +
+        '<line class="rh-one" x1="' + q(L.one) + '" x2="' + q(L.one) + '" y1="' + TOP + '" y2="' + q(base + 4) + '"/>';
+      TICKS.forEach(t => { h += '<line class="rh-grid" x1="' + q(x(t)) + '" x2="' + q(x(t)) + '" y1="' + q(base) + '" y2="' + q(base + 4) + '"/>' +
+        '<text class="rh-tick' + (t === 1 ? ' rh-tick--one' : '') + '" x="' + q(x(t)) + '" y="' + q(base + 17) + '" text-anchor="middle">' + (t === .5 ? "½" : t) + '×</text>'; });
+      const ay = base + 34, words = (cls, t, x0, anchor) => '<text class="rh-arr ' + cls + '" x="' + q(x0) + '" y="' + q(ay) + '" text-anchor="' + anchor + '">' +
+        t.map((s, i) => '<tspan x="' + q(x0) + '" dy="' + (i ? 17 : 0) + '">' + s + '</tspan>').join("") + '</text>';
+      h += words("rh-arr--hi", L.hi, L.one - 8, "end") + words("rh-arr--lo", L.lo, L.one + 8, "start");
+      /* Boston's line and name; the bracket over the places beyond it with their share, in the short form where the room is small */
+      const meW = tw("Boston " + fx1(BAL.me), 15, 700) + 4 + INFO, meEnd = B - 8 - meW >= 16;  /* drawn at 15px (.rh-me-t, the Under study's size) */
+      /* the peer average and the peers chosen (2026-11-08, Nil: the peers drawn as the peer average is): each a line
+         from its name down to the baseline, the average dashed in its ink, a peer solid in its colour; the name beside
+         the top of its line, left where it fits, else right, on the first row (60, 77, ...) where it meets no other name,
+         one crossing no line already drawn through that row (Boston's included) preferred within the first three rows */
+      const mks = (avgOn() ? [{ v: BAL.avg, pre: "Peer average ", cls: "rh-pa", tcls: "rh-pa-t", w0: 400, col: "" }] : [])
+        .concat(BAL.peers.map((p, j) => [p, j]).filter(([p]) => peerOn(p)).map(([p, j]) => ({ v: p[1], pre: pshort(p[0]) + " ", cls: "rh-pl", tcls: "rh-pl-t", w0: 600, col: "var(--pc-" + pslug(p[0]) + ")", j })))
+        .sort((a, b) => a.v - b.v);
+      const placed = [], lines0 = [{ x: B, row: -1 }];
+      mks.forEach(m => { const S = x(m.v), w = tw(m.pre, 13, m.w0) + tw(fx1(m.v), 13, 700);
+        const span = side => side ? [S - 6 - w, S - 6] : [S + 6, S + 6 + w], fits = side => side ? S - 6 - w >= 16 : S + 6 + w <= right;
+        const clear = (row, [a, b]) => !placed.some(o => o.row === row && a < o.b + 6 && o.a < b + 6), uncut = (row, [a, b]) => !lines0.some(l => l.row <= row && l.x > a - 3 && l.x < b + 3);
+        /* first a place that crosses no line within three rows, then any place clear of the other names (the halo keeps it readable over a line) */
+        const find = (n, strict) => { for (let r = 0; r < n; r++){ const sd = [true, false].find(d => fits(d) && clear(r, span(d)) && (!strict || uncut(r, span(d)))); if (sd != null) return [r, sd]; } return null; };
+        let [row, side] = find(3, true) || find(12, false) || [0, fits(true)];
+        const [a, b] = span(side); placed.push({ row, a, b }); lines0.push({ x: S, row }); Object.assign(m, { S, row, side }); });
+      /* a peer's line wears its colour; its name reads in ink (2026-11-08 audit: the peer colours are mark colours, 3.1 to 1
+         as 13px words on white, under AA) */
+      mks.forEach(m => { const ty = 60 + 17 * m.row, st = m.col ? ' style="stroke:' + m.col + '"' : '', sf = '';
+        h += '<g class="rh-mk"><line class="rh-pa-halo" x1="' + q(m.S) + '" x2="' + q(m.S) + '" y1="' + (ty - 10) + '" y2="' + q(base) + '"/><line class="' + m.cls + '"' + st + ' x1="' + q(m.S) + '" x2="' + q(m.S) + '" y1="' + (ty - 10) + '" y2="' + q(base) + '"/>' +
+          '<text class="' + m.tcls + '"' + sf + ' x="' + q(m.side ? m.S - 6 : m.S + 6) + '" y="' + ty + '" text-anchor="' + (m.side ? "end" : "start") + '">' + m.pre + '<tspan class="rh-b">' + fx1(m.v) + '</tspan></text></g>'; });
+      h += '<g class="rh-mk"><line class="rh-me-halo" x1="' + q(B) + '" x2="' + q(B) + '" y1="' + TOP + '" y2="' + q(base) + '"/><line class="rh-me" x1="' + q(B) + '" x2="' + q(B) + '" y1="' + TOP + '" y2="' + q(base) + '"/>' +
+        '<text class="rh-me-t" x="' + q(meEnd ? B - 8 - 4 - INFO : B + 8) + '" y="' + (TOP - 8) + '" text-anchor="' + (meEnd ? "end" : "start") + '">Boston ' + fx1(BAL.me) + '</text>' +
+        infoMark(meEnd ? B - 8 - 7 : B + 8 + meW - 7, TOP - 13) + '</g>';
+      /* what a pointer finds: a bin's whole column, a chosen peer's dot */
+      C22.forEach((c, i) => { const a = Math.min(x(edge(i)), x(edge(i + 1))), b = Math.max(x(edge(i)), x(edge(i + 1))); h += '<rect class="rh-hit" data-i="' + i + '" x="' + q(a) + '" y="' + TOP + '" width="' + q(b - a) + '" height="' + q(L.plotH) + '"/>'; });
+      mks.forEach(m => { if (m.j != null){ const ty = 60 + 17 * m.row; h += '<rect class="rh-hit" data-p="' + m.j + '" x="' + q(m.S - 6) + '" y="' + (ty - 10) + '" width="12" height="' + q(L.base - ty + 10) + '"/>'; } });
+      h += meHit(meEnd ? B - 8 - meW - 2 : B + 6, TOP - 26, meW + 4, 24);
+      return h;
+    }
+
+    /* ---- two more readings of the same admins, the only study left in v-5 (2026-11-08, Nil: "from
+       balance-histogram-sketches.html, add option 1 and 3 as an option for v-5"): opt-1 the needle's three zones as
+       three bars, each the share of admins in it, Boston's bar the only one at full strength and saying "Boston is
+       here" with its 2.1, no peers; opt-3 one ranked strip from the most residential admin to the most business-like,
+       each zone named with its share, Boston's mark saying only 2.1 (its card says what that is), the peer average and
+       the peers chosen through the chips as lines, as the histogram draws them. The zones count the 44 bins by their
+       middles, so the shares are close, not exact (a bin can straddle 0.8 or 1.25) */
+    let look = "hist";
+    const ZK = ["res", "bal", "bus"], ZC = { res: 0, bal: 0, bus: 0 };
+    BAL.counts.forEach((c, i) => { ZC[zoneOf(Math.pow(10, -1 + (i + .5) * 2 / BAL.counts.length))] += c; });
+    /* whole percents that add to 100 (largest remainder) */
+    const ZP = (() => { const r = ZK.map(k => ZC[k] / BAL.n * 100), f = r.map(Math.floor); let left = 100 - f.reduce((a, b) => a + b, 0);
+      r.map((v, i) => [v - f[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0){ f[i]++; left--; } });
+      return { res: f[0], bal: f[1], bus: f[2] }; })();
+    const ZW = { res: ["Residential admins", "Residential", "under 0.8 jobs per working resident", "under 0.8", "under 0.8×"],
+                 bal: ["Balanced admins", "Balanced", "0.8 to 1.25 jobs per working resident", "0.8 to 1.25", "0.8× to 1.25×"],
+                 bus: ["Business admins", "Business", "over 1.25 jobs per working resident", "over 1.25", "over 1.25×"] };
+    const ME_Z = zoneOf(BAL.me), aboutN = n => "about " + FULL(Math.round(n / 100) * 100);
+    const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+    /* a block of words wrapped to a width, at the smallest form that fits (each form tried in turn) */
+    const wrapTo = (forms, max, size, weight) => { for (const f of forms){ if (tw(f, size, weight) <= max) return [f]; }
+      for (const f of forms){ const l = lines(f, max, size, weight); if (l) return l; } return [forms[forms.length - 1]]; };
+    const tsp = (ls, x0, dy) => ls.map((s, i) => '<tspan x="' + q(x0) + '" dy="' + (i ? dy : 0) + '">' + s + '</tspan>').join("");
+
+    /* opt-1: three bars */
+    function zonesLayout(Wd, Hd){
+      const W = Wd - 32; if (!(W > 0) || !(Hd > 0)) return null;
+      const g = Math.max(14, Math.min(40, W * .06)), bw = (W - 2 * g) / 3, room = bw + g - 6;
+      const name = ZK.map(k => wrapTo([ZW[k][0], ZW[k][1]], room, 13, 600)), range = ZK.map(k => wrapTo([ZW[k][2], ZW[k][3]], room, 13, 400));
+      const share = ZK.map(k => wrapTo([ZP[k] + "% of admins"], room, 15, 700)), call = wrapTo(["Boston is here"], room, 13, 600);
+      const nl = Math.max(...name.map(l => l.length)), rl = Math.max(...range.map(l => l.length)), sl = Math.max(...share.map(l => l.length));
+      const below = 20 + 17 * (nl - 1) + 17 * rl + 6, max = Math.max(...ZK.map(k => ZC[k])), rb = ZC[ME_Z] / max;
+      /* Boston's bar needs its share, its 2.1 and "Boston is here" over it: the top grows until they clear the edge */
+      const need = 8 + 19 * sl + 27 + 22 + 17 * (call.length - 1) + 14, TOPZ = Math.max(8 + 19 * sl, Math.ceil((need - (Hd - below) * (1 - rb)) / rb));
+      const plotH = Math.max(24, Hd - TOPZ - below), base = TOPZ + plotH;
+      const xs = ZK.map((k, i) => 16 + i * (bw + g));
+      return { look: "zones", Wd, W, g, bw, base, plotH, xs, name, range, share, call, nl, h: k => ZC[k] / max * plotH };
+    }
+    function zonesSvg(L){
+      let h = '<line class="rh-base" x1="16" x2="' + q(16 + L.W) + '" y1="' + q(L.base) + '" y2="' + q(L.base) + '"/>';
+      ZK.forEach((k, i) => { const x0 = L.xs[i], cx = x0 + L.bw / 2, hh = L.h(k), top = L.base - hh, me = k === ME_Z;
+        h += '<rect data-z="' + i + '" class="rh-bar rh-bar--' + k + (me ? ' rz-me' : ' rz-dim') + '" x="' + q(x0) + '" y="' + q(top) + '" width="' + q(L.bw) + '" height="' + q(hh) + '"/>';
+        /* the share over its bar; over Boston's, "Boston is here" and its reading above the share */
+        const sy = top - 8 - 19 * (L.share[i].length - 1);
+        h += '<text class="rz-share" x="' + q(cx) + '" y="' + q(sy) + '" text-anchor="middle">' + tsp(L.share[i], cx, 19) + '</text>';
+        if (me){ const by = sy - 19 - 8, cy = by - 22 - 17 * (L.call.length - 1);
+          const w21 = tw(fx1(BAL.me), 22, 700), tx = cx - (INFO + 4) / 2;
+          h += '<text class="rz-me-t" x="' + q(tx) + '" y="' + q(by) + '" text-anchor="middle">' + fx1(BAL.me) + '</text>' + infoMark(tx + w21 / 2 + 4 + 7, by - 8) +
+            '<text class="rz-call" x="' + q(cx) + '" y="' + q(cy) + '" text-anchor="middle">' + tsp(L.call, cx, 17) + '</text>';
+          /* its hit is the callout alone (2026-11-09, Nil: the card stood far from the 2.1 when the whole column was the hit) */
+          const wc = Math.max(...L.call.map(t => tw(t, 13, 600)), w21 + 4 + INFO);
+          L.meBox = [cx - wc / 2 - 6, cy - 15, wc + 12, by + 6 - (cy - 15)]; }
+        h += '<text class="rz-name" x="' + q(cx) + '" y="' + q(L.base + 20) + '" text-anchor="middle">' + tsp(L.name[i], cx, 17) + '</text>' +
+          '<text class="rz-range" x="' + q(cx) + '" y="' + q(L.base + 20 + 17 * L.nl) + '" text-anchor="middle">' + tsp(L.range[i], cx, 17) + '</text>';
+        h += '<rect class="rh-hit" data-z="' + i + '" x="' + q(x0 - L.g / 2 + 1) + '" y="0" width="' + q(L.bw + L.g - 2) + '" height="' + q(L.base) + '"/>'; });
+      if (L.meBox) h += meHit(...L.meBox);
+      return h;
+    }
+
+    /* opt-3: the ranked strip */
+    const rankOf = v => { if (v === BAL.me) return BAL.rank; const lv = Math.log10(v); let above = 0;
+      BAL.counts.forEach((c, i) => { const a = -1 + i * 2 / BAL.counts.length, b = -1 + (i + 1) * 2 / BAL.counts.length;
+        if (a >= lv) above += c; else if (b > lv) above += c * (b - lv) / (b - a); }); return above; };
+    function stripLayout(Wd, Hd){
+      const W = Wd - 32; if (!(W > 0) || !(Hd > 0)) return null;
+      const rx = r => 16 + (1 - r / BAL.n) * W, x = v => rx(rankOf(v));
+      /* the zones from the left, each as wide as its count; their names over them, the long form where all fit on one row */
+      let x0 = 16; const seg = ZK.map(k => { const w = ZC[k] / BAL.n * W, s = { k, a: x0, w }; x0 += w; return s; });
+      const label = (k, f) => (f ? ZW[k][0] : ZW[k][1]) + " (" + ZP[k] + "%)";
+      let rows = null;
+      for (const full of [true, false]){
+        const ps = seg.map(s => { const t = label(s.k, full), w = tw(t, 13, 600), cx = Math.max(16 + w / 2, Math.min(16 + W - w / 2, s.a + s.w / 2)); return { k: s.k, t, a: cx - w / 2, b: cx + w / 2, cx }; });
+        const placed = []; ps.forEach(p => { let r = 0; while (placed.some(o => o.row === r && p.a < o.b + 10 && o.a < p.b + 10)) r++; placed.push(Object.assign(p, { row: r })); });
+        const n = Math.max(...placed.map(p => p.row)) + 1; if (!rows || n < rows.n) rows = { n, ps: placed }; if (n === 1) break; }
+      /* nothing moves when a peer is switched (2026-11-09, Nil: "when I open peer cities, no feature moves"): every name
+         has its place worked out as though the peer average and all four peers were on, and the rows are reserved; a peer
+         switched on only shows its line and name. The strip takes the height the rest leaves (32 to 64), so the chart
+         fills its box with no gap under it, and the names' rows are 17 apart under Boston's 2.1 */
+      const B = rx(BAL.rank), meW = tw(fx1(BAL.me), 15, 700) + 4 + INFO, meX = Math.max(16 + meW / 2, Math.min(16 + W - meW / 2, B));
+      const placed = [{ row: 0, a: meX - meW / 2, b: meX + meW / 2 }];
+      const all = [{ v: BAL.avg, pre: "Peer average ", cls: "rh-pa", tcls: "rh-pa-t", w0: 400, col: "", avg: true }]
+        .concat(BAL.peers.map((p, j) => ({ v: p[1], pre: pshort(p[0]) + " ", cls: "rh-pl", tcls: "rh-pl-t", w0: 600, col: "var(--pc-" + pslug(p[0]) + ")", j, p })))
+        .sort((a, b) => a.v - b.v);
+      all.forEach(m => { const S = x(m.v), w = tw(m.pre, 13, m.w0) + tw(fx1(m.v), 13, 700), cx = Math.max(16 + w / 2, Math.min(16 + W - w / 2, S)), a = cx - w / 2, b = cx + w / 2;
+        let r = 0; while (placed.some(o => o.row === r && a < o.b + 8 && o.a < b + 8)) r++; placed.push({ row: r, a, b }); Object.assign(m, { S, cx, row: r }); });
+      const mks = all.filter(m => m.avg ? avgOn() : peerOn(m.p));
+      const nr = Math.max(...placed.map(p => p.row)) + 1;
+      const lo = "←" + NBSP + "Most residential", hi = "Most business-like" + NBSP + "→", one = tw(lo, 13, 600) + tw(hi, 13, 600) + 16 <= W;
+      /* top to bottom: the zones' names, the strip, Boston's row and the peers' (20, then 17 each), the ends' words */
+      const top0 = 8 + 17 * rows.n + 8, rest = top0 + 20 + 17 * (nr - 1) + 12 + 17 * (one ? 1 : 2) + 4;
+      /* what height is left once the strip is at its thickest is split above and below, so no gap gathers under the chart */
+      const hS = Math.max(32, Math.min(64, Hd - rest)), dy = Math.max(0, Math.floor((Hd - rest - hS) / 2)), top = top0 + dy, sb = top + hS, ry = r => sb + 20 + 17 * r, ey = ry(nr - 1) + 12 + 13;
+      return { look: "strip", Wd, W, x, rx, seg, rows, dy, top, hS, sb, base: sb, B, meX, meW, mks, ry, ey, lo, hi, one };
+    }
+    function stripSvg(L){
+      let h = '';
+      L.seg.forEach((s, i) => { h += '<rect data-z="' + i + '" class="rh-bar rh-bar--' + s.k + '" x="' + q(s.a + (i ? 1 : 0)) + '" y="' + q(L.top) + '" width="' + q(Math.max(0, s.w - (i ? 1 : 0))) + '" height="' + L.hS + '"/>'; });
+      L.rows.ps.forEach(p => { h += '<text class="rh-zone rh-zone--' + p.k + '" x="' + q(p.cx) + '" y="' + q(L.dy + 8 + 13 + 17 * p.row) + '" text-anchor="middle">' + p.t + '</text>'; });
+      /* the ends in words, on one row where they fit, else the right one under the left */
+      h += '<text class="rh-arr rh-arr--lo" x="16" y="' + q(L.ey) + '">' + L.lo + '</text>' +
+        '<text class="rh-arr rh-arr--hi" x="' + q(16 + L.W) + '" y="' + q(L.ey + (L.one ? 0 : 17)) + '" text-anchor="end">' + L.hi + '</text>';
+      const t0 = L.top - 6, t1 = L.sb + 6;
+      L.mks.forEach(m => { const st = m.col ? ' style="stroke:' + m.col + '"' : '', ty = L.ry(m.row);
+        h += '<g class="rh-mk"><line class="rh-pa-halo" x1="' + q(m.S) + '" x2="' + q(m.S) + '" y1="' + q(t0) + '" y2="' + q(t1) + '"/><line class="' + m.cls + '"' + st + ' x1="' + q(m.S) + '" x2="' + q(m.S) + '" y1="' + q(t0) + '" y2="' + q(t1) + '"/>' +
+          '<text class="' + m.tcls + '" x="' + q(m.cx) + '" y="' + q(ty) + '" text-anchor="middle">' + m.pre + '<tspan class="rh-b">' + fx1(m.v) + '</tspan></text></g>'; });
+      h += '<g class="rh-mk"><line class="rh-me-halo" x1="' + q(L.B) + '" x2="' + q(L.B) + '" y1="' + q(L.top - 8) + '" y2="' + q(L.sb + 8) + '"/><line class="rh-me rs-me" x1="' + q(L.B) + '" x2="' + q(L.B) + '" y1="' + q(L.top - 8) + '" y2="' + q(L.sb + 8) + '"/>' +
+        '<text class="rh-me-t" x="' + q(L.meX - (INFO + 4) / 2) + '" y="' + q(L.ry(0)) + '" text-anchor="middle">' + fx1(BAL.me) + '</text>' + infoMark(L.meX + L.meW / 2 - 7, L.ry(0) - 5) + '</g>';
+      /* what a pointer finds: a zone, Boston's mark or its 2.1, a chosen peer's line or name */
+      L.seg.forEach((s, i) => { h += '<rect class="rh-hit" data-z="' + i + '" x="' + q(s.a) + '" y="0" width="' + q(s.w) + '" height="' + q(L.sb) + '"/>'; });
+      L.mks.forEach(m => { if (m.j != null) h += '<rect class="rh-hit" data-p="' + m.j + '" x="' + q(m.S - 6) + '" y="' + q(t0) + '" width="12" height="' + q(t1 - t0) + '"/>'; });
+      { const a = Math.min(L.B - 8, L.meX - L.meW / 2 - 4), b = Math.max(L.B + 8, L.meX + L.meW / 2 + 4); h += meHit(a, t0, b - a, L.ry(0) + 6 - t0); }
+      return h;
+    }
+    /* the cards for a zone and for Boston, in the histogram's words */
+    const zoneTip = i => { const k = ZK[i]; return tipHtml(ZW[k][0], [["Admins", aboutN(ZC[k])], ["Of all " + FULL(BAL.n), ZP[k] + "%"], ["Jobs per working resident", ZW[k][4]]].concat(k === ME_Z ? [["Boston", fx1(BAL.me) + "×"]] : [])); };
+    /* Boston's 2.1 carries the house info mark, as a term does (2026-11-08, Nil: "in all 3 options, add a tooltip to
+       Boston to explain what 2.1 is"); its card says what the number is in a sentence before the figures */
+    const INFO = 14, infoMark = (cx, cy) => '<g class="rh-info" transform="translate(' + q(cx - 7) + ' ' + q(cy - 7) + ')" aria-hidden="true"><circle cx="7" cy="7" r="6.1"/><path d="M7 6.4v3.6"/><circle class="rh-info-dot" cx="7" cy="4.2" r=".9"/></g>';
+    const meHit = (x0, y0, w, h) => '<rect class="rh-hit rh-hit--me" data-me="1" tabindex="0" role="button" aria-label="Boston, ' + fx1(BAL.me) + ': what this number means" x="' + q(x0) + '" y="' + q(y0) + '" width="' + q(w) + '" height="' + q(h) + '"/>';
+    const meTip = () => '<b>Boston, ' + fx1(BAL.me) + '</b><p class="who-ref-tip-p">Boston has ' + fx1(BAL.me) + ' jobs for every resident who works: ' + K(JOBS) + ' jobs, ' + K(RES) + ' working residents.</p>' + tipHtml("", [["Rank among " + FULL(BAL.n) + " admins", ord(BAL.rank)], ["Admins with more", ABOVE + "%"], ["Kind of admin", ME_Z === "bus" ? "Business" : ME_Z === "res" ? "Residential" : "Balanced"]]).replace("<b></b>", "");
+
+    /* ---- the charts on the page: the Venn and a histogram in the figure; a second histogram in the column, for a phone */
+    const ARIA_V = "Jobs in Boston and jobs held by its residents, 2023: " + K(JOBS) + " jobs in Boston, " + K(RES) + " working residents, " + K(BOTH) + " both; " + K(IN) + " commute in and " + K(OUT) + " commute out.";
+    const ARIA_H = () => look === "zones" ? FULL(BAL.n) + " US admins by jobs per working resident, in three bars: " + ZK.map(k => ZP[k] + "% " + ZW[k][1].toLowerCase()).join(", ") + ". Boston, " + fx1(BAL.me) + ", is a " + ZW[ME_Z][1].toLowerCase() + " admin."
+      : look === "strip" ? FULL(BAL.n) + " US admins ranked by jobs per working resident, from the most residential to the most business-like: " + ZK.map(k => ZP[k] + "% " + ZW[k][1].toLowerCase()).join(", ") + ". Boston " + fx1(BAL.me) + ", " + ord(BAL.rank) + ", " + ABOVE + "% of admins have more" +
+        (avgOn() ? "; peer average " + fx1(BAL.avg) : "") + (BAL.peers.some(peerOn) ? "; peers " + BAL.peers.filter(peerOn).map(p => pshort(p[0]) + " " + fx1(p[1])).join(", ") : "") + "."
+      : "Jobs per working resident across " + FULL(BAL.n) + " US admins, the bars grouped residential, balanced and business: Boston " + fx1(BAL.me) + ", " + ABOVE + "% of admins have more" +
+      (avgOn() ? "; peer average " + fx1(BAL.avg) : "") + (BAL.peers.some(peerOn) ? "; peers " + BAL.peers.filter(peerOn).map(p => pshort(p[0]) + " " + fx1(p[1])).join(", ") : "") + ".";
+    /* each histogram with its own card; the column's copy led by the Venn's source line, shown when the Venn is in a phone's band */
+    const TIP = '<div class="who-ref-tip" hidden aria-hidden="true"></div>';
+    const DIST = () => '<div class="who-ref-dist' + (BAL.peers.some(peerOn) ? ' has-peers' : '') + '" data-look="' + look + '"><p class="who-ref-head">' + TITLE + '</p><div class="who-ref-hist"><svg role="img" aria-label="' + ARIA_H() + '"></svg></div>' + TIP + KEY() + '</div>';
+    /* the room under the Venn the histogram needs: the rule and its gaps, the heading, a chart 190 tall */
+    const DIST_MIN = 12 + 230, DOOR = 16;  /* the block's margin and its CSS least height (border box) */
+    const presOn = () => { const w = document.getElementById("ovWrap"); return !!(w && w.classList.contains("is-presenting")); };
+    const band = () => !presOn() && matchMedia("(max-width:899px)").matches;
+    let on = false, root = null, vbox = null, vsvg = null, vtip = null, VL = null, vk = null, col = null, raf = 0, p = 0, ro = null;
+    const hists = [];
+    const size = (svg, Wp, Hp, s) => { svg.setAttribute("width", Wp); svg.setAttribute("height", Hp); svg.setAttribute("viewBox", "0 0 " + q(Wp / s) + " " + q(Hp / s)); };
+    const offset = (box, tip) => { const a = box.getBoundingClientRect(), b = tip.parentElement.getBoundingClientRect(); return [a.left - b.left, a.top - b.top]; };
+    const showTip = (t, html) => { if (t.dataset.h !== html){ t.innerHTML = html; t.dataset.h = html; } t.hidden = false; };
+    /* the Venn's box is at least as tall as its stack needs (the histogram gives way); where the panel cannot hold
+       both (a phone's band, a short or narrow desk panel) the histogram stands in the column instead (ref-split).
+       In the band, which cannot grow, the blocks may go lower than 72 and the source line goes to the column
+       (ref-band), and the foot is kept clear for the Present door */
+    function drawVenn(){
+      if (!vbox) return; const Wp = vbox.clientWidth; if (!Wp) return;
+      const s = scale(), bd = band(), opt = { cap: !bd, floor: bd ? 24 : HB0 }, L0 = vennLayout(Wp / s, 1, opt); if (!L0) return;
+      const need = Math.ceil(L0.need * s); let split = bd;
+      if (!bd && !presOn()){ const panel = host.closest(".who-fl-panel");
+        /* measured from the Venn's own top (the figure starts a few pixels into the panel) to the panel's content foot */
+        if (panel){ const cs = getComputedStyle(panel), pr = panel.getBoundingClientRect();
+          split = need + DIST_MIN > pr.bottom - (parseFloat(cs.borderBottomWidth) || 0) - (parseFloat(cs.paddingBottom) || 0) - vbox.getBoundingClientRect().top; } }
+      host.classList.toggle("ref-split", split); host.classList.toggle("ref-band", bd);
+      vbox.style.minHeight = bd ? "" : need + "px";
+      const Hp = vbox.clientHeight; if (!Hp) return;
+      const L = vennLayout(Wp / s, Hp / s - (bd ? DOOR : 0), opt); if (!L) return; VL = L; size(vsvg, Wp, Hp, s); vsvg.innerHTML = vennSvg(L, p);
+    }
+    function drawHist(H){
+      const Wp = H.box.clientWidth, Hp = H.box.clientHeight; if (!Wp || !Hp) return;
+      const s = scale(), L = (look === "zones" ? zonesLayout : look === "strip" ? stripLayout : histLayout)(Wp / s, Hp / s); if (!L) return; H.L = L; size(H.svg, Wp, Hp, s);
+      H.svg.innerHTML = look === "zones" ? zonesSvg(L) : look === "strip" ? stripSvg(L) : histSvg(L); H.svg.setAttribute("aria-label", ARIA_H()); H.key = null; H.tip.hidden = true;
+    }
+    function draw(){ if (!on) return; ensure(); drawVenn(); hists.forEach(drawHist); }
+    /* a part of the Venn, once it is named: its outline and its card, over the part */
+    function vHover(k){
+      if (!vsvg) return; if (p < 1) k = null; vk = k;
+      vsvg.querySelectorAll(".rv-hit").forEach(r => r.classList.toggle("is-on", r.dataset.k === k));
+      if (!k || !VL){ vtip.hidden = true; return; }
+      const s = scale(), [ox, oy] = offset(vbox, vtip); showTip(vtip, tipHtml(VTIP[k][0], VTIP[k][1]));
+      /* centred on its part, the centre kept 110 from either edge as the reference keeps it, the card inside the chart */
+      const tw0 = vtip.offsetWidth, W0 = vbox.clientWidth, c = Math.max(110 * s, Math.min(W0 - 110 * s, (VL.x[k] + VL.w[k] / 2) * s));
+      vtip.style.left = q(ox + Math.max(0, Math.min(W0 - tw0, c - tw0 / 2))) + "px"; vtip.style.top = q(oy + (VL.blockTop + 12) * s) + "px";
+    }
+    /* a bin (its bar outlined, the places in it) or a peer's tick (its name and value) */
+    function hHover(H, el, toggle){
+      const hit = el && el.closest ? el.closest(".rh-hit") : null;
+      let key = hit ? (hit.dataset.i != null ? "b" + hit.dataset.i : hit.dataset.z != null ? "z" + hit.dataset.z : hit.dataset.me ? "m0" : "p" + hit.dataset.p) : null;
+      if (toggle && key === H.key) key = null; H.key = key;
+      H.svg.querySelectorAll(".rh-bar.is-on").forEach(b => b.classList.remove("is-on")); H.svg.classList.remove("is-me");
+      if (!key || !H.L){ H.tip.hidden = true; return; }
+      const L = H.L, s = scale(), [ox, oy] = offset(H.box, H.tip), n = +key.slice(1);
+      /* opt-1 and opt-3: a zone (its bar outlined) or Boston's mark, the card beside what the pointer is on */
+      if (key[0] === "z" || key[0] === "m"){ if (key[0] === "z") H.svg.querySelectorAll('.rh-bar[data-z="' + n + '"]').forEach(r => r.classList.add("is-on"));
+        showTip(H.tip, key[0] === "z" ? zoneTip(n) : meTip());
+        const hb = hit.getBoundingClientRect(), pr = H.tip.parentElement.getBoundingClientRect(), tw0 = H.tip.offsetWidth, bw = H.box.clientWidth;
+        let left = hb.right - pr.left + 8; if (left + tw0 > ox + bw) left = hb.left - pr.left - 8 - tw0;
+        H.tip.style.left = q(Math.max(ox, Math.min(ox + bw - tw0, left))) + "px";
+        /* Boston's card level with its callout, kept within the chart's height */
+        H.tip.style.top = q(key[0] === "m" ? Math.max(oy, Math.min(oy + H.box.clientHeight - H.tip.offsetHeight, hb.top - pr.top)) : oy + (L.look === "strip" ? (L.sb + 10) * s : 4)) + "px"; H.svg.classList.toggle("is-me", key[0] === "m"); return; }
+      if (key[0] === "b"){ const a = edge(n), b = edge(n + 1); H.svg.querySelectorAll('.rh-bar[data-i="' + n + '"]').forEach(r => r.classList.add("is-on"));
+        showTip(H.tip, tipHtml(FULL(C22[n]) + (C22[n] === 1 ? " admin" : " admins"), [["Jobs per working resident", n === 0 ? "up to " + b.toFixed(2) + "\u00d7" : n === NB - 1 ? a.toFixed(2) + "\u00d7 or more" : a.toFixed(2) + "\u00d7 to " + b.toFixed(2) + "\u00d7"]]));
+        H.tip.style.left = q(ox + Math.max(0, Math.min(Math.max(L.x(a), L.x(b)) * s + 8, H.box.clientWidth - H.tip.offsetWidth))) + "px"; H.tip.style.top = q(oy + TOP * s) + "px"; return; }
+      const pr = BAL.peers[n]; showTip(H.tip, tipHtml(pr[0], [["Jobs per working resident", fx1(pr[1]) + "\u00d7"]]));
+      H.tip.style.left = q(ox + Math.max(0, Math.min(L.x(pr[1]) * s + 8, H.box.clientWidth - H.tip.offsetWidth))) + "px";
+      H.tip.style.top = q(oy + Math.max(0, L.base * s - H.tip.offsetHeight - 16)) + "px";
+    }
+    const watch = el => { if (!window.ResizeObserver) return; if (!ro) ro = new ResizeObserver(() => { if (on && !raf){ ensure(); drawVenn(); } hists.forEach(drawHist); }); ro.observe(el); };
+    /* a pointer's card stays until the pointer leaves the chart, as the reference's does; a tap toggles it */
+    function addHist(scope){
+      const box = scope.querySelector(".who-ref-hist"), H = { box, svg: box.querySelector("svg"), tip: scope.querySelector(".who-ref-dist > .who-ref-tip"), L: null, key: null };
+      H.svg.addEventListener("pointermove", ev => { if (ev.pointerType !== "touch" && ev.target.closest && ev.target.closest(".rh-hit")) hHover(H, ev.target); });
+      box.addEventListener("pointerleave", ev => { if (ev.pointerType !== "touch") hHover(H, null); });
+      H.svg.addEventListener("pointerdown", ev => { if (ev.pointerType === "touch") hHover(H, ev.target, true); });
+      /* Boston's mark from the keyboard: its card while it has the focus */
+      H.svg.addEventListener("focusin", ev => { if (ev.target.closest && ev.target.closest(".rh-hit--me")) hHover(H, ev.target); });
+      H.svg.addEventListener("focusout", () => hHover(H, null));
+      hists.push(H); watch(box); scrollHides();
+    }
+    /* a peer or the peer average switched anywhere (beat 1's chips or these): the chips here follow, the histograms redraw */
+    const syncPeers = () => {
+      /* the focused chip, if one of these, is found again after the swap */
+      const ae = document.activeElement, fb = ae && ae.closest ? ae.closest(".who-ref-peers .wt-peer") : null;
+      const blocks = [...document.querySelectorAll(".who-ref-peers")], at = fb ? blocks.indexOf(fb.closest(".who-ref-peers")) : -1;
+      const sel = fb ? (fb.dataset.avg ? ".wt-peer--avg" : '.wt-peer[data-p="' + CSS.escape(fb.dataset.p || "") + '"]') : null;
+      blocks.forEach(el => { el.outerHTML = KEY(); });
+      if (at >= 0){ const nb = document.querySelectorAll(".who-ref-peers")[at], b = nb && nb.querySelector(sel); if (b) b.focus({ preventScroll: true }); }
+      /* has-peers marks the chart while any peer is on (its box no longer grows) */
+      const any = BAL.peers.some(peerOn); document.querySelectorAll(".who-ref-dist").forEach(d => d.classList.toggle("has-peers", any));
+      hists.forEach(drawHist); };
+    document.addEventListener("who:peers", ev => { if (!ev.detail || !ev.detail.set || ev.detail.set === "admin") syncPeers(); });
+    document.addEventListener("click", ev => { if (ev.target.closest && ev.target.closest('.wt-peer--avg[data-set="admin"]')) setTimeout(syncPeers, 0); });
+    /* a chip clicked here holds the chart still (2026-11-08, Nil: "when a peer is clicked, make sure the chart doesn't
+       change its height or move"): beat 1's chart, above in the same column, grows with a peer's label and the scroller
+       shifts to follow it; the clicked chip is put back where it stood on the screen, once the redraws are done */
+    document.addEventListener("click", ev => { const c = ev.target.closest && ev.target.closest(".who-ref-peers .wt-peer"); if (!c) return;
+      const blocks = [...document.querySelectorAll(".who-ref-peers")], at = blocks.indexOf(c.closest(".who-ref-peers")), y0 = c.getBoundingClientRect().top;
+      const sel = c.dataset.avg ? ".wt-peer--avg" : '.wt-peer[data-p="' + CSS.escape(c.dataset.p || "") + '"]';
+      const pg = document.querySelector(".pages"), sc = pg && pg.scrollHeight > pg.clientHeight ? pg : document.scrollingElement;
+      const hold = () => { const nb = document.querySelectorAll(".who-ref-peers")[at], b = nb && nb.querySelector(sel); if (!b) return;
+        const d = b.getBoundingClientRect().top - y0; if (Math.abs(d) >= 1) sc.scrollTop += d; };
+      /* straight after the click's own handlers (before a paint), after the peer average's deferred redraw, and once more late */
+      window.addEventListener("click", hold, { once: true }); setTimeout(hold, 0); requestAnimationFrame(() => requestAnimationFrame(hold)); setTimeout(hold, 350); }, true);
+    let scrollHooked = false;
+    function scrollHides(){ if (scrollHooked) return; scrollHooked = true;
+      const pages = document.getElementById("pages"); if (pages) pages.addEventListener("scroll", () => { if (vk) vHover(null); hists.forEach(H => { if (H.key) hHover(H, null); }); }, { passive: true }); }
+    /* built when first shown; the column's copy once the figure stands in its panel (the panel comes later) */
+    function ensure(){
+      if (!root){
+        root = document.createElement("div"); root.className = "who-ref";
+        root.innerHTML = '<div class="who-ref-venn"><svg role="img" aria-label="' + ARIA_V + '"></svg>' + TIP + '</div>' + DIST();
+        host.appendChild(root); vbox = root.querySelector(".who-ref-venn"); vsvg = vbox.querySelector("svg"); vtip = vbox.querySelector(".who-ref-tip");
+        const key = ev => { const h = ev.target.closest && ev.target.closest(".rv-hit"); return h ? h.dataset.k : null; };
+        vsvg.addEventListener("pointermove", ev => { if (ev.pointerType === "touch") return; const k = key(ev); if (k) vHover(k); });
+        vbox.addEventListener("pointerleave", ev => { if (ev.pointerType !== "touch") vHover(null); });
+        vsvg.addEventListener("pointerdown", ev => { if (ev.pointerType !== "touch") return; const k = key(ev); vHover(k && k !== vk ? k : null); });
+        watch(vbox); addHist(root);
+      }
+      const panel = host.closest(".who-fl-panel");
+      if (!col && panel){ col = document.createElement("div"); col.className = "who-ref-col";
+        col.innerHTML = '<p class="who-ref-src">' + SRC.join(" ") + '</p>' + DIST(); panel.after(col); addHist(col); }
+    }
+    function stop(){ cancelAnimationFrame(raf); raf = 0; if (vk) vHover(null); hists.forEach(H => { if (H.key) hHover(H, null); }); }
+    function show(v){ on = !!v; if (on) ensure(); else stop(); }
+    /* as the beat plays: the Venn grows (at once with reduced motion); the stage ends "sorted" as the other figures' do */
+    function play(){
+      stop(); if (!on) return; ensure(); host.dataset.played = "1";
+      if (reduce()){ p = 1; draw(); host.dataset.stage = "sorted"; return; }
+      host.dataset.stage = "all"; p = 0; draw();
+      const t0 = performance.now(), step = now => { p = Math.max(0, Math.min(1, (now - t0) / 700)); drawVenn();
+        if (p < 1){ raf = requestAnimationFrame(step); return; } raf = 0; host.dataset.stage = "sorted"; };
+      raf = requestAnimationFrame(step);
+    }
+    /* before the beat arrives, after it, and on a resize: the Venn bare or whole */
+    function still(){ if (!on) return; ensure(); if (raf){ hists.forEach(drawHist); return; } p = reduce() || host.dataset.stage === "sorted" ? 1 : 0; draw(); }
+    /* the labels are measured: again once the web fonts are in */
+    if (document.fonts){ const refit = () => { if (on && !raf) draw(); else hists.forEach(drawHist); };
+      document.fonts.ready.then(refit); if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", refit); }
+    /* the histogram on its own, for the Under study: its markup, and the drawing and cards once it is in the page */
+    /* the reading the histogram's block shows: opt-1 three bars, opt-2 the histogram, opt-3 the ranked strip */
+    function setLook(v){ if (!/^(zones|hist|strip)$/.test(v)) return; look = v;
+      document.querySelectorAll(".who-ref-dist").forEach(d => { d.dataset.look = v; }); document.querySelectorAll(".wt-look-opt").forEach(sl => { sl.value = v; });
+      hists.forEach(H => { if (H.key) hHover(H, null); drawHist(H); }); }
+    window.whoFlowsRef = { show, play, still, stop, histHtml: () => DIST(), addHist, drawHists: () => hists.forEach(drawHist), look: () => look, setLook };
+  })();
   /* ---- Who are you?: opt-2's first commuting beat as a rectangle Venn
      (2026-10-20, Nil). The "Groups" study in beat A's counter: opt-1 the
      three circles, opt-2 (?groups=venn) two rectangles of the same dots.
@@ -5619,10 +7379,12 @@ export function initPage(){
     const host = fig.host, svg = fig.svg, circles = fig.circles, dots = fig.dots, COL = fig.COL, GREY = fig.GREY, NS = "http://www.w3.org/2000/svg";
     const JOBS = W.in.jobsHere, RES = W.out.residentWorkers, IN = W.in.filledByCommuters, BOTH = W.in.heldByResidents, OUT = W.out.workElsewhere;
     const fmtN = window.fmtCount, PCT = (a, b) => Math.round(a / b * 100) + "%";
-    let mode = (location.search.match(/[?&]groups=(venn|classic|circles)\b/) || [, GROUPS_DEFAULT])[1];
+    let mode = (location.search.match(/[?&]groups=(venn|classic|circles|ref)\b/) || [, GROUPS_DEFAULT])[1];
     /* opt-2 the rectangle Venn, opt-3 (2026-10-20, Nil: "instead of rectangle use circles, like a more traditional one") the same
        story in two overlapping circles; both run through the code below, which knows the circles as fractional columns */
     const isVenn = () => mode === "venn" || mode === "classic", round = () => mode === "classic";
+    /* opt-4 (2026-11-02): the reference's Venn and histogram, drawn by whoFlowsRef above; this switch hands over to it */
+    const REF = window.whoFlowsRef || null, isRef = () => !!REF && mode === "ref";
     const phone = () => matchMedia("(max-width:599px)").matches, reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
     const idx = { in: [], both: [], out: [] }; dots.forEach((d, i) => idx[d.k].push(i));
@@ -5695,12 +7457,16 @@ export function initPage(){
     /* the city's icon with an arrow going into it, or out of it (shared with the map's town cards) */
     const ICO = window.FLOW_ICO;
     const ariaCircles = svg.getAttribute("aria-label");
-    const ariaVenn = () => (round() ? "Two overlapping circles of dots," : "Two rectangles of dots,") + " one dot for about 2K people: people working in Boston, " + fmtN(JOBS) + " jobs, and people living in Boston, " + fmtN(RES) +
-      " working residents. They overlap in the " + fmtN(BOTH) + " living and working in Boston. " + fmtN(IN) +
-      " work there but do not live there and commute in; " + fmtN(OUT) + " live there but do not work there and commute out.";
+    const ariaVenn = () => (round() ? "Two overlapping circles of dots," : "Two rectangles of dots,") + " one dot for about 2K people: the " + fmtN(JOBS) + " jobs in Boston, and its " + fmtN(RES) +
+      " working residents. They overlap in the " + fmtN(BOTH) + " who live and work in Boston. " + fmtN(IN) +
+      " jobs are held by people who live elsewhere and commute in; " + fmtN(OUT) + " residents have jobs elsewhere and commute out.";
 
 
-    let built = false, twins = [], fA, fB, cA, cB, ldr, labs, setA, setB, cur = null, tip = null, frames = null, pinned = null;
+    let built = false, twins = [], fA, fB, cA, cB, ldr, labs, setA, setB, sbA, sbB, vkey, cur = null, tip = null, frames = null, pinned = null;
+    /* a set's bracket: a line over its rectangle, with ticks down at both ends (opt-4's, 6 deep) */
+    /* VN_FLIP: the parts' names over the rectangles, the sets' brackets under them, their ticks up (2026-11-16, Nil) */
+    const VN_FLIP = true;
+    const TK = 6, bpath = (a, b, y, up) => { const k = up ? -TK : TK; return "M" + (a + .5).toFixed(1) + "," + (y + k).toFixed(1) + "V" + y.toFixed(1) + "H" + (b - .5).toFixed(1) + "V" + (y + k).toFixed(1); };
     const FRAMES = [["Apart", "First frame: the two groups apart", 0], ["Together", "Last frame: the two groups together, the three parts named", 2]];
     const hideTip = () => { if (tip){ tip.hidden = true; delete tip.dataset.k; } };
     const brk = {}, reg = {};
@@ -5714,24 +7480,33 @@ export function initPage(){
       fB = el("rect", "vn-frame vn-frame--rect vn-frame--live", g); fA = el("rect", "vn-frame vn-frame--rect vn-frame--work", g);
       cB = el("circle", "vn-frame vn-frame--circ vn-frame--live", g); cA = el("circle", "vn-frame vn-frame--circ vn-frame--work", g);
       K3.forEach(k => { brk[k] = el("rect", "vn-brk vn-brk--" + k, g); });
+      /* over each rectangle, the line its count and name stand on (opt-4's brackets) */
+      sbA = el("path", "vn-sbrk vn-sbrk--work", g); sbB = el("path", "vn-sbrk vn-sbrk--live", g);
       ldr = el("line", "vn-ldr", g);
       twins = idx.both.map(() => { const c = el("circle", "vn-twin", svg, first); c.style.fill = COL.out; return c; });
       labs = document.createElement("div"); labs.className = "vn-labs"; labs.setAttribute("aria-hidden", "true");
       labs.innerHTML =
-        /* each set named with its count (2026-10-21, Nil: "write the numbers for venn clusters"); each part by its share
-           of its set, the counts in the card a pointer or a tap brings up (showTip) (Nil: "use the percentages, have
-           the absolute numbers in tooltip") */
-        '<div class="vn-set vn-set--work" data-tip="work"><b><span class="vn-nm-l">People working in Boston</span><span class="vn-nm-s">Working in Boston</span></b><span class="vn-c">' + fmtN(JOBS) + '<span class="vn-u"> jobs</span></span></div>' +
-        '<div class="vn-set vn-set--live" data-tip="live"><b><span class="vn-nm-l">People living in Boston</span><span class="vn-nm-s">Living in Boston</span></b><span class="vn-c">' + fmtN(RES) + '<span class="vn-u"> working residents</span></span></div>' +
-        /* the parts by their counts, the share in the line under (2026-10-23, Nil: "make the Venn show the numbers and the
-           bars the percentages"; the shares led from 10-21 to 10-23) */
-        '<div class="vn-reg vn-reg--in" data-tip="in"><span class="vn-n">' + ICO.in + '<b>' + fmtN(IN) + '</b><em>commute in</em></span><span class="vn-w"><b class="vn-k">' + PCT(IN, JOBS) + '</b> of the people working in Boston</span></div>' +
-        '<div class="vn-reg vn-reg--both" data-tip="both"><span class="vn-n">' + ICO.both + '<b>' + fmtN(BOTH) + '</b><em>live and work in Boston</em></span><span class="vn-w"><span class="vn-sh"><b class="vn-k">' + PCT(BOTH, JOBS) + '</b> of those working there</span> <span class="vn-sh">and <b class="vn-k">' + PCT(BOTH, RES) + '</b> of those living there</span></span></div>' +
-        '<div class="vn-reg vn-reg--out" data-tip="out"><span class="vn-n">' + ICO.out + '<b>' + fmtN(OUT) + '</b><em>commute out</em></span><span class="vn-w"><b class="vn-k">' + PCT(OUT, RES) + '</b> of the people living in Boston</span></div>';
+        /* written as the Groups study's opt-4 writes them, the count and then what it counts (2026-11-02, Nil: "revise
+           the venn diagram labels according to opt 4. See how it writes number work in Boston format", "show only the
+           numbers opt 4 top diagram is showing"): the two sets' totals and the three parts', each part with its
+           icon, small; the shares are left to the card a pointer or a tap brings up (showTip) and to the bars */
+        /* the sets named by what LODES counts (2026-11-08, Nil: "we are not talking about the population of Boston"): the
+           jobs located in Boston, and the jobs its residents hold, "working residents" as the lede and the bars say it;
+           the reference's "work in Boston" / "live in Boston" read as people and as the whole population */
+        '<div class="vn-set vn-set--work" data-tip="work"><b>' + fmtN(JOBS) + '</b><span class="vn-nm-l">jobs in Boston</span><span class="vn-nm-s">jobs here</span></div>' +
+        '<div class="vn-set vn-set--live" data-tip="live"><b>' + fmtN(RES) + '</b><span class="vn-nm-l">working residents</span><span class="vn-nm-s">residents\u2019 jobs</span></div>' +
+        /* those who commute in "live elsewhere", on a line under their count, as opt-4 has it (2026-11-02, Nil: "Remember
+           to add live elsewhere, live work") */
+        '<div class="vn-reg vn-reg--in" data-tip="in"><span class="vn-n">' + ICO.in + '<b>' + fmtN(IN) + '</b><em>commute in<span class="vn-xc">,</span></em></span><span class="vn-x">live elsewhere</span></div>' +
+        '<div class="vn-reg vn-reg--both" data-tip="both"><span class="vn-n">' + ICO.both + '<b>' + fmtN(BOTH) + '</b><em>live and work in Boston</em></span></div>' +
+        '<div class="vn-reg vn-reg--out" data-tip="out"><span class="vn-n">' + ICO.out + '<b>' + fmtN(OUT) + '</b><em>commute out</em></span></div>';
       host.appendChild(labs);
       setA = labs.querySelector(".vn-set--work"); setB = labs.querySelector(".vn-set--live");
       K3.forEach(k => { reg[k] = labs.querySelector(".vn-reg--" + k); });
-      framesUi();
+      /* the dot key's place under the figure (the Dot key study's "foot"): the note row's key, moved */
+      vkey = document.createElement("div"); vkey.className = "vn-key";
+      const nk = host.querySelector(".who-fl-key"); if (nk) vkey.innerHTML = nk.innerHTML; labs.appendChild(vkey);
+      /* the first and last frames' squares are no longer drawn (2026-11-08, Nil: "we don't have to show the 2 frames"); framesUi stays for a return */
     }
     /* the animation's first and last frames beside Play again, two small squares close together, the current one
        filled: one shows its frame and holds it there (pinned); playing moves from one to the other (2026-10-21, Nil:
@@ -5750,7 +7525,12 @@ export function initPage(){
 
     /* how tall the figure may be: the panel's height (fixed on a desk, in the phone band and in the presenter) less
        everything else it holds, and the least room kept between it and the bars. Without a panel there is no limit */
-    const GAP = [24, 56];  /* the bars' top margin: at least the first; of the height left over, up to the second more */
+    const GAP = [24, 32];  /* the bars' top margin: at least the first; of the height left over, up to the second */
+    /* the least room between the Play again row and the figure: a phone's band is short */
+    const inBand = () => matchMedia("(max-width:899px)").matches && !(document.getElementById("ovWrap") || host).classList.contains("is-presenting");
+    const top0 = () => inBand() ? 6 : 16;
+    /* in a phone's band the Present door overhangs the foot: its strip is kept clear */
+    const DOOR = 14;
     function budget(){
       const panel = host.closest(".who-fl-panel"); if (!panel || !panel.clientHeight) return Infinity;
       const cs = getComputedStyle(panel), gap = parseFloat(cs.rowGap) || 0;
@@ -5759,13 +7539,22 @@ export function initPage(){
         /* the bars' top margin is set after the layout (spread), so only its least is counted */
         used += c.offsetHeight + (c.classList.contains("fl-detail") ? GAP[0] : (parseFloat(q.marginTop) || 0)) + (parseFloat(q.marginBottom) || 0); n++; }
       used += gap * Math.max(0, n - 1);
-      return svg.getBoundingClientRect().height + panel.clientHeight - used - 2;
+      /* the figure's own top margin (set by spread) is counted back in: it is room the layout may use */
+      return svg.getBoundingClientRect().height + (parseFloat(svg.style.marginTop) || 0) + panel.clientHeight - used - 2 - top0() - (inBand() ? DOOR : 0);
     }
-    /* the bars follow the figure at GAP[0]; where the panel is taller than the two need, half the rest (to GAP[1])
-       widens that gap and the other half stays under the bars (2026-10-20, Nil: "more space between the two bars") */
-    const detail = () => { const panel = host.closest(".who-fl-panel"); return panel && panel.querySelector(":scope > .fl-detail"); };
-    function spread(B, H){ const det = detail(); if (!det || B === Infinity) return;
-      det.style.marginTop = (GAP[0] + Math.max(0, Math.min(GAP[1], (B - H) / 2))) + "px"; }
+    /* the figure and the bars as one block, centred in the room under the Play again row (2026-11-02, Nil: "re-organize
+       the vertical spacing. right now the venn diagram is too close to play button and far way from the bars"): the
+       bars follow the figure at GAP[0], to GAP[1] where there is room, and what is left goes half over the figure
+       (past its least, top0) and half under the bars. Without the bars in the panel (under 1200, a phone's band) the
+       figure is centred alone */
+    const detail = () => { const panel = host.closest(".who-fl-panel"); return panel && panel.querySelector(":scope > .fl-detail:not([hidden])"); };
+    function spread(B, H){
+      if (B === Infinity){ svg.style.marginTop = ""; return; }
+      const det = detail(), shown = !!det && getComputedStyle(det).display !== "none";
+      const more = shown ? Math.max(0, Math.min(GAP[1] - GAP[0], B - H)) : 0, spare = Math.max(0, B - H - more);
+      svg.style.marginTop = (top0() + spare / 2).toFixed(1) + "px";
+      if (det) det.style.marginTop = (GAP[0] + more) + "px";
+    }
     /* the panel's height can change while its width does not (a taller window): fit again then */
     let ro = null, lastPH = 0;
     function watchPanel(){ const panel = host.closest(".who-fl-panel"); if (ro || !panel || !window.ResizeObserver) return;
@@ -5801,33 +7590,48 @@ export function initPage(){
          three lines at most; else each on its own row, the live set's above. Circles: each over its own circle's
          outer half, the work set's ending at its circle's middle and the live set's starting at its own (the
          centres are always apart, so they never meet), long form, else short, else wrapped to the room */
-      let stack = false, gy, topA, topB;
+      let gy, topA, topB, yA = 0, yB = 0;
+      let ends = !g.round && inBand();
       host.classList.remove("vn-brief", "vn-tight");
       if (g.round){
         const rA = g.RA * p, rB = g.RB * p;
         const roomA = Math.min(ax0, ax1) + rA - 4, roomB = Wd - (Math.max(bx0, bx1) + rB) - 4;
         const namesFit = () => setA.offsetWidth <= roomA && setB.offsetWidth <= roomB;
-        if (!namesFit()){ host.classList.add("vn-brief");
-          if (!namesFit()){ host.classList.add("vn-tight"); setA.style.maxWidth = Math.max(60, roomA) + "px"; setB.style.maxWidth = Math.max(60, roomB) + "px"; } }
+        /* the long names wrapped before the short ones (2026-11-02, a review: "in Boston" went where it fitted on two lines) */
+        const wrapTo = () => { setA.style.maxWidth = Math.max(60, Math.floor(roomA)) + "px"; setB.style.maxWidth = Math.max(60, Math.floor(roomB)) + "px"; };
+        if (!namesFit()){ host.classList.add("vn-tight"); wrapTo();
+          if (!namesFit() || Math.max(setA.offsetHeight, setB.offsetHeight) > 48){
+            host.classList.remove("vn-tight"); setA.style.maxWidth = setB.style.maxWidth = "none"; host.classList.add("vn-brief");
+            if (!namesFit()){ host.classList.add("vn-tight"); wrapTo(); } } }
         const hA = setA.offsetHeight, hB = setB.offsetHeight;
         /* the live circle is the smaller: its name sits just over its own top, lower than the work set's */
         gy = Math.ceil(Math.max(hA + 8, hB + 6 - (rA - rB))) + 2;
         topA = gy - 8 - hA; topB = gy + (rA - rB) - 6 - hB;
       } else {
-        const sideBy = () => setA.offsetWidth + setB.offsetWidth + 16 <= span;
-        if (!sideBy()){ host.classList.add("vn-brief");
-          if (!sideBy()){ host.classList.add("vn-tight"); setA.style.maxWidth = setB.style.maxWidth = Math.max(60, (span - 16) / 2) + "px";
-            const lh = parseFloat(getComputedStyle(setA.querySelector("b")).lineHeight) || 19;
-            if (!sideBy() || Math.max(setA.offsetHeight, setB.offsetHeight) > 3 * lh + 6){
-              host.classList.remove("vn-tight"); setA.style.maxWidth = setB.style.maxWidth = "none"; stack = true; } } }
-        if (stack){ setA.style.maxWidth = Math.max(80, Wd - ax1 - 4) + "px"; setB.style.maxWidth = Math.max(80, ax1 + span - 4) + "px"; }
+        /* each set's count and name centred over its own rectangle on its bracket, as opt-4's Venn has them (2026-11-02,
+           Nil: "see the top part how the lines are showing the rectangles"): the work set's row first, the live set's
+           under it, so the two never meet as the rectangles join; "work here" where a name is wider than the figure */
+        if (Math.max(setA.offsetWidth, setB.offsetWidth) > Wd) host.classList.add("vn-brief");
+        /* in a phone's band, which has no height to spare, the two names stand on one level at the figure's two outer
+           ends, the live set's bracket 4 lower than the work set's where the two overlap; "work here" where the long
+           names would meet (2026-11-02, a review: the two rows left no grid that fit a 360 band) */
+        if (ends && setA.offsetWidth + setB.offsetWidth + 12 > colsT * p) host.classList.add("vn-brief");
+        /* where even the short names cannot share the level, the two rows after all (2026-11-08, the sets renamed) */
+        if (ends && setA.offsetWidth + setB.offsetWidth + 12 > colsT * p) ends = false;
         const hA = setA.offsetHeight, hB = setB.offsetHeight;
-        gy = Math.ceil(stack ? hB + 6 + hA + 8 : Math.max(hA + 8, hB + e + 8)) + 2;
-        topA = gy - 8 - hA; topB = stack ? topA - 6 - hB : gy - e - 8 - hB;
+        if (ends){ topA = topB = 2; yA = topA + Math.max(hA, hB) + 2; yB = yA + 4; }
+        else { topA = 2; yA = topA + hA + 2; topB = yA + TK + 6; yB = topB + hB + 2; }
+        gy = Math.ceil(yB + TK + 4 + e);
       }
       const wA = setA.offsetWidth, wB = setB.offsetWidth;
-      const by = gy + R * p + e + 7, ry = by + 13;
-      const lines = (k, n) => { const w = reg[k].querySelector(".vn-w"), lh = parseFloat(getComputedStyle(w).lineHeight) || 19; return w.offsetHeight <= lh * n + 2; };
+      /* the rectangles' names may share one level while the two stand apart: only where they clear each other by 12 there,
+         and where the work set's bracket, rising, stays clear of the live set's name through the first half of the slide */
+      const atX = (c, w) => Math.max(0, Math.min(Wd - w, c - w / 2)), axm = (ax0 + ax1) / 2, bxm = (bx0 + bx1) / 2;
+      const level = !g.round && !ends && atX(ax0 + colsA * p / 2, wA) + wA + 12 <= atX(bx0 + g.colsB * p / 2, wB) &&
+        axm + colsA * p + 6 <= atX(bxm + g.colsB * p / 2, wB);
+      let by = gy + R * p + e + 7; const ry = by + 13;
+      /* a part's label (its icon, count and name) on at most n lines */
+      const lines = (k, n) => { const w = reg[k].querySelector(".vn-n"), lh = parseFloat(getComputedStyle(w.querySelector("b")).lineHeight) || 22; return w.offsetHeight <= lh * n + 2 * (n - 1) + 2; };
       let H, ldr = null;
       if (dens === "full" && g.round){
         const roomL = ax1 - 18, roomR = Wd - (ax1 + span) - 18;
@@ -5855,7 +7659,7 @@ export function initPage(){
         /* the leader runs down between the two names: the commute-in name must end short of it */
         const lx = bx1 + cB * p / 2; if (rx.in + reg.in.offsetWidth > lx - 10) return null;
         reg.both.style.maxWidth = Math.min(300, Wd) + "px";
-        const wBoth = reg.both.offsetWidth, y2 = ry + Math.max(reg.in.offsetHeight, reg.out.offsetHeight) + 14;
+        const wBoth = reg.both.offsetWidth, y2 = ry + Math.max(reg.in.offsetHeight, reg.out.offsetHeight) + 6;  /* 6 under the two, was 14 (2026-11-08, Nil: "a little closer to the top") */
         reg.both.dataset.x = Math.max(0, Math.min(Wd - wBoth, lx - wBoth / 2)); reg.both.dataset.y = y2;
         if (!lines("both", 2)) return null;
         ldr = [lx, by + 6, y2 - 4];
@@ -5866,7 +7670,25 @@ export function initPage(){
         K3.forEach(k => { reg[k].style.maxWidth = (Wd - x - 4) + "px"; reg[k].dataset.x = x; reg[k].dataset.y = y; y += reg[k].offsetHeight + (dens === "list" ? 10 : 6); });
         H = y;
       }
-      return { Wd, H: Math.ceil(H), p, r: p * .34, e, gy, by, ax0, bx0, ax1, bx1, topA, topB, wA, wB, dens, g, ldr };
+      /* the parts' names over the figure and the sets' counts under it (2026-11-16, Nil: "the cluster names should be on top
+         and xx jobs should be on the bottom"): the rectangles' layout turned upside down, each name kept the right way up and
+         as near the figure as it stood, the brackets' ticks reaching up to their rectangles. A stacked list keeps its order */
+      let flip = false;
+      if (VN_FLIP && !g.round){
+        flip = true;
+        const box = (t, h) => H - t - h, hA = setA.offsetHeight, hB = setB.offsetHeight;
+        topA = box(topA, hA); topB = box(topB, hB); yA = H - yA; yB = H - yB;
+        gy = H - gy - R * p;
+        const by0 = by; by = H - by0 - 3;
+        if (dens === "full"){
+          K3.forEach(k => { reg[k].dataset.y = box(+reg[k].dataset.y, reg[k].offsetHeight); });
+          if (ldr) ldr = [ldr[0], H - ldr[1], H - ldr[2]];
+        } else { const ry0 = by0 + 13; K3.forEach(k => { reg[k].dataset.y = +reg[k].dataset.y - ry0 + 2; }); }
+      }
+      /* the dot key under everything, from the joined figure's left edge ("foot") */
+      if (keyMode === "foot" && vkey.offsetHeight){ vkey.dataset.x = Math.max(0, Math.min(ax1, Wd - vkey.offsetWidth)); vkey.dataset.y = H + 8; H += 8 + vkey.offsetHeight; }
+      /* the dot a touch under a third of its pitch (2026-11-08, Nil: "make the dots super slightly smaller"; it was .34) */
+      return { Wd, H: Math.ceil(H), p, r: p * .31, e, gy, by, ax0, bx0, ax1, bx1, topA, topB, yA, yB, wA, wB, level, ends, dens, g, ldr, flip };
     }
     /* the largest pitch that fits the panel, in the roomiest density that can name the parts at that size */
     const PMIN = { full: 10, list: 9, compact: 0 }, RANK = { full: 0, list: 1, compact: 2 };
@@ -5902,15 +7724,32 @@ export function initPage(){
       }
       return Object.assign(L || fit(Wd, pW, "compact", g), { fits: false });
     }
-    /* which grid: the roomiest density, then the largest dots that fit the panel's height (12 rows unless another
-       is clearly larger). The dots are capped (best: pW), so a tall panel is not filled: the room left over goes
-       between the figure and the bars, then under them (spread) */
+    /* which grid: the roomiest density, then the widest joined figure whose dots are near the largest that fit (below).
+       The dots are capped (best: pW), so a tall panel is not filled: the room left over goes between the figure and
+       the bars, then under them (spread) */
     function layout(){
       const Wd = host.clientWidth; if (!Wd) return null;
       watchPanel();
       const B = budget(), cands = round() ? [best(Wd, B, geoC())] : ROW_OPTS.map(R => best(Wd, B, geo(R)));
+      /* on a desk the rectangles as wide as they can be (2026-11-02, Nil: "make it wider so that in the final frame
+         there are more space for text"): of the grids that fit, in the roomiest density, the one whose joined figure
+         is widest, 8 rows or more and its dots at least three quarters the size of the largest that fit and 10 or
+         over (at 1440 the 8-row grid, about 710 wide where the 12-row one was 520). On a phone, and where no grid
+         qualifies, the largest dots, 12 rows unless another is clearly larger */
       const better = (b, a) => (b.fits && !a.fits) || (b.fits === a.fits && (RANK[b.dens] < RANK[a.dens] || (RANK[b.dens] === RANK[a.dens] && b.p > a.p * 1.12)));
-      const pick = cands.slice(1).reduce((a, b) => better(b, a) ? b : a, cands[0]);
+      let pick = cands.slice(1).reduce((a, b) => better(b, a) ? b : a, cands[0]);
+      /* where no grid fits, the least tall (a review, 2026-11-02: the 12-row default was the tallest overflow) */
+      if (!pick.fits) pick = cands.reduce((a, b) => (b.H || Infinity) < (a.H || Infinity) ? b : a);
+      else if (!round()){
+        const pool = cands.filter(c => c.fits && RANK[c.dens] === RANK[pick.dens]), pMax = Math.max(...pool.map(c => c.p));
+        /* with dots of 10 or more on a desk, 8 rows or more and three quarters of the largest; with smaller dots (a
+           phone, a short panel), 6 rows or more and dots within a twentieth of the pick's, and only for a figure a
+           twentieth wider */
+        const big = !phone() && pick.p >= 10;
+        const wide = pool.filter(c => c.g.R >= (big ? 8 : 6) && c.p >= (big ? Math.max(10, .75 * pMax) : .95 * pick.p));
+        if (wide.length){ const w = wide.reduce((a, b) => b.g.colsT * b.p > a.g.colsT * a.p + .5 ? b : a);
+          if (big || w.g.colsT * w.p > pick.g.colsT * pick.p * 1.05) pick = w; }
+      }
       /* lay the chosen one out again, so the labels hold its sizes */
       const L = fit(Wd, pick.p, pick.dens, pick.g); if (L) spread(B, L.H); return L;
     }
@@ -5924,6 +7763,11 @@ export function initPage(){
       K3.forEach(k => { const b = brk[k], x = at[k][0], n = at[k][1];
         b.setAttribute("x", (x + 1).toFixed(1)); b.setAttribute("y", L.by.toFixed(1)); b.setAttribute("width", Math.max(0, n * p - 2).toFixed(1)); b.setAttribute("height", 3);
         reg[k].style.left = (+reg[k].dataset.x).toFixed(1) + "px"; reg[k].style.top = (+reg[k].dataset.y).toFixed(1) + "px"; });
+      /* the key's dot as large as the figure's, wherever the key stands */
+      const r = L.r, d = (2 * r + 1).toFixed(1);
+      host.querySelectorAll(".vk-dot").forEach(s => { s.setAttribute("width", d); s.setAttribute("height", d); const c = s.firstChild;
+        c.setAttribute("cx", (r + .5).toFixed(2)); c.setAttribute("cy", (r + .5).toFixed(2)); c.setAttribute("r", r.toFixed(2)); });
+      if (keyMode === "foot"){ vkey.style.left = (+vkey.dataset.x || 0).toFixed(1) + "px"; vkey.style.top = (+vkey.dataset.y || 0).toFixed(1) + "px"; }
     }
     /* t: 0 apart, 1 together. The two rectangles slide towards each other along their row; every dot and
        each set's name ride with their rectangle */
@@ -5942,12 +7786,21 @@ export function initPage(){
         fA.setAttribute("x", ax.toFixed(1)); fA.setAttribute("y", gy.toFixed(1)); fA.setAttribute("width", (colsA * p).toFixed(1)); fA.setAttribute("height", (R * p).toFixed(1));
         fB.setAttribute("x", bx.toFixed(1)); fB.setAttribute("y", (gy - L.e).toFixed(1)); fB.setAttribute("width", (colsB * p).toFixed(1)); fB.setAttribute("height", (R * p + 2 * L.e).toFixed(1));
       }
+      let topA = L.topA;
       if (L.g.round){
         setA.style.left = (ax + L.g.RA * p - L.wA).toFixed(1) + "px"; setB.style.left = (bx + L.g.RB * p).toFixed(1) + "px";
       } else {
-        setA.style.left = ax.toFixed(1) + "px"; setB.style.left = (bx + colsB * p - L.wB).toFixed(1) + "px";
+        /* each set's name rides centred over its rectangle on its bracket, kept inside the figure. Apart the two stand on
+           one level, the live set's; as the rectangles close in, the work set's name and bracket go up a row, there by
+           the middle of the slide (2026-11-02, Nil: "in the first frame, write labels on the same level, then move one up") */
+        const wa = colsA * p, wb = colsB * p, at = (c, w) => Math.max(0, Math.min(L.Wd - w, c - w / 2)), rise = L.level ? Math.min(1, t * 2) : 1;
+        /* in a phone's band: one level, each name at its rectangle's outer end */
+        const lA = L.ends ? Math.max(0, Math.min(L.Wd - L.wA, ax)) : at(ax + wa / 2, L.wA), lB = L.ends ? Math.max(0, Math.min(L.Wd - L.wB, bx + wb - L.wB)) : at(bx + wb / 2, L.wB);
+        setA.style.left = lA.toFixed(1) + "px"; setB.style.left = lB.toFixed(1) + "px";
+        topA = L.ends ? L.topA : L.topB + (L.topA - L.topB) * rise;
+        sbA.setAttribute("d", bpath(ax, ax + wa, L.ends ? L.yA : L.yB + (L.yA - L.yB) * rise, L.flip)); sbB.setAttribute("d", bpath(bx, bx + wb, L.yB, L.flip));
       }
-      setA.style.top = L.topA.toFixed(1) + "px"; setB.style.top = L.topB.toFixed(1) + "px";
+      setA.style.top = topA.toFixed(1) + "px"; setB.style.top = L.topB.toFixed(1) + "px";
     }
     /* apart, each set wears one colour, the work rectangle all blue and the live one all orange, shared block and
        all; joined, the shared block turns grey (2026-10-20, Nil: "first start with blue and orange clusters and then
@@ -6001,12 +7854,23 @@ export function initPage(){
     }
     function apply(){
       const on = isVenn(); if (on) build();
+      if (REF) REF.show(isRef()); host.classList.toggle("is-ref", isRef());
       host.classList.toggle("is-venn", on); host.classList.toggle("vn-round", round()); svg.setAttribute("aria-label", on ? ariaVenn() : ariaCircles);
-      if (!on){ delete host.dataset.vn; host.classList.remove("vn-list", "vn-compact", "vn-brief", "vn-tight", "vn-round", "vn-side", "vn-stag"); hideTip(); const det = detail(); if (det) det.style.marginTop = ""; }
+      if (!on){ delete host.dataset.vn; host.classList.remove("vn-list", "vn-compact", "vn-brief", "vn-tight", "vn-round", "vn-side", "vn-stag"); hideTip(); const det = detail(); if (det) det.style.marginTop = ""; svg.style.marginTop = ""; }
+      ["row", "foot", "note"].forEach(k => host.classList.toggle("vk-" + k, on && keyMode === k));
+    }
+    /* the Dot key study: where "One dot is about 2K people" stands, with its dot */
+    let keyMode = (location.search.match(/[?&]dotkey=(row|foot|note)\b/) || [, DOTKEY_DEFAULT])[1];
+    function setKey(k){
+      if (!/^(row|foot|note)$/.test(k) || k === keyMode) return;
+      keyMode = k; document.querySelectorAll(".wt-dotkey-opt").forEach(sel => { sel.value = keyMode; });
+      const u = new URL(location.href); if (keyMode === DOTKEY_DEFAULT) u.searchParams.delete("dotkey"); else u.searchParams.set("dotkey", keyMode);
+      history.replaceState(null, "", u.pathname + u.search + u.hash);
+      apply(); if (isVenn()) still();
     }
     /* the study's switch: the figure starts again in its new dress, unless its dots are out on the map (beat 2) */
     function set(m){
-      const next = m === "venn" || m === "classic" ? m : "circles"; if (next === mode) return;
+      const next = m === "venn" || m === "classic" || (m === "ref" && REF) ? m : "circles"; if (next === mode) return;
       stop(); const played = host.dataset.played === "1", wrap = document.getElementById("ovWrap"), handing = !!(wrap && wrap.classList.contains("who-hand"));
       mode = next; pinned = null; document.querySelectorAll(".wt-groups-opt").forEach(sel => { sel.value = mode; });
       const u = new URL(location.href); if (mode === GROUPS_DEFAULT) u.searchParams.delete("groups"); else u.searchParams.set("groups", mode);
@@ -6017,11 +7881,11 @@ export function initPage(){
     /* the counts behind the shares: a card under the pointer over a part, a set's name or a part's name, or where a
        finger taps (a second tap on the same part puts it away). Only once the parts are named */
     const TIPS = {
-      in:   [fmtN(IN) + " commute in", PCT(IN, JOBS) + " of the " + fmtN(JOBS) + " people working in Boston"],
-      both: [fmtN(BOTH) + " live and work in Boston", PCT(BOTH, JOBS) + " of the " + fmtN(JOBS) + " working there, " + PCT(BOTH, RES) + " of the " + fmtN(RES) + " living there"],
-      out:  [fmtN(OUT) + " commute out", PCT(OUT, RES) + " of the " + fmtN(RES) + " people living in Boston"],
-      work: ["People working in Boston", fmtN(JOBS) + " jobs: " + fmtN(IN) + " held by people commuting in, " + fmtN(BOTH) + " by its residents"],
-      live: ["People living in Boston", fmtN(RES) + " working residents: " + fmtN(BOTH) + " work there, " + fmtN(OUT) + " commute out"]
+      in:   [fmtN(IN) + " commute in", PCT(IN, JOBS) + " of the " + fmtN(JOBS) + " jobs in Boston, held by people who live elsewhere"],
+      both: [fmtN(BOTH) + " live and work in Boston", PCT(BOTH, JOBS) + " of the " + fmtN(JOBS) + " jobs in Boston, " + PCT(BOTH, RES) + " of its " + fmtN(RES) + " working residents"],
+      out:  [fmtN(OUT) + " commute out", PCT(OUT, RES) + " of Boston\u2019s " + fmtN(RES) + " working residents, with jobs elsewhere"],
+      work: ["Jobs in Boston", fmtN(JOBS) + " jobs located in Boston: " + fmtN(IN) + " held by people commuting in, " + fmtN(BOTH) + " by its residents"],
+      live: ["Working residents", fmtN(RES) + " Boston residents with a job: " + fmtN(BOTH) + " work in Boston, " + fmtN(OUT) + " commute out"]
     };
     window.WHO_FLOW_TIPS = TIPS;  /* the bars under the figure say the same in their cards (2026-10-23) */
     /* which part a point of the figure falls in, the sets standing joined (svg units): the part of the dot under it
@@ -6059,11 +7923,12 @@ export function initPage(){
     host.addEventListener("pointerdown", ev => { if (ev.pointerType !== "touch") return; const k = hit(ev);
       if (k && tip && !tip.hidden && tip.dataset.k === k) hideTip(); else showTip(k, ev.clientX, ev.clientY); });
     { const pages = document.getElementById("pages"); if (pages) pages.addEventListener("scroll", hideTip, { passive: true }); }
-    window.whoFlowsAlt = { on: isVenn, mode: () => mode, set, play, still, stop };
+    window.whoFlowsAlt = { on: () => isVenn() || isRef(), mode: () => mode, set, key: () => keyMode, setKey,
+      play: () => isRef() ? REF.play() : play(), still: () => isRef() ? REF.still() : still(), stop: () => { stop(); if (REF) REF.stop(); } };
     /* the labels are measured: lay out again once the web fonts are in (still() waits for a slide under way) */
     if (document.fonts){ const refit = () => { if (isVenn() && built) still(); };
       document.fonts.ready.then(refit); if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", refit); }
-    if (isVenn()){ apply(); fig.still(); }
+    if (isVenn() || isRef()){ apply(); fig.still(); }
   })();
 
 
@@ -6084,7 +7949,9 @@ export function initPage(){
      or lights its shelf cell. Reduced motion: the end states at once. ---- */
   (function(){
     const HOME = !!window.whoFlowsHome;
-    const secA = document.getElementById("page-overview-flows"), secB = document.getElementById("page-overview-flows-out"), secC = document.getElementById("page-overview-compare");
+    /* the Blue dots study (2026-11-02): "in" the commuters in fly from their admins into Boston, "home" from Boston to their admins as before */
+    let blueWay = (location.search.match(/[?&]blue=(in|home)\b/) || [, BLUEWAY_DEFAULT])[1];
+    const secA = document.getElementById("page-overview-flows"), secB = document.getElementById("page-overview-flows-out");
     /* the study's menu in beat A's counter: opt-1 the dots beside the shaded
        map, opt-2 the dots go home. The second adds a beat, so the choice
        reloads the page on the section */
@@ -6095,9 +7962,16 @@ export function initPage(){
       const eye = sec && sec.querySelector(":scope > .ct-eyebrow"); if (!eye || eye.querySelector(".mi-studies")) return;
       const st = document.createElement("div"); st.className = "mi-studies";
       const ROW = {
+        /* the Venn's dot key (2026-11-02): where "One dot is about 2K people" stands, with its dot */
+        dotkey: '<label class="mi-study"><span>Dot key</span><select class="wt-dotkey-opt" aria-label="Where the dot key stands"><option value="row">1 Row, right end</option><option value="foot">2 Under the figure</option><option value="note">3 Before Play again</option></select></label>',
         /* opt-2's first beat: the three groups as circles, or as a rectangle Venn (2026-10-20) */
-        groups: '<label class="mi-study"><span>Groups</span><select class="wt-groups-opt" aria-label="How the three groups are drawn"><option value="circles">opt-1</option><option value="venn">opt-2</option><option value="classic">opt-3</option></select></label>',
-        balance: '<label class="mi-study"><span>Balance</span><select class="wt-balance-opt" aria-label="How the balance is read"><option value="bars">opt-1</option><option value="needle">opt-2</option></select></label>',
+        groups:'<label class="mi-study"><span>Groups</span><select class="wt-groups-opt" aria-label="How the three groups are drawn"><option value="circles">opt-1</option><option value="venn">opt-2</option><option value="classic">opt-3</option><option value="ref">opt-4</option></select></label>',
+        /* beat 2's blue dots: into Boston from their admins, or home from Boston as before (2026-11-02) */
+        blue: '<label class="mi-study"><span>Blue dots</span><select class="wt-blue-opt" aria-label="Which way the commuters coming in fly"><option value="in">1 Into Boston</option><option value="home">2 Home, from Boston (before)</option></select></label>',
+        /* under the Venn (2026-11-04): opt-4's histogram, or the two bars as before */
+        under: '<label class="mi-study"><span>Under</span><select class="wt-under-opt" aria-label="What stands under the figure"><option value="bars">1 Two bars</option><option value="hist">2 Every place, a histogram</option></select></label>',
+        /* the chart under the Venn (2026-11-08, balance-histogram-sketches.html options 1 and 3 beside the histogram) */
+        look: '<label class="mi-study mi-study--look"><span>Chart under the dots</span><select class="wt-look-opt" aria-label="How the chart under the dots reads the US admins"><option value="zones">opt-1 Three bars</option><option value="hist" selected>opt-2 Histogram</option><option value="strip">opt-3 Ranked strip</option></select></label>',
         compare: '<label class="mi-study"><span>Compare</span><select class="wt-compare-opt" aria-label="How the admin is set against its metro"><option value="bars">1 Bars and ranks</option><option value="cards">2 Cards</option><option value="lines">3 Lines</option></select></label>' };
       st.innerHTML = '<button type="button" class="mi-studies-btn" aria-expanded="false" aria-controls="whoFlowsPanel' + suffix + '">opt</button>' +
         '<div class="mi-studies-panel" id="whoFlowsPanel' + suffix + '" role="group" aria-label="Design studies" hidden>' + rows.map(k => ROW[k]).join("") + '</div>';
@@ -6105,14 +7979,20 @@ export function initPage(){
       const btn = st.querySelector(".mi-studies-btn"), panel = st.querySelector(".mi-studies-panel");
       const gs = st.querySelector(".wt-groups-opt");
       if (gs){ if (window.whoFlowsAlt) gs.value = window.whoFlowsAlt.mode(); gs.addEventListener("change", () => { if (window.whoFlowsAlt) window.whoFlowsAlt.set(gs.value); }); }
-      const bs = st.querySelector(".wt-balance-opt");
-      if (bs){ if (window.whoNetAlt) bs.value = window.whoNetAlt.mode(); bs.addEventListener("change", () => { if (window.whoNetAlt) window.whoNetAlt.set(bs.value); }); }
+      const bw = st.querySelector(".wt-blue-opt");
+      if (bw){ bw.value = blueWay; bw.addEventListener("change", () => setBlue(bw.value)); }
+      const ks = st.querySelector(".wt-dotkey-opt");
+      if (ks){ if (window.whoFlowsAlt && window.whoFlowsAlt.key) ks.value = window.whoFlowsAlt.key(); ks.addEventListener("change", () => { if (window.whoFlowsAlt && window.whoFlowsAlt.setKey) window.whoFlowsAlt.setKey(ks.value); }); }
+      const us = st.querySelector(".wt-under-opt");
+      if (us){ if (window.whoUnderAlt) us.value = window.whoUnderAlt.mode(); us.addEventListener("change", () => { if (window.whoUnderAlt) window.whoUnderAlt.set(us.value); }); }
+      const ls = st.querySelector(".wt-look-opt");
+      if (ls){ const R = window.whoFlowsRef; if (R && R.look) ls.value = R.look(); ls.addEventListener("change", () => { if (window.whoFlowsRef && window.whoFlowsRef.setLook) window.whoFlowsRef.setLook(ls.value); }); }
       const cs = st.querySelector(".wt-compare-opt");
       if (cs){ if (window.whoCompareAlt) cs.value = window.whoCompareAlt.mode(); cs.addEventListener("change", () => { if (window.whoCompareAlt) window.whoCompareAlt.set(cs.value); }); }
       btn.addEventListener("click", () => { const open = panel.hidden; panel.hidden = !open; btn.setAttribute("aria-expanded", String(open)); });
       document.addEventListener("click", ev => { if (!st.contains(ev.target) && !panel.hidden){ panel.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
     }
-    const studies = () => { study(secA, ["groups"], ""); study(secB, ["balance"], "B"); study(secC, ["compare"], "C"); };
+    const studies = () => { study(secA, ["groups", "under", "look", "dotkey"], ""); study(secB, ["blue"], "B"); };
     studies(); setTimeout(studies, 0);
     /* the flow graphic, the day's totals in and out of Boston: in opt-2 it
        closes beat A once the dots have landed (showEnd); in opt-1 (Nil,
@@ -6204,12 +8084,34 @@ export function initPage(){
     const panel = document.createElement("div"); panel.className = "wide-vis who-fl-panel";
     panel.appendChild(fig.host);
     panel.insertAdjacentHTML("beforeend", detailHtml(false));
+    /* the Under study (2026-11-04): opt-4's histogram under the dots, in the panel and in the column as the bars stand */
+    const REFH = window.whoFlowsRef && window.whoFlowsRef.histHtml ? window.whoFlowsRef : null;
+    let under = REFH ? (location.search.match(/[?&]under=(bars|hist)\b/) || [, UNDER_DEFAULT])[1] : "bars";
+    const histHtml = col => '<div class="fl-detail fl-detail--hist' + (col ? ' fl-detail--col' : '') + '">' + REFH.histHtml() + '</div>';
+    if (REFH) panel.insertAdjacentHTML("beforeend", histHtml(false));
     const door = document.createElement("button"); door.type = "button"; door.className = "pv-open pv-open--frame"; door.setAttribute("data-present", "");
     door.title = "Present the figure full screen (P)"; door.innerHTML = ICON_PRES + "<span>Present</span>"; panel.appendChild(door);
     lede2.after(panel);
     /* on a phone the panel is the band and holds the dots alone: the details stand in the column */
     panel.insertAdjacentHTML("afterend", detailHtml(true));
+    if (REFH) panel.nextElementSibling.insertAdjacentHTML("afterend", histHtml(true));
     [panel.querySelector(".fl-detail"), panel.nextElementSibling].forEach(d => { if (d && d.classList.contains("fl-detail")) barTips(d); });
+    const underBlocks = () => ({ bars: [panel.querySelector(":scope > .fl-detail:not(.fl-detail--hist)"), panel.parentElement.querySelector(":scope > .fl-detail--col:not(.fl-detail--hist)")],
+      hist: [panel.querySelector(":scope > .fl-detail--hist"), panel.parentElement.querySelector(":scope > .fl-detail--hist.fl-detail--col")] });
+    function applyUnder(){ const b = underBlocks();
+      b.bars.forEach(el => { if (el) el.hidden = under === "hist"; }); b.hist.forEach(el => { if (el) el.hidden = under !== "hist"; });
+      if (under === "hist" && REFH) REFH.drawHists(); }
+    if (REFH){ const b = underBlocks(); b.hist.forEach(el => { if (el) REFH.addHist(el); }); }
+    applyUnder();
+    function setUnder(v){
+      if (!/^(bars|hist)$/.test(v) || v === under || !REFH) return;
+      under = v; document.querySelectorAll(".wt-under-opt").forEach(s => { s.value = under; });
+      const u = new URL(location.href); if (under === UNDER_DEFAULT) u.searchParams.delete("under"); else u.searchParams.set("under", under);
+      history.replaceState(null, "", u.pathname + u.search + u.hash);
+      applyUnder(); fig.still();
+    }
+    window.whoUnderAlt = { mode: () => under, set: setUnder };
+    document.querySelectorAll(".wt-under-opt").forEach(s => { s.value = under; });
     /* the panel is roomy on a desk (and in the presenter): the dots take a size up to fill it; the circles still compare by area */
     const fitK = () => { const stack = matchMedia("(max-width:899px)").matches && !wrap.classList.contains("is-presenting");
       const k = stack ? 1 : Math.max(1, Math.min(1.35, (panel.clientHeight - 400) / 240)), old = +fig.host.dataset.k || 1;
@@ -6220,7 +8122,9 @@ export function initPage(){
       /* with the Venn's first frame the bars stand bare, dashed outlines with their totals; their colours and names come
          with the last frame (2026-10-22, Nil: "in the first frame, let's have a dashed bar ... in the second frame, also
          apply colors to the bar and show labels") */
-      const vn = fig.host.dataset.vn; secA.classList.toggle("fl-bare", !!vn && vn !== "named"); };
+      /* the colours now grow with the Venn's move, not after it (2026-11-03, Nil: "below bar should just appear together
+         with the animation"): bare only while the groups stand apart */
+      const vn = fig.host.dataset.vn; secA.classList.toggle("fl-bare", vn === "apart"); };
     new MutationObserver(shownNow).observe(fig.host, { attributes: true, attributeFilter: ["data-stage", "data-played", "data-vn"] }); shownNow();
 
     /* ==== beat 2: from the dots to the map ==== */
@@ -6230,41 +8134,37 @@ export function initPage(){
     const senders = known.filter(f => netOf(f) > 0).sort((a, b) => netOf(b) - netOf(a)), takers = known.filter(f => netOf(f) < 0).sort((a, b) => netOf(a) - netOf(b));
     const nm = f => esc(f.properties.name.replace(/ (Town|city)$/, ""));
     secB.classList.add("wide-text");
-    secB.querySelector(":scope > .lede").innerHTML = 'Each dot flies to the admin where its people live or work, and adds its colour there. The map can show who commutes into Boston, who commutes out of it, or where Boston gains or loses workers.';
+    /* the words follow the Blue dots study: the blue coming in from where they live, or every dot going out as before */
+    /* shorter (2026-11-08, Nil: "make the text shorter"), and true to the hand-off, where every dot goes out to its admin */
+    const ledeB = () => { secB.querySelector(":scope > .lede").innerHTML =
+      'Each dot lands on an admin and colours it: blue where Boston\u2019s commuters live, orange where its residents work.' +
+      ' The map shows who comes in, who goes out, or where Boston receives or sends workers.'; };
+    ledeB();
+    function setBlue(v){
+      if (!/^(in|home)$/.test(v) || v === blueWay) return;
+      blueWay = v; document.querySelectorAll(".wt-blue-opt").forEach(s => { s.value = blueWay; });
+      const u = new URL(location.href); if (blueWay === BLUEWAY_DEFAULT) u.searchParams.delete("blue"); else u.searchParams.set("blue", blueWay);
+      history.replaceState(null, "", u.pathname + u.search + u.hash); ledeB();
+      /* with the map up, it flies again the new way */
+      if (hand && secB.classList.contains("is-on")) fromBoston(false);
+    }
     /* no note under the map's words (2026-10-18, Nil) */
     const note = secB.querySelector(".who-home-note"); if (note) note.remove();
-    /* the three views (2026-10-18, Nil: "still give the user the option to see commuting out and in"):
-       the balance (the dots' map), those who commute in, those who commute out; each a short list of
-       one-line bars, the words left to the lede (2026-10-18, Nil: "too much and too long") */
-    const top3 = senders.slice(0, 3);
-    const byIn = places.filter(f => f.properties.inWorkers).sort((a, b) => b.properties.inWorkers - a.properties.inWorkers);
-    const byOut = places.filter(f => f.properties.outWorkers).sort((a, b) => b.properties.outWorkers - a.properties.outWorkers);
-    const in5 = byIn.slice(0, 5), out5 = byOut.slice(0, 5);
-    const signed = v => (v > 0 ? "+" : "\u2212") + fmtN(Math.abs(v));
-    const nbRow = (f, k, v, mx) => '<div class="nb-row nb-row--' + k + '"><span class="nb-name">' + nm(f) + '</span>' +
-      '<span class="nb-t"><i style="--w:' + (Math.abs(v) / mx * 100).toFixed(1) + '%"></i></span><b>' + (views.cur === "net" ? signed(v) : fmtN(Math.abs(v))) + '</b></div>';
-    const views = { cur: "net",
-      net(){ const mx = Math.max(...top3.map(netOf), ...takers.map(f => -netOf(f)));
-        return '<p class="nb-h nb-h--in"><span class="city-short">Boston</span> gains the most workers from</p>' + top3.map(f => nbRow(f, "in", netOf(f), mx)).join("") +
-          '<p class="nb-h nb-h--out"><span class="city-short">Boston</span> loses the most workers to</p>' + takers.map(f => nbRow(f, "out", netOf(f), mx)).join(""); },
-      in(){ const mx = in5[0].properties.inWorkers;
-        return '<p class="nb-h nb-h--in">Most commuters into <span class="city-short">Boston</span></p>' + in5.map(f => nbRow(f, "in", f.properties.inWorkers, mx)).join(""); },
-      out(){ const mx = out5[0].properties.outWorkers;
-        return '<p class="nb-h nb-h--out">Most commuters out of <span class="city-short">Boston</span></p>' + out5.map(f => nbRow(f, "out", f.properties.outWorkers, mx)).join(""); } };
+    /* the three views (2026-10-18, Nil: "still give the user the option to see commuting out and in"): the balance (the
+       dots' map), those who commute in, those who commute out; the map and the table follow the choice */
+    const views = { cur: "net" };
     const ctlN = document.createElement("div"); ctlN.className = "who-fl-ctl who-net-ctl"; ctlN.id = "whoNetCtl";
     ctlN.innerHTML = '<span class="ctl-label">Map shows</span><div class="seg" role="group" aria-label="What the map shows">' +
-      '<button type="button" class="seg-btn is-active" data-v="net" aria-pressed="true"><i class="fl-sw fl-sw--net" aria-hidden="true"></i>Where Boston gains or loses workers</button>' +
+      /* the two words in the map's colours (2026-11-04, Nil: "color code gain and lose on that"); the legend says the same */
+      '<button type="button" class="seg-btn is-active" data-v="net" aria-pressed="true"><i class="fl-sw fl-sw--net" aria-hidden="true"></i><span><span class="fl-gain">Boston receives</span> or <span class="fl-lose">sends</span> workers</span></button>' +
       '<button type="button" class="seg-btn" data-v="in" aria-pressed="false"><i class="fl-sw fl-sw--in" aria-hidden="true"></i>Commute into Boston</button>' +
       '<button type="button" class="seg-btn" data-v="out" aria-pressed="false"><i class="fl-sw fl-sw--out" aria-hidden="true"></i>Commute out of Boston</button></div>';
-    const bars = document.createElement("div"); bars.className = "who-net"; bars.id = "whoNetBars";
-    const barsBody = document.createElement("div"); barsBody.className = "nb-body"; barsBody.setAttribute("aria-live", "polite");
-    bars.appendChild(barsBody);
-    const lede2b = secB.querySelector(":scope > .lede"); lede2b.after(ctlN); ctlN.after(bars);
+    const lede2b = secB.querySelector(":scope > .lede"); lede2b.after(ctlN);
     /* opt-2 of the Balance study (2026-10-22, Nil: "instead of showing the bars, show the needle visualization, the one we
        use in the Worker Flows"): Boston's commuters in for every one out, on a half ring from a quarter to four times
        (log), three zones in this section's words, residential, balanced, business; the needle swings to the admin whose
        card is open on the map, and a dashed ghost keeps Boston's own reading */
-    const gauge = document.createElement("div"); gauge.className = "who-gauge"; gauge.id = "whoGauge"; gauge.hidden = true; bars.after(gauge);
+    const gauge = document.createElement("div"); gauge.className = "who-gauge"; gauge.id = "whoGauge"; ctlN.after(gauge);
     const GG = { cx: 160, cy: 168, r: 150, rIn: 122, min: .25, max: 4 }, GNS = "http://www.w3.org/2000/svg";
     const gAng = v => Math.PI - (Math.log(v) - Math.log(GG.min)) / (Math.log(GG.max) - Math.log(GG.min)) * Math.PI;
     const gPt = (a, r) => [GG.cx + Math.cos(a) * r, GG.cy - Math.sin(a) * r];
@@ -6312,26 +8212,17 @@ export function initPage(){
         : z === "bus" ? "With " + nm + ", Boston is the business admin" : z === "res" ? "With " + nm + ", Boston is the residential admin" : "With " + nm + ", the two are balanced";
       gVerdict.textContent = rx(i / o).replace("\u00d7", "") + " commute in for every one who commutes out";
       const sentence = fmtN(i) + " commute into Boston" + (own ? "" : " from " + nm) + " and " + fmtN(o) + " commute out of it" + (own ? "" : " to " + nm) + ": " +
-        (i > o ? "Boston gains " + fmtN(i - o) + " workers." : i < o ? "Boston loses " + fmtN(o - i) + " workers." : "Boston neither gains nor loses workers.");
+        (i > o ? "Boston receives " + fmtN(i - o) + " more workers than it sends." : i < o ? "Boston sends " + fmtN(o - i) + " more workers than it receives." : "Boston sends as many workers as it receives.");
       /* the longer bar fills the track and the gain goes in the shorter bar's row; where the two are close, both bars
          stop at six tenths and the gain is said short, so it never lands on a bar */
       const top = Math.max(i, o, 1), d = Math.abs(i - o), short = (i >= o ? o : i) / top, close = short > .45, fill = close ? .6 : 1;
-      const words = i === o ? "Neither gains nor loses" : close ? (i > o ? "+" : "\u2212") + fmtN(d) + (i > o ? " gained" : " lost") : "Boston " + (i > o ? "gains " : "loses ") + fmtN(d);
+      const words = i === o ? "Sends as many as it receives" : close ? (i > o ? "+" : "\u2212") + fmtN(d) + (i > o ? " received" : " sent") : "Boston " + (i > o ? "receives " : "sends ") + fmtN(d) + " more";
       gFlows.innerHTML = gRow("in", i, i / top * fill, i < o ? words : "") + gRow("out", o, o / top * fill, i >= o ? words : "");
       gsvg.setAttribute("aria-label", gWho.textContent + ". " + gVerdict.textContent + ". " + sentence);
     }
     gaugeDraw(null);
     /* the needle follows the admin whose card is open on the map (a pointer over it, or a tap), when its out count is known */
     document.addEventListener("who-town", ev => { if (gauge.hidden) return; const q = ev.detail; gaugeDraw(q && q.outWorkers != null ? q : null); });
-    let balance = (location.search.match(/[?&]balance=(bars|needle)\b/) || [, BALANCE_DEFAULT])[1];
-    function setBalance(m){ balance = m === "needle" ? "needle" : "bars"; bars.hidden = balance === "needle"; gauge.hidden = balance !== "needle";
-      document.querySelectorAll(".wt-balance-opt").forEach(sel => { sel.value = balance; });
-      const u = new URL(location.href); if (balance === BALANCE_DEFAULT) u.searchParams.delete("balance"); else u.searchParams.set("balance", balance);
-      history.replaceState(null, "", u.pathname + u.search + u.hash); }
-    setBalance(balance);
-    window.whoNetAlt = { mode: () => balance, set: setBalance };
-    const drawView = () => { barsBody.innerHTML = views[views.cur](); };
-    drawView();
     ["whoHomeCtl", "whoHomeFig", "whoHomeFg", "whoHomeTwo"].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
 
     /* where the dots go: each town's share of a group's dots, by largest remainder */
@@ -6371,6 +8262,12 @@ export function initPage(){
     }
     /* where a dot with no town on the map goes: into the key, and is gone (the key's "No town on the map" line went on 2026-10-22, Nil) */
     const offPos = () => { const e = H().legendEl, r = e && e.getClientRects().length ? e.getBoundingClientRect() : H().rect(); return [r.right - 28, r.top + 28]; };
+    /* where a blue dot with no town on the map comes IN from (the Blue dots study's "in"): a point on the map's edge,
+       the dots spread round it by the golden angle, so those from beyond the metro arrive from beyond the frame rather
+       than stream out of the key (a review, 2026-11-02) */
+    const edgePos = j => { const r = H().rect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, a = j * 2.39996;
+      const k = Math.min(Math.abs(r.width / 2 / (Math.cos(a) || 1e-9)), Math.abs(r.height / 2 / (Math.sin(a) || 1e-9)));
+      return [cx + Math.cos(a) * k, cy + Math.sin(a) * k]; };
     let landed = false;
 
     /* the flight overlay: dots in page pixels, over the page */
@@ -6387,7 +8284,8 @@ export function initPage(){
       if (on){ if (lockedKs) return; lockedKs = ["dragging", "scrollWheelZoom", "touchZoom", "doubleClickZoom", "boxZoom", "keyboard"].filter(k => m[k] && m[k].enabled()); lockedKs.forEach(k => m[k].disable()); }
       else if (lockedKs){ lockedKs.forEach(k => m[k].enable()); lockedKs = null; } }
     function flight(items){
-      /* items: { from, to, col, delay, dur, hide (a dot to put out as it leaves), r0 (its radius as it leaves), land(x, y) } */
+      /* items: { from, to, col, delay, dur, hide (a dot to put out as it leaves), r0 (its radius as it leaves), land(x, y);
+         fromLL (a start on the map, kept to it as the camera moves) and start() (as it sets off), for the blue coming in } */
       const me = { cancelled: false }; run = me; flyClip(); lock(true);
       const rdd = rd(); let t0 = null;
       return new Promise(res => {
@@ -6395,14 +8293,15 @@ export function initPage(){
           items.forEach(it => { if (it.done) return; const u = (now - t0 - it.delay) / it.dur;
             /* a dot bound for a place on the map aims at it afresh each frame, so a moving camera carries the target */
             if (it.ll){ const p = H().map.latLngToContainerPoint(it.ll); it.to = [p.x + mr.left, p.y + mr.top]; }
+            if (it.fromLL){ const p = H().map.latLngToContainerPoint(it.fromLL); it.from = [p.x + mr.left, p.y + mr.top]; }
             if (u < 0){ all = false; return; }
-            if (!it.el){ it.el = document.createElementNS(NS, "circle"); it.el.setAttribute("fill", it.col); fly.appendChild(it.el); if (it.hide) it.hide.style.opacity = 0; }
+            if (!it.el){ it.el = document.createElementNS(NS, "circle"); it.el.setAttribute("fill", it.col); fly.appendChild(it.el); if (it.hide) it.hide.style.opacity = 0; if (it.start) it.start(); }
             const e = ease(Math.min(1, u)), x = it.from[0] + (it.to[0] - it.from[0]) * e, y = it.from[1] + (it.to[1] - it.from[1]) * e;
             if (u >= 1){ it.done = true; it.el.remove(); it.el = null; it.land(it.to[0], it.to[1]); }
             else { all = false; it.el.setAttribute("cx", x.toFixed(1)); it.el.setAttribute("cy", y.toFixed(1));
               /* it shrinks into its town over the last stretch, and the town takes its colour */
-              const base = it.r0 != null ? it.r0 + (rdd - it.r0) * e : rdd, sink = u > .72 ? Math.max(0, 1 - (u - .72) / .28) : 1;
-              it.el.setAttribute("r", (base * sink).toFixed(2)); it.el.setAttribute("opacity", (.35 + .65 * sink).toFixed(2)); } });
+              const base = it.r0 != null ? it.r0 + (rdd - it.r0) * e : rdd, sink = u > .72 ? Math.max(0, 1 - (u - .72) / .28) : 1, grow = it.rise ? Math.min(1, u / .2) : 1;
+              it.el.setAttribute("r", (base * sink * grow).toFixed(2)); it.el.setAttribute("opacity", (.35 + .65 * sink).toFixed(2)); } });
           if (all){ fly.hidden = true; fly.innerHTML = ""; run = null; lock(false); res(true); } else requestAnimationFrame(step); };
         requestAnimationFrame(step); });
     }
@@ -6423,27 +8322,67 @@ export function initPage(){
     function finish(){ A_IN.allMetro.forEach(r => H().land(r.f)); A_OUT.allMetro.forEach(r => H().land(r.f)); H().city(CITY1); landed = true; H().named(true); }
     /* everything at once: for reduced motion, a table up, a jump past the panel */
     function settle(){ prepMap(); finish(); }
-    /* each figure dot's flight: the grey into Boston, the blue home and the orange out to where they work, largest town first; those with no town to the key's line */
-    function itemsFrom(pts, hides, r0){
-      const items = [], P = piles(A_IN, 0), Q = piles(A_OUT, 1);
+    /* each figure dot's flight: the grey into Boston, the blue home and the orange out to where they work, largest town first; those with no town to the key's line.
+       Blue "in" (the Blue dots study's default, 2026-11-02, Nil: "apply all fixes"): the blue dot moved away from Boston
+       while its colour meant coming in, so each now starts in the admin where it lives, which takes its colour as it
+       sets off, and flies into Boston; the figure's blue dots fade where they stand (atTowns: they already stand at
+       their admins, as the replay lays them) */
+    let BOS_IN = null;
+    function itemsFrom(pts, hides, r0, atTowns, toHomes){
+      const items = [], P = piles(A_IN, 0), Q = piles(A_OUT, 1), inward = blueWay === "in" && !toHomes;
+      /* a dot with no admin on the map goes nowhere (2026-11-08, Nil: no dots at the map's edge or off it): its copy is put out */
+      const drop = i => { if (hides[i]) hides[i].remove(); };
       /* quick (Nil, 2026-10-18: "much faster"): the whole move in about 1.3 seconds */
       idx.both.forEach((i, j) => { const ll = BOS_LL[j]; if (ll && pts[i]) items.push({ from: pts[i], to: H().toPx(ll), ll, col: COL.both, delay: j, dur: 450, hide: hides[i], r0, land(){ arriveGrey(); } }); });
-      idx.in.forEach((i, j) => { if (!pts[i]) return;
+      if (inward){ if (!BOS_IN) BOS_IN = inBoston(idx.in.length, .37);
+        idx.in.forEach((i, j) => { if (!pts[i]) return; const q = j < P.length ? P[j] : null, ll = BOS_IN[j], st = hides[i];
+          /* no admin on the map to come from: the dot is left out (2026-11-08, Nil: "dots around the edge of the map?") */
+          if (!q){ if (st) st.remove(); return; }
+          if (st && !atTowns){ st.style.transition = "opacity .3s ease"; requestAnimationFrame(() => { st.style.opacity = 0; }); }
+          items.push({ from: q ? q.xy : edgePos(j), fromLL: q ? q.ll : null, to: H().toPx(ll), ll, col: COL.in, delay: 120 + (q ? q.rank * 6 : 330) + j, dur: 650,
+            hide: atTowns ? st : null, r0: null, start(){ if (q) arrive(q.f); }, land(){} }); });
+      } else idx.in.forEach((i, j) => { if (!pts[i]) return;
         if (j < P.length){ const q = P[j]; items.push({ from: pts[i], to: q.xy, ll: q.ll, col: COL.in, delay: 120 + q.rank * 6 + j, dur: 550, hide: hides[i], r0, land(){ arrive(q.f); } }); }
-        else items.push({ from: pts[i], to: offPos(), col: COL.in, delay: 450 + (j - P.length) * 2, dur: 500, hide: hides[i], r0, land(){} }); });
+        else drop(i); });
       idx.out.forEach((i, j) => { if (!pts[i]) return;
         if (j < Q.length){ const q = Q[j]; items.push({ from: pts[i], to: q.xy, ll: q.ll, col: COL.out, delay: 200 + q.rank * 6 + j * 1.5, dur: 550, hide: hides[i], r0, land(){ arrive(q.f); } }); }
-        else items.push({ from: pts[i], to: offPos(), col: COL.out, delay: 500 + (j - Q.length) * 3, dur: 500, hide: hides[i], r0, land(){} }); });
+        else drop(i); });
       return items;
     }
-    /* the hand-off: as the docked panel starts to leave, its dots go to the map from where they stand */
+    /* the hand-off (2026-11-08, Nil: "from 3rd beat to 4th beat, the transition looks too weird, rework something. it
+       doesn't have to be super accurate, we are trying to give the message that people (dot) maps on the map"): the
+       card has mostly left the screen by the time the next beat is near, so its dots no longer set off from where
+       they stand in it; they gather over Boston in the figure's three groups and go out to their admins, as Play
+       again has them (fromBoston). The flight from the card's own dots stays below for the presenter */
+    /* 2026-11-08, Nil again: "make the transition smooth ... dots around the edge of the map? ... the dots filling the
+       map, that is it": no gathering and no pause; each dot grows in where it sets off and goes, the grey from
+       Boston's centre into Boston, the orange from the centre out to the admins where they work, the blue from the
+       admins where they live into Boston (or out to them, under ?blue=home); a dot with no admin on the map is left
+       out rather than spawned at the frame's edge; the whole fill takes about 1.3 seconds */
     async function handOff(){
+      run2++; const my = run2; hand = true; prepMap(); laid = "f"; wrap.classList.add("who-hand");
+      if (reduce() || tableUp()){ settle(); laid = ""; return; }
+      await wait(60); if (my !== run2) return;            /* the map comes in under them */
+      /* the blue go out to the admins where they live, as the card's flight sends them (one direction for the scroll, review 2026-11-08) */
+      const P = piles(A_IN, 0), Q = piles(A_OUT, 1), bos = H().toPx(BC), inward = false, items = [];
+      if (inward && !BOS_IN) BOS_IN = inBoston(idx.in.length, .37);
+      idx.both.forEach((i, j) => { const ll = BOS_LL[j]; if (ll) items.push({ from: bos, to: H().toPx(ll), ll, col: COL.both, delay: j * .6, dur: 500, rise: true, land(){ arriveGrey(); } }); });
+      idx.in.forEach((i, j) => { const q = P[j]; if (!q) return;
+        if (inward){ const ll = BOS_IN[j]; if (!ll) return; items.push({ from: q.xy, fromLL: q.ll, to: H().toPx(ll), ll, col: COL.in, delay: 150 + q.rank * 6 + j, dur: 650, rise: true, start(){ arrive(q.f); }, land(){} }); }
+        else items.push({ from: bos, to: q.xy, ll: q.ll, col: COL.in, delay: 150 + q.rank * 6 + j, dur: 650, rise: true, land(){ arrive(q.f); } }); });
+      idx.out.forEach((i, j) => { const q = Q[j]; if (!q) return; items.push({ from: bos, to: q.xy, ll: q.ll, col: COL.out, delay: 200 + q.rank * 6 + j * 1.5, dur: 650, rise: true, land(){ arrive(q.f); } }); });
+      cancelFlight(); flyClip();
+      if (!(await flight(items)) || my !== run2) return;
+      laid = ""; finish();
+    }
+    async function handOffFromCard(){
       hand = true; const my = ++run2; laid = ""; wrap.classList.add("who-hand");
       const r = panel.getBoundingClientRect(), seen = r.bottom > 140 && r.top < innerHeight - 80;
       prepMap();
-      /* [port] one of this branch's drawings (src/commuters/) may stand in for the dots */
-      const standIn = !!(window.__cities && window.__cities.whoFigureStandIn && window.__cities.whoFigureStandIn());
-      if (reduce() || !seen || tableUp() || standIn || fig.host.dataset.stage !== "sorted"){ settle(); return; }
+      /* opt-4 draws no dots (the reference's two charts): the map's piles are laid at once; a card already off the
+         screen (a jump down the page) hands over with the fill instead */
+      if (reduce() || tableUp() || fig.host.classList.contains("is-ref")){ settle(); return; }
+      if (!seen || fig.host.dataset.stage !== "sorted"){ await handOff(); return; }
       const svg = fig.svg, sr = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, k = vb && vb.width ? sr.width / vb.width : 1;
       const r0 = (+(fig.circles[0].getAttribute("r")) || 3.6) * k;
       const pts = fig.circles.map(c => pos(svg, c));
@@ -6452,7 +8391,8 @@ export function initPage(){
       fig.host.classList.add("fl-flown");
       await wait(120); if (my !== run2) return;            /* the map comes in under them */
       laid = "page";
-      if (!(await flight(itemsFrom(pts, st, r0))) || my !== run2) return;
+      /* every dot goes to an admin on the map and colours it: the blue to the admins where they live (toHomes) */
+      if (!(await flight(itemsFrom(pts, st, r0, false, true))) || my !== run2) return;
       laid = ""; finish();
     }
     /* the panel docks again (the reader went back up): the dots come home to it */
@@ -6469,10 +8409,15 @@ export function initPage(){
       const bos = H().toPx(BC), rr = rd(), Rin = R(idx.in.length, rr), Rb = R(idx.both.length, rr), Ro = R(idx.out.length, rr), gap = 16 * pvR();
       const pIn = pack(bos[0] - Rb - gap - Rin, bos[1], Rin, idx.in.length, 0), pB = pack(bos[0], bos[1], Rb, idx.both.length, 1.3), pO = pack(bos[0] + Rb + gap + Ro, bos[1], Ro, idx.out.length, 2.6);
       const pts = []; idx.in.forEach((i, j) => { pts[i] = pIn[j]; }); idx.both.forEach((i, j) => { pts[i] = pB[j]; }); idx.out.forEach((i, j) => { pts[i] = pO[j]; });
-      cancelFlight(); flyClip(); const st = fig.dots.map((d, i) => staticDot(pts[i], COL[d.k], rr));
+      /* the blue coming in (the Blue dots study's "in") gather in the admins where they live, not over Boston */
+      const inward = blueWay === "in", P = piles(A_IN, 0), Q = piles(A_OUT, 1);
+      if (inward) idx.in.forEach((i, j) => { pts[i] = j < P.length ? P[j].xy : null; });
+      /* a dot with no admin on the map is not drawn at all (itemsFrom leaves it out; review 2026-11-08: it flashed at the frame's edge) */
+      idx.in.forEach((i, j) => { if (j >= P.length) pts[i] = null; }); idx.out.forEach((i, j) => { if (j >= Q.length) pts[i] = null; });
+      cancelFlight(); flyClip(); const st = fig.dots.map((d, i) => pts[i] ? staticDot(pts[i], COL[d.k], inward && d.k === "in" ? rd() : rr) : null);
       await wait(400); if (my !== run2) return;
       if (tableUp()){ settle(); laid = ""; return; }
-      if (!(await flight(itemsFrom(pts, st, rr))) || my !== run2) return;
+      if (!(await flight(itemsFrom(pts, st, rr, true))) || my !== run2) return;
       laid = ""; finish();
     }
 
@@ -6510,7 +8455,10 @@ export function initPage(){
       const dock = parseFloat(getComputedStyle(panel).top) || 0;
       if (!aOn && !hand && (secA.classList.contains("is-on") || seenA() >= .5 || seen(fig.svg) >= .5)){ aOn = true; fig.play(); }
       else if (aOn && !hand && r.top > innerHeight){ aOn = false; fig.reset(); }
-      if (!hand && r.top < dock - 8) handOff();
+      /* the hand-off runs as the card starts to leave its dock, while its dots are all still on screen (2026-11-08,
+         Nil: "I want to visibly see the nodes go and transition into those filled areas"); the beat is long enough
+         that this comes only once the next beat's title is at the screen's foot (its min-height below) */
+      if (!hand && r.top < dock - 8) handOffFromCard();
       else if (hand && r.top >= dock - 1 && !secB.classList.contains("is-on")){ takeBack(); if (fig.host.dataset.stage !== "sorted"){ aOn = true; fig.play(); } else fig.still(); }
     }
     const soon = () => { if (!q2) q2 = requestAnimationFrame(tick); };
@@ -6520,7 +8468,6 @@ export function initPage(){
     function setView(v, quiet){
       views.cur = v === "in" || v === "out" ? v : "net"; window.whoNetMode = views.cur;
       ctlN.querySelectorAll(".seg-btn").forEach(b => { const on = b.dataset.v === views.cur; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", String(on)); });
-      drawView();
       if (quiet) return;
       /* a landing under way finishes at once; then the map shows the chosen view */
       if (laid){ laid = ""; run2++; cancelFlight(); finish(); }
@@ -6578,10 +8525,11 @@ export function initPage(){
     /* the columns sort (2026-10-22, Nil: "put sort icon on the columns wherever appropriate"): a header sorts by its column,
        a second click turns the order round; each view starts on its own column, largest first (the balance view on the
        balance, so Boston's gains lead and its losses close the list), and a change of view starts afresh */
-    const BY = { in: r => r.inW, out: r => r.outW, net: r => r.inW + r.outW, bal: r => r.inW - r.outW, d: r => r.d };
+    const BY = { in: r => r.inW, out: r => r.outW, net: r => r.inW + r.outW, bal: r => r.inW - r.outW };
     /* the Admin column does not sort (2026-10-23, Nil: "in all versions of tables, remove the sorting feature from the Admin
        column"); the counts, the net flow and the distance do */
-    const DEF = { in: "in", out: "out", net: "bal" }, ASC0 = { d: true }, KEYS = { in: ["in", "d"], out: ["out", "d"], net: ["in", "out", "bal", "d"] };
+    /* no distance column (2026-11-07, Nil: "from the table view remove the distance") */
+    const DEF = { in: "in", out: "out", net: "bal" }, ASC0 = {}, KEYS = { in: ["in"], out: ["out"], net: ["in", "out", "bal"] };
     let sort = { key: null, asc: false };
     const sortOf = m => { const k = sort.key && KEYS[m].includes(sort.key) ? sort.key : DEF[m]; return { key: k, asc: sort.key === k ? sort.asc : !!ASC0[k] }; };
     const list = m => { const { key, asc } = sortOf(m), v = BY[key], base = m === "out" ? rows.filter(r => r.outS != null) : rows;
@@ -6589,7 +8537,7 @@ export function initPage(){
     const SORT_ICO = '<svg class="ft-si" viewBox="0 0 12 16" aria-hidden="true"><path class="ft-si-up" d="M6 1.5 10.5 7h-9z"/><path class="ft-si-dn" d="M6 14.5 1.5 9h9z"/></svg>';
     const th = (key, m, cls, label) => { const s0 = sortOf(m), on = s0.key === key;
       return '<th scope="col" class="' + cls + (on ? ' is-sorted' : '') + '"' + (on ? ' aria-sort="' + (s0.asc ? 'ascending' : 'descending') + '"' : '') + '>' +
-        '<button type="button" class="ft-sort' + (on ? (s0.asc ? ' is-asc' : ' is-desc') : '') + '" data-key="' + key + '" aria-label="Sort by ' + (key === "d" ? "distance" : key === "bal" ? "net flow" : key === "in" ? "commuters into Boston" : "commuters out of Boston") + '">' + label + SORT_ICO + '</button></th>'; };
+        '<button type="button" class="ft-sort' + (on ? (s0.asc ? ' is-asc' : ' is-desc') : '') + '" data-key="' + key + '" aria-label="Sort by ' + (key === "bal" ? "net flow" : key === "in" ? "commuters into Boston" : "commuters out of Boston") + '">' + label + SORT_ICO + '</button></th>'; };
     /* the balance view's bars sit in the direction's own column, after its count, both to one scale (2026-10-23, Nil: "merge
        the into Boston column with the bar column, and use the icon once, with the column label; same for out of Boston") */
     const bal = r => { const v = r.inW - r.outW; return '<span class="ft-bal ' + (v > 0 ? "to" : v < 0 ? "from" : "") + '">' + (v > 0 ? "+" : v < 0 ? "−" : "") + fmtN(Math.abs(v)) + '</span>'; };
@@ -6598,14 +8546,13 @@ export function initPage(){
     const cellIn = (r, withBar) => '<td class="num' + (withBar ? ' ft-dir' : '') + '">' + fig(r.inW, r.inS != null ? pc(r.inS) + ' of its workers' : '—') + (withBar ? trk("in", r.inW) : '') + '</td>';
     const cellOut = (r, withBar) => '<td class="num' + (withBar ? ' ft-dir' : '') + '">' + fig(r.outW, r.outS != null ? pc(r.outS) + ' of its jobs' : 'not known') + (withBar ? trk("out", r.outW) : '') + '</td>';
     const rowName = r => '<th scope="row">' + esc(r.name) + (r.st && r.st !== "MA" ? ', ' + esc(r.st) : '') + '</th>';
-    const dist = r => '<td class="num">' + Math.round(r.d) + ' km</td>';
     /* the balance view leads with the net flow, right after the admin's name (2026-10-23, Nil: "put the Net Flow right
        after the admin names"); the two ways and their bars follow */
-    const row = (r, m) => '<tr>' + rowName(r) + (m === "in" ? cellIn(r) : m === "out" ? cellOut(r) : '<td class="num ft-net">' + bal(r) + '</td>' + cellIn(r, true) + cellOut(r, true)) + dist(r) + '</tr>';
+    const row = (r, m) => '<tr>' + rowName(r) + (m === "in" ? cellIn(r) : m === "out" ? cellOut(r) : '<td class="num ft-net">' + bal(r) + '</td>' + cellIn(r, true) + cellOut(r, true)) + '</tr>';
     /* a foot row: the in count, the out count, or both with their balance; the distance cell empty */
     const foot = (label, i, o, m) => '<tr class="' + (label === "All" ? "ft-all" : "ft-rest") + '"><th scope="row">' + label + '</th>' +
       (m === "in" ? '<td class="num"><b>' + fmtN(i) + '</b></td>' : m === "out" ? '<td class="num"><b>' + fmtN(o) + '</b></td>' :
-       '<td class="num ft-net">' + bal({ inW: i, outW: o }) + '</td><td class="num ft-dir"><span class="ft-fig"><b>' + fmtN(i) + '</b></span></td><td class="num ft-dir"><span class="ft-fig"><b>' + fmtN(o) + '</b></span></td>') + '<td></td></tr>';
+       '<td class="num ft-net">' + bal({ inW: i, outW: o }) + '</td><td class="num ft-dir"><span class="ft-fig"><b>' + fmtN(i) + '</b></span></td><td class="num ft-dir"><span class="ft-fig"><b>' + fmtN(o) + '</b></span></td>') + '</tr>';
     const HEAD = { in: 'Who commutes into Boston, by admin', out: 'Who commutes out of Boston, by admin', net: 'Who commutes between Boston and each admin' };
     const ICO = window.FLOW_ICO;
     const TH = { in: m => th("in", m, "num in", ICO.in + '<span class="long">Commute into Boston</span><span class="short">Into Boston</span>'),
@@ -6621,13 +8568,13 @@ export function initPage(){
           '</p></div>' +
         '<table class="who-tbl who-tbl--flows who-tbl--' + m + '"><thead><tr><th scope="col" class="ft-name">Admin</th>' +
           (m === "net" ? th("bal", m, "num ft-net", "Net flow") + TH.in(m) + TH.out(m) : TH[m](m)) +
-          th("d", m, "num", "Distance") + '</tr></thead>' +
+          '</tr></thead>' +
         '<tbody>' + shown.map(r => row(r, m)).join("") + '</tbody>' +
         '<tfoot>' + foot(all ? 'All ' + L.length + ' metro admins' : 'The other ' + (L.length - shown.length) + ' metro admins', all ? metroIn : metroIn - sIn, all ? metroOut : metroOut - sOut, m) +
           foot('Beyond Boston Metro', beyondIn, beyondOut, m) +
           foot('Admins with no outline on the map<small>and places the data does not name</small>', IN - metroIn - beyondIn, OUT - metroOut - beyondOut, m) +
           foot('All', IN, OUT, m) + '</tfoot></table>' +
-        '<p class="ft-foot"><button type="button" class="who-fl-replay ft-more">' + (all ? 'Show the ' + TOP + (ASC0[sortOf(m).key] ? ' first' : ' largest') : 'Show all ' + L.length + ' admins') + '</button><span>LODES 2023. Counts jobs, not people. Out-flows are known for the 80 admins where Boston is among the largest sources of workers.</span></p>';
+        '<p class="ft-foot"><button type="button" class="who-fl-replay ft-more">' + (all ? 'Show the ' + TOP + (ASC0[sortOf(m).key] ? ' first' : ' largest') : 'Show all ' + L.length + ' admins') + '</button><span>Counts jobs, not people. Out-flows are known for the 80 admins where Boston is among the largest sources of workers.</span></p>';
     }
     /* one table in the map's frame for a desk, and one under each commuting
        beat's control for a phone (nothing moves while the reader scrolls);
@@ -6830,8 +8777,12 @@ export function initPage(){
   }
   /* links written before a section was renamed still land on it, and the
      address bar then shows its current name */
-  /* the first section was "Who are you?" until 2026-10-18 (Nil): its old links still land on it */
-  const SECTION_ALIASES = { "admin-industries": "worker-flows", "economic-fundamentals": "who-am-i", "who-are-you": "who-am-i" };
+  /* the first section was "Who are you?" until 2026-10-18 (Nil), the second "Metro Industries" until
+     2026-10-26 (Nil: "What do my metro and I produce?"): their old links still land on them; the
+     third, "Worker Flows" (once "Admin Industries"), was folded into the second on 2026-10-26 */
+  const SECTION_ALIASES = { "admin-industries": "what-do-my-metro-and-i-produce", "worker-flows": "what-do-my-metro-and-i-produce",
+    "economic-fundamentals": "who-am-i", "who-are-you": "who-am-i",
+    "metro-industries": "what-do-my-metro-and-i-produce" };
   function sectionFromHash(){
     let h = decodeURIComponent(location.hash.replace(/^#\/?/, "")).toLowerCase();
     if (SECTION_ALIASES[h]) h = SECTION_ALIASES[h];
@@ -7083,7 +9034,20 @@ export function initPage(){
     const lay = siteLayout();
     const opensScroll = si === 0 || (si > 0 && (lay === "pages" || (lay === "halves" && si === SECTIONS.findIndex((_, k) => partOf(k) === partOf(si)))));
     if (!el || (opensScroll && id === sectionDefs[si].entry)) pagesEl.scrollTop = 0;
-    else el.scrollIntoView({ behavior:"instant", block:"start" });
+    else {
+      /* How am I doing?'s chart has no size while the tool is hidden: it is drawn here, before the place to land
+         on is read, so the figure's band is its full height and the first beat lands under it (2026-11-12) */
+      if (window.DOINGVIEW) window.DOINGVIEW.redraw();
+      el.scrollIntoView({ behavior:"instant", block:"start" });
+      /* the sections above take their real size once the tool shows, and the browser's scroll anchoring can
+         leave the target a few pixels off the top (16px on a phone, enough to put the first beat's counter
+         behind the figure's band): it is set back at the top once they have settled, unless the reader has
+         already scrolled on */
+      [140, 420].forEach(ms => setTimeout(() => {
+        const d = el.getBoundingClientRect().top - pagesEl.getBoundingClientRect().top;
+        if (Math.abs(d) > 1 && Math.abs(d) < 80){ const sb = pagesEl.style.scrollBehavior; pagesEl.style.scrollBehavior = "auto"; pagesEl.scrollTop += d; pagesEl.style.scrollBehavior = sb; }
+      }, ms));
+    }
     ovZoom();
     if (window.ovScrollyOn && window.ovMapStep) setTimeout(() => window.ovMapStep(window.ovCurStep || 0), 60);
     if (typeof updateActivePage === "function") updateActivePage();
@@ -7441,7 +9405,7 @@ export function initPage(){
     const t=document.getElementById("practiceInput");
     if(!t.value.trim()){ t.focus(); return; }
     savedInsights.push({
-      section:"Metro Industries · Put in Practice",
+      section:"What do my metro and I produce? · Put in Practice",
       city:cityT.value,
       text:t.value.trim()
     });
@@ -7558,7 +9522,7 @@ export function initPage(){
   var page = document.getElementById(cfg.pageId);
   var pagesEl = document.getElementById("pages");
   if (!page || !pagesEl) return;
-  var TEXT_SEL = ".subsection-header, .lede, .lede-stat-row, .lean-note, .ask-chart, .collapsible-info, .rank-strip";
+  var TEXT_SEL = ".subsection-header, .geo-badge, .lede, .lede-stat-row, .lean-note, .ask-chart, .collapsible-info, .rank-strip";
   var ctLayout = "1", built = null, cur = -1;
 
   /* the whole section is read at the metro scale, so every beat's tag says
@@ -7588,7 +9552,8 @@ export function initPage(){
        stage once and stays there, and every step drives it to a state */
     var fig = page.querySelector(".mi-figure");
     var topKids = [].slice.call(page.children).filter(function(c){
-      return subs.indexOf(c) < 0 && c !== fig && !c.classList.contains("page-head");
+      /* a beat another storyline leaves out stays where it is, hidden (2026-11-09) */
+      return subs.indexOf(c) < 0 && c !== fig && !c.classList.contains("page-head") && !c.classList.contains("export-subsection");
     });
     var wrap = document.createElement("div"); wrap.className = "ct-scrolly";
     var col = document.createElement("div"); col.className = "ct-steps";
@@ -7675,7 +9640,7 @@ export function initPage(){
       }
     });
     /* the study word goes home to the figure's head with the rest */
-    var studies = page.querySelector(".mi-studies"), mhead = page.querySelector(".mi-figure .mi-head");
+    var studies = page.querySelector(".mi-studies:not(.mi-studies--own)"), mhead = page.querySelector(".mi-figure .mi-head");
     if (studies && mhead && !mhead.contains(studies)) mhead.appendChild(studies);
     built.wrap.remove();
     built = null;
@@ -7688,7 +9653,7 @@ export function initPage(){
     built.steps.forEach(function(st, j){ st.classList.toggle("is-on", j === i); });
     /* the figure's study word rides the beat's counter: it moves to the
        eyebrow of the step the reader is on, and closes as it goes */
-    var studies = page.querySelector(".mi-studies");
+    var studies = page.querySelector(".mi-studies:not(.mi-studies--own)");
     var eye = built.steps[i] && built.steps[i].querySelector(":scope > .ct-eyebrow");
     if (studies && eye && !eye.contains(studies)){
       var sp = studies.querySelector(".mi-studies-panel"), sb = studies.querySelector(".mi-studies-btn");
@@ -7845,6 +9810,7 @@ export function initPage(){
   if (compBtn) new MutationObserver(syncOptWrap)
     .observe(compBtn, { attributes: true, attributeFilter: ["class"] });
   syncOptWrap();
+  /* the storyline pill is gone (2026-11-18, Nil: "delete the storyline options feature from v-5"): storyline 2 only */
 
   /* rail-step ids -> the scrolly step that carries them, while built */
   /* every mounted section answers for its own ids; the shared lookup asks
@@ -7875,8 +9841,8 @@ export function initPage(){
     if (v === ctLayout) return;
     ctLayout = v;
     if (built) restore();
-    applyNarrative(v === "3");
-    if (v === "2" || v === "3"){ build(); spy(); }
+    applyNarrative(v === "3" || v === "4");
+    if (v === "2" || v === "3" || v === "4"){ build(); spy(); }
     syncOptWrap();
     pagesEl.dispatchEvent(new Event("scroll"));   // re-arm ticks and charts
     optWrap.querySelectorAll(".jp-opt-btn").forEach(function(b){
@@ -7894,17 +9860,22 @@ export function initPage(){
   setLayout(cfg.defaultLayout || "2");
   }
 
-  /* Metro Industries reads one way: every industry, then the same blocks
-     sorted into their three tiers, then the ranking drawn over the two
-     tiers that sell outward */
-  mount({ pageId: "page-export-basket", ctl: "MI", seg: "ctLayoutSeg", noClassic: true, noToggle: true, noBadge: true,
-          states: { "2": [0, 4, 6] } });
-  /* this section reads the administrative city, so its beats wear the
-     city's mark, not the metro's */
-  /* opt-2 of the admin section: the map, the bars one count at a time,
-     the same bars against the metro (with the dial on a click) */
-  mount({ pageId: "page-admin-mix",     ctl: "AM", seg: "amLayoutSeg", badge: "city", altNarrative: true, noClassic: true,
-          states: { "3": [7, 9, 10] }, defaultLayout: "3" });
+  /* the section reads one way: every industry, then the same blocks sorted
+     into their three tiers, then the ranking drawn over the two tiers that
+     sell outward; then (2026-10-26) Boston's own work by sector in four
+     beats, states 8 to 11 of the shared figure (window.MI2 routes them) */
+  /* storyline 2 (2026-11-09, Nil: "put the storyline option as a black pill button on left bottom corner"): layout "3",
+     the same first three beats, then the metro's jobs gathering into the four groups (state 12), Boston admin's two of
+     them grown to fill the frame (13; no flow diagram, Nil: "remove sankey or bars") and the net bars (10).
+     Storyline 3 (2026-11-09, Nil: "try storyline 3, where you try tree maps ... maybe a mix of bar and tree map for the
+     4th and 5th beats so that we won't have 4 bars back to back"): layout "4", beat 4 a treemap that gathers into the
+     four groups (state 14), beat 5 Boston admin's stacked bars (15), the net bars (10) as they are */
+  mount({ pageId: "page-export-basket", ctl: "MI2", seg: "ctLayoutSeg", noClassic: true, noToggle: true, noBadge: true,
+          altNarrative: true, defaultLayout: "3",   /* storyline 2 opens (2026-11-09, Nil: "make storyline 2 default") */
+          states: { "2": [0, 4, 6, 8, 9, 10], "3": [0, 4, 6, 12, 13, 10], "4": [0, 4, 6, 14, 15, 10] } });
+  /* How am I doing? (2026-11-12, Nil: "make sure the design system continues in section 3"): the same engine, two
+     beats beside one figure; window.DOINGVIEW.setStep(0 | 1) gives the figure the beat's four measures */
+  mount({ pageId: "page-doing", ctl: "DOINGVIEW", seg: "dgLayoutSeg", noClassic: true, noToggle: true, noBadge: true });
 })();
 
 /* ---- the presenter view ----------------------------------------------
@@ -7918,7 +9889,7 @@ export function initPage(){
    ended on. Arrow keys and Page Up/Down step, Home and End jump, Escape
    (or the browser's own full-screen exit) leaves. */
 (function(){
-  const PAGES = ["page-export-basket", "page-admin-mix"];
+  const PAGES = ["page-export-basket"];
   /* and Who are you? (2026-10-18, Nil: "put the presenter mode feature on
      the map"): its figure is the map, or in a scatter beat the chart that
      takes the map's place; the view is #ovWrap itself, so nothing moves */
@@ -8008,7 +9979,12 @@ export function initPage(){
   syncLiveSoon();
 
   function stepsOf(page){ return [].slice.call(page.querySelectorAll(".ct-step")); }
-  function titleOf(st){ const h = st && st.querySelector("h2, h3"); return h ? h.textContent.trim() : ""; }
+  /* the heading's words as shown (2026-10-28): beat 5's holds one heading per chart study, all but one hidden, and its
+     textContent ran them together in the bar and in what was said */
+  function titleOf(st){ const h = st && st.querySelector("h2, h3"); if (!h) return "";
+    const c = h.cloneNode(true), from = h.querySelectorAll("*"), to = c.querySelectorAll("*");
+    from.forEach((e, i) => { if (getComputedStyle(e).display === "none") to[i].remove(); });
+    return c.textContent.trim(); }
   function sectionName(st){
     const e = st && st.querySelector(".ct-eyebrow");
     if (!e) return "";
@@ -8090,6 +10066,35 @@ export function initPage(){
     const slots = [].slice.call(panel.querySelectorAll(":scope > .ct-slot")).reduce((a, sl) => a + sl.offsetHeight, 0);
     const avH = panel.clientHeight - bar.offsetHeight - parseFloat(getComputedStyle(bar).marginBottom) - (foot.hidden ? 0 : foot.offsetHeight) - parseFloat(cs.paddingBottom) - slots - 8;
     const full = panel.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    /* the flow diagram (2026-10-28): drawn in px at a height of its own, so it has no viewBox ratio to fit by, and the
+       frame fell to its 280px floor. It takes the bars' frame for the room instead, as wide as a drawing of their ratio
+       as tall as the room under its sentence would be, and is shown larger by --pv-sk to that height: at most the
+       room's type size, never under the page's own (where the room is shorter the view scrolls, as the ranking's
+       does). A frame too narrow for its 620px drawing, a phone's, takes the full width and pans it as the page does */
+    const flow = svg ? null : [].slice.call(fig.querySelectorAll("svg.wf-sk")).find(sv => sv.getBoundingClientRect().width > 0);
+    if (flow){
+      const vh = (flow.viewBox && flow.viewBox.baseVal && flow.viewBox.baseVal.height) || 1;
+      const w0 = panel.style.getPropertyValue("--pv-w"), s0 = parseFloat(panel.style.getPropertyValue("--pv-sk")) || 1, r0 = panel.style.getPropertyValue("--pv-skroom");
+      let fw = full, s = s0, room = 0;
+      for (let k = 0; k < 4; k++){
+        panel.style.setProperty("--pv-w", Math.floor(fw) + "px");
+        room = avH - (fig.getBoundingClientRect().height - flow.getBoundingClientRect().height);
+        s = Math.max(1, Math.min(pres.k, room / vh));
+        const nw = Math.min(full, Math.max(620 * s, room * 1.76));
+        if (Math.abs(nw - fw) < 2) break;
+        fw = nw;
+      }
+      fw = Math.floor(fw); s = Math.round(s * 100) / 100;
+      panel.style.setProperty("--pv-w", fw + "px"); panel.style.setProperty("--pv-sk", String(s));
+      /* and the room itself, --pv-skroom (2026-10-28): where it is shorter than the drawing wants at the page's size (a
+         phone's, with an answer open under it) the flow lays itself out to it, as short as its lines let it, so the
+         answer and its Back stay on the screen. It is the room under the frame's furniture, whatever the drawing's own
+         height, so the flow's new height leaves it as it was */
+      const r = Math.max(0, Math.floor(room)) + "px";
+      panel.style.setProperty("--pv-skroom", r);
+      if (w0 !== fw + "px" || s !== s0 || r !== r0 || depth) window.dispatchEvent(new Event("resize"));
+      return;
+    }
     /* the ranked chart holds its type only over 704px of drawing at that
        size; under it the chart would pan inside the frame */
     const ranks = fig.dataset.step === "6" || fig.dataset.view === "alt";
@@ -8265,7 +10270,7 @@ export function initPage(){
        view): the type is set back to the room's size, the footer follows */
     pres.mo = new MutationObserver(() => { if (pres) { setK(viewK()); syncFoot(); fitSoon(60); } });
     if (pres.who) pres.mo.observe(pres.panel, { subtree: true, attributes: true, attributeFilter: ["data-asked", "aria-pressed"] });
-    else pres.mo.observe(pres.fig, { attributes: true, attributeFilter: ["data-asked", "data-step", "data-view"] });
+    else pres.mo.observe(pres.fig, { attributes: true, attributeFilter: ["data-asked", "data-step", "data-view", "data-wf-year"] });
     /* and the figure is fitted again whenever its height or the footer's
        moves: a chart redrawn to a new length, an answer that wraps */
     if (window.ResizeObserver){
@@ -8302,7 +10307,7 @@ export function initPage(){
     p.bar.remove(); p.foot.remove();
     p.panel.classList.remove("is-presenting");
     p.panel.removeAttribute("role"); p.panel.removeAttribute("aria-modal"); p.panel.removeAttribute("aria-label");
-    p.panel.style.removeProperty("--pv-w"); p.panel.style.removeProperty("--pv-k");
+    p.panel.style.removeProperty("--pv-w"); p.panel.style.removeProperty("--pv-k"); p.panel.style.removeProperty("--pv-sk"); p.panel.style.removeProperty("--pv-skroom");
     p.panel.style.removeProperty("--pv-t"); p.panel.style.removeProperty("--pv-b");
     document.documentElement.classList.remove("is-presenting");
     if (p.who){ if (p.spacer) p.spacer.remove(); if (window.whoHomePres) window.whoHomePres.mount(false); scArrange(); }
@@ -8365,7 +10370,7 @@ export function initPage(){
     const b = ev.target.closest && ev.target.closest("[data-present]");
     if (!b) return;
     ev.preventDefault();
-    enter(b.closest("#page-export-basket, #page-admin-mix, #ovWrap") || liveSection(), b.closest(".ct-step, #ovWrap .ov-left > .ov-block"));
+    enter(b.closest("#page-export-basket, #ovWrap") || liveSection(), b.closest(".ct-step, #ovWrap .ov-left > .ov-block"));
   });
   /* the browser left full screen by itself (its own Escape, where the page
      cannot keep that key): a card or an answer open in the view is what
@@ -9006,8 +11011,9 @@ export function initPage(){
   };
 
   /* rail-step ids -> scrolly steps, while built */
-  var OV_IDS = ["page-overview", "page-overview-scatter", "page-overview-flows", "page-overview-metro", "page-overview-mscatter", "page-overview-compare"];
-  if (window.whoFlowsHome) OV_IDS.splice(3, 0, "page-overview-flows-out");
+  var OV_IDS = ["page-overview", "page-overview-scatter", "page-overview-flows", "page-overview-metro", "page-overview-mscatter"];
+  if (window.whoFlowsHome) OV_IDS.splice(OV_IDS.indexOf("page-overview-flows") + 1, 0, "page-overview-flows-out");
+  if (window.whoDeep === "modal") OV_IDS = OV_IDS.filter(function(id){ return id !== "page-overview-scatter" && id !== "page-overview-mscatter"; });   /* in the Deep dive, not beats */
   window.ovStepFor = function(id){
     if (!built) return null;
     var k = OV_IDS.indexOf(id);
@@ -9050,1097 +11056,3362 @@ export function initPage(){
   }
 })();
 
-  /* LODES 2022, workplace and residence area characteristics for the
-     administrative city against its metro. j = jobs located here,
-     r = jobs its residents hold wherever those are, lj / lr = each
-     count's share of the city over its share of the metro, sm = the city's
-     share of the metro's jobs in the sector. */
-  var AM_TOT = { jobs:687736, res:334026 };
-  var AM_SECTORS = [
-    { n:"Health care & social", j:144183, r:64599, lj:1.284, lr:1.154, sm:0.3215 },
-    { n:"Professional services", j:105332, r:45466, lj:1.231, lr:1.129, sm:0.3080 },
-    { n:"Education", j:73707, r:39561, lj:1.039, lr:1.117, sm:0.2600 },
-    { n:"Finance & insurance", j:70516, r:20599, lj:1.926, lr:1.159, sm:0.4822 },
-    { n:"Accommodation & food", j:51300, r:28109, lj:1.007, lr:1.098, sm:0.2521 },
-    { n:"Public administration", j:38364, r:13915, lj:1.407, lr:1.043, sm:0.3523 },
-    { n:"Retail trade", j:34168, r:24554, lj:0.552, lr:0.803, sm:0.1381 },
-    { n:"Administrative & support", j:33443, r:20650, lj:0.890, lr:1.141, sm:0.2227 },
-    { n:"Information", j:25199, r:12091, lj:1.065, lr:1.076, sm:0.2665 },
-    { n:"Transport & warehousing", j:24262, r:8690, lj:1.356, lr:1.009, sm:0.3394 },
-    { n:"Other services", j:21134, r:11793, lj:0.954, lr:1.078, sm:0.2388 },
-    { n:"Construction", j:14731, r:8555, lj:0.442, lr:0.564, sm:0.1107 },
-    { n:"Real estate", j:14097, r:5784, lj:1.453, lr:1.246, sm:0.3638 },
-    { n:"Arts & recreation", j:11308, r:5523, lj:0.974, lr:0.975, sm:0.2439 },
-    { n:"Wholesale trade", j:9419, r:7275, lj:0.396, lr:0.640, sm:0.0991 },
-    { n:"Manufacturing", j:7961, r:8677, lj:0.186, lr:0.431, sm:0.0465 },
-    { n:"Management of companies", j:6534, r:6726, lj:0.418, lr:0.946, sm:0.1046 },
-    { n:"Utilities, agriculture & mining", j:2078, r:1459, lj:0.526, lr:0.700, sm:0.1316 }
-  ];
+/* ---- the admin beats of "What do my metro and I produce?" (2026-10-26) ----
+   Beats 4 to 7 answer the section's question for Boston itself, the way
+   section 1 told commuting: two counts, the jobs inside the city, whoever
+   holds them, and the jobs Bostonians hold, wherever those are. The 20
+   NAICS 2-digit sectors are one figure, twenty rows that keep their names
+   and change what is measured about them: the two counts side by side,
+   each count as a share of the metro's, the gap between them as what
+   Boston gains or loses, then every reading at once. The needle from Who
+   am I? rides beside the words of the gain-and-loss beat and swings to the
+   row under the pointer. Data: window.ADMIN_SECTORS_2023 (LODES 2023, the
+   same source and year as section 1) and window.ADMIN_SECTORS_2013, the
+   other year of the sentences' year select. These four beats replaced the
+   Worker Flows section.
 
-/* ---------------------------------------------------------------------
-   Worker Flows — one set of rows, three readings
-
-   The rows are ranked by jobs located in the city and never move again;
-   only what is measured about them changes. Beat one is that count alone,
-   beat two lays the residents' count over it, beat three swaps both for
-   how each stands against the metro. Ranking by one measure and holding
-   it lets the reader track a sector across all three.
---------------------------------------------------------------------- */
+   The figure shares #miFigure with the treemap: the section's control is
+   window.MI2, which hands states 0 to 7 to the treemap (window.MI) and 8 to
+   11 to this figure (window.WF), and hides the one not on by visibility,
+   so each keeps its width and measures itself the same. */
 (function(){
-  var el = document.getElementById("amBarsSvg");
-  if (!el || typeof d3 === "undefined") return;
-  var fig = document.getElementById("amFigure");
-  var tipEl = document.getElementById("amTip");
-  var wrap = el.closest(".tradable-viz-wrapper");
-
-  /* on a phone the names and figures stand at the 11px floor, about twice
-     their drawn size against the rows: the rows get a wider pitch and the
-     axis more room above, so the lines do not touch (set once, at load) */
-  var PHONE_B = !!(window.matchMedia && matchMedia("(max-width: 599px)").matches);
-  var W = 880, ML = 176, MR = PHONE_B ? 132 : 152, MT = PHONE_B ? 56 : 34, RH = PHONE_B ? 42 : 27, MB = 16;
-  var rows = AM_SECTORS.slice().sort(function(a, b){ return b.j - a.j; });
-  var H = MT + rows.length * RH + MB;
-  el.setAttribute("viewBox", "0 0 " + W + " " + H);
-  el.setAttribute("height", H);
-
-  var svg = d3.select(el);
-  var tok = function(n, fb){ var v = getComputedStyle(document.documentElement)
-    .getPropertyValue(n).trim(); return v || fb; };
-  var C_JOBS = tok("--geo-city", "#255862"), C_RES = tok("--orange", "#e76565");
-
-  var xJobs = d3.scaleLinear().domain([0, d3.max(rows, function(d){ return d.j; })])
-    .range([ML, W - MR]);
-  /* the ratio is a multiple, so its axis is logarithmic: a sector at half
-     the metro's share sits as far from 1 as one at twice it */
-  var lqAll = rows.reduce(function(a, d){ return a.concat([d.lj, d.lr]); }, []);
-  var xLq = d3.scaleLog()
-    .domain([Math.min(0.1, d3.min(lqAll)), Math.max(2.2, d3.max(lqAll))])
-    .range([ML, W - MR]);
-  var rowY = function(i){ return MT + i * RH + RH / 2; };
-  var fmtK = function(v){ return window.fmtCount(v); };
-
-  svg.selectAll("*").remove();
-  var gAxis = svg.append("g").attr("class", "am-axis");
-  var gRows = svg.append("g").attr("class", "am-rows");
-
-  /* each row is a group set down at its rank, so a reading that re-ranks
-     the sectors moves the whole row at once */
-  var row = gRows.selectAll("g.am-row").data(rows, function(d){ return d.n; })
-    .join("g").attr("class", "am-row")
-    .attr("transform", function(d, i){ return "translate(0," + rowY(i) + ")"; });
-  /* a band behind each row: it carries the hover and widens the target */
-  row.insert("rect", ":first-child").attr("class", "am-rowbg")
-    .attr("x", 8).attr("y", -RH / 2 + 1).attr("width", W - 16).attr("height", RH - 2).attr("rx", 3);
-  row.append("text").attr("class", "am-name")
-    .attr("x", ML - 12).attr("y", 4)
-    .attr("text-anchor", "end").text(function(d){ return d.n; });
-  row.append("rect").attr("class", "am-bar")
-    .attr("x", ML).attr("y", -8)
-    .attr("height", 16).attr("rx", 2).attr("fill", C_JOBS);
-  row.append("rect").attr("class", "am-bar-res")
-    .attr("x", ML).attr("y", -3)
-    .attr("height", 6).attr("rx", 1.5).attr("fill", C_RES).style("opacity", 0);
-  row.append("circle").attr("class", "am-dot").attr("r", 5)
-    .attr("cy", 0).attr("fill", C_JOBS).style("opacity", 0);
-  row.append("circle").attr("class", "am-dot-res").attr("r", 5)
-    .attr("cy", 0)
-    .attr("fill", "#fff").attr("stroke", C_RES).attr("stroke-width", 1.8).style("opacity", 0);
-  row.append("line").attr("class", "am-link")
-    .attr("y1", 0).attr("y2", 0)
-    .attr("stroke", "#7f8f95").style("opacity", 0);
-  row.append("text").attr("class", "am-val")
-    .attr("x", W - MR + 12).attr("y", 4);
-  row.append("text").attr("class", "am-val am-val-res")
-    .attr("x", W - 10).attr("y", 4)
-    .attr("text-anchor", "end").style("opacity", 0);
-
-  function axis(step){
-    gAxis.selectAll("*").remove();
-    var ticks = step === 2 ? [0.25, 0.5, 1, 2] : xJobs.ticks(4);
-    var sc = step === 2 ? xLq : xJobs;
-    var t = gAxis.selectAll("g.am-tick").data(ticks).join("g").attr("class", "am-tick");
-    t.append("line")
-      .attr("class", function(d){ return "am-grid" + (step === 2 && d === 1 ? " is-base" : ""); })
-      .attr("x1", function(d){ return sc(d); }).attr("x2", function(d){ return sc(d); })
-      .attr("y1", MT - 12).attr("y2", MT + rows.length * RH - 6);
-    t.append("text").attr("class", "am-ticklab").attr("text-anchor", "middle")
-      .attr("x", function(d){ return sc(d); }).attr("y", MT - 18)
-      .text(function(d){ return step === 2 ? d + "×" : fmtK(d); });
-    gAxis.append("text").attr("class", "am-colhead")
-      .attr("x", W - MR + 12).attr("y", MT - 18)
-      .text(step === 2 ? "vs metro" : "jobs here");
-    if (step > 0) gAxis.append("text").attr("class", "am-colhead am-colhead--res")
-      .attr("x", W - 10).attr("y", MT - 18).attr("text-anchor", "end")
-      .text("residents");
-  }
-
-  var step = -1;
-  var reduce = function(){ return window.matchMedia &&
-    matchMedia("(prefers-reduced-motion: reduce)").matches; };
-
-  function paint(i, animate){
-    var dur = animate ? 820 : 0;
-    var go = function(sel){ return dur ? sel.transition().duration(dur)
-      .ease(d3.easeCubicInOut) : sel; };
-    axis(i);
-    /* opt-1 reads the rows in jobs order throughout, in the jobs colour */
-    go(row).attr("transform", function(d, k){ return "translate(0," + rowY(k) + ")"; });
-    row.classed("is-picked", false);
-
-    go(row.select(".am-bar"))
-      .attr("x", function(d){ return i === 2 ? Math.min(xLq(d.lj), xLq(1)) : ML; })
-      .attr("y", -8).attr("height", 16).attr("rx", 2)
-      .attr("width", function(d){ return i === 2 ? 0 : Math.max(1, xJobs(d.j) - ML); })
-      .attr("fill", C_JOBS)
-      .style("opacity", i === 2 ? 0 : 1);
-    go(row.select(".am-bar-res"))
-      .attr("x", ML).attr("y", -3).attr("height", 6).attr("rx", 1.5).attr("fill", C_RES)
-      .attr("width", function(d){ return Math.max(1, xJobs(d.r) - ML); })
-      .style("opacity", i === 1 ? 1 : 0);
-
-    /* beat three: a dot for each count, joined so the gap between them is
-       the thing being read */
-    go(row.select(".am-dot")).attr("cx", function(d){ return xLq(d.lj); })
-      .style("opacity", i === 2 ? 1 : 0);
-    go(row.select(".am-dot-res")).attr("cx", function(d){ return xLq(d.lr); })
-      .style("opacity", i === 2 ? 1 : 0);
-    go(row.select(".am-link"))
-      .attr("x1", function(d){ return xLq(Math.min(d.lj, d.lr)); })
-      .attr("x2", function(d){ return xLq(Math.max(d.lj, d.lr)); })
-      .style("opacity", i === 2 ? 0.45 : 0);
-
-    row.select(".am-val").attr("x", W - MR + 12).attr("text-anchor", null).text(function(d){
-      return i === 2 ? d.lj.toFixed(2) + "×" : fmtK(d.j); });
-    go(row.select(".am-val-res"))
-      .style("opacity", i === 0 ? 0 : 1);
-    row.select(".am-val-res").text(function(d){
-      return i === 2 ? d.lr.toFixed(2) + "×" : fmtK(d.r); });
-  }
-
-  /* ---- opt-2's two readings: one count at a time, ranked by it; and the
-     same bars coloured by that count's share of the city against its share
-     of the metro. The Count switch above the chart drives both, and on the
-     comparison beat a click on a row turns the dial in the text column. ---- */
-  var mode = "beat", count = "j", picked = null;
-  var C_TOT = { j: AM_TOT.jobs, r: AM_TOT.res };
-  function paintMode(animate){
-    var dur = animate ? 820 : 0;
-    var go = function(sel){ return dur ? sel.transition().duration(dur)
-      .ease(d3.easeCubicInOut) : sel; };
-    var key = count, lq = key === "j" ? "lj" : "lr";
-    var labEl = countEl && countEl.querySelector(".ctl-label");
-    if (labEl) labEl.textContent = mode === "ratio" ? "Compare" : "Ranked by";
-    gAxis.selectAll("*").remove();
-    go(row.select(".am-dot")).style("opacity", 0);
-    go(row.select(".am-dot-res")).style("opacity", 0);
-    go(row.select(".am-link")).style("opacity", 0);
-    go(row.select(".am-val-res")).style("opacity", 0);
-
-    if (mode === "ratio"){
-      /* the comparison, as the reference draws it: one bar per sector,
-         measured from the line where the city's share equals the metro's —
-         to the right where the city leans on the sector more than the
-         metro does, to the left where less — sorted by that ratio, the
-         value at the bar's end. The switch picks whose share is compared:
-         the jobs located here, or the jobs residents hold. */
-      var order = rows.slice().sort(function(a, b){ return b[lq] - a[lq]; });
-      var pos = {}; order.forEach(function(d, k){ pos[d.n] = k; });
-      var t = gAxis.selectAll("g.am-tick").data([0.25, 0.5, 1, 2]).join("g").attr("class", "am-tick");
-      t.append("line").attr("class", function(d){ return "am-grid" + (d === 1 ? " is-base" : ""); })
-        .attr("x1", function(d){ return xLq(d); }).attr("x2", function(d){ return xLq(d); })
-        .attr("y1", MT - 12).attr("y2", MT + rows.length * RH - 6);
-      t.append("text").attr("class", "am-ticklab").attr("text-anchor", "middle")
-        .attr("x", function(d){ return xLq(d); }).attr("y", MT - 18)
-        .text(function(d){ return d === 0.5 ? "half" : d === 1 ? "same as the metro" : d === 2 ? "double" : d + "×"; });
-      /* the head sits over the names, clear of the ticks on the right */
-      gAxis.append("text").attr("class", "am-colhead").attr("x", ML - 12).attr("y", MT - 18).attr("text-anchor", "end")
-        .text(key === "j" ? "jobs here vs the metro" : "residents vs the metro");
-      go(row).attr("transform", function(d){ return "translate(0," + rowY(pos[d.n]) + ")"; });
-      go(row.select(".am-bar"))
-        .attr("x", function(d){ return Math.min(xLq(1), xLq(d[lq])); }).attr("y", -8).attr("height", 16).attr("rx", 2)
-        .attr("width", function(d){ return Math.max(2, Math.abs(xLq(d[lq]) - xLq(1))); })
-        /* above the line, the colour of the count being compared — teal for
-           the jobs located here, orange for the jobs residents hold, as on
-           the map and the dial; below the line, grey */
-        .attr("fill", function(d){ return d[lq] >= 1 ? (key === "j" ? C_JOBS : C_RES) : tok("--control-edge", "#7f8f95"); })
-        .style("opacity", 1);
-      go(row.select(".am-bar-res")).style("opacity", 0);
-      go(row.select(".am-val"))
-        .attr("x", function(d){ return d[lq] >= 1 ? xLq(d[lq]) + 7 : xLq(d[lq]) - 7; })
-        .attr("text-anchor", function(d){ return d[lq] >= 1 ? "start" : "end"; });
-      row.select(".am-val").text(function(d){ return d[lq].toFixed(2) + "×"; });
-    } else {
-      /* two bars to a row, on one scale: the jobs located here above, in
-         teal, the jobs residents hold below, in orange; the switch ranks
-         the sectors by either count */
-      /* no value column on this beat — the hover card carries the counts —
-         so the bars run to the figure's own edge */
-      var sc = d3.scaleLinear().domain([0, d3.max(rows, function(d){ return Math.max(d.j, d.r); })]).range([ML, W - 24]);
-      var order2 = rows.slice().sort(function(a, b){ return b[key] - a[key]; });
-      var pos2 = {}; order2.forEach(function(d, k){ pos2[d.n] = k; });
-      var t2 = gAxis.selectAll("g.am-tick").data(sc.ticks(4)).join("g").attr("class", "am-tick");
-      t2.append("line").attr("class", "am-grid")
-        .attr("x1", function(d){ return sc(d); }).attr("x2", function(d){ return sc(d); })
-        .attr("y1", MT - 12).attr("y2", MT + rows.length * RH - 6);
-      t2.append("text").attr("class", "am-ticklab").attr("text-anchor", "middle")
-        .attr("x", function(d){ return sc(d); }).attr("y", MT - 18).text(function(d){ return fmtK(d); });
-      go(row).attr("transform", function(d){ return "translate(0," + rowY(pos2[d.n]) + ")"; });
-      go(row.select(".am-bar"))
-        .attr("x", ML).attr("y", -11).attr("height", 10).attr("rx", 2)
-        .attr("width", function(d){ return Math.max(1, sc(d.j) - ML); })
-        .attr("fill", C_JOBS).style("opacity", 1);
-      go(row.select(".am-bar-res"))
-        .attr("x", ML).attr("y", 1).attr("height", 10).attr("rx", 2)
-        .attr("width", function(d){ return Math.max(1, sc(d.r) - ML); })
-        .attr("fill", C_RES).style("opacity", 1);
-      row.select(".am-val").text("");
-    }
-    row.classed("is-picked", function(d){ return !!picked && d.n === picked; });
-  }
-  /* the count switch */
-  var countEl = document.getElementById("amCount");
-  function setCount(c){
-    count = c === "r" ? "r" : "j";
-    if (fig) fig.dataset.count = count;
-    if (countEl) countEl.querySelectorAll(".seg-btn").forEach(function(x){
-      var on = x.dataset.count === count;
-      x.classList.toggle("is-active", on); x.setAttribute("aria-pressed", String(on));
-    });
-  }
-  setCount(count);
-  if (countEl) countEl.addEventListener("click", function(ev){
-    var b = ev.target.closest(".seg-btn");
-    if (!b || b.dataset.count === count) return;
-    setCount(b.dataset.count);
-    if (mode !== "beat") paintMode(!reduce());
-  });
-  /* a click on the comparison beat picks a sector for the dial */
-  row.on("click", function(ev, d){ if (mode === "ratio" && window.AM2) AM2.select(d.n); });
-
-  /* the figure's step attribute belongs to the section's controller, which
-     counts all the beats; this figure only knows its own readings */
-  window.AMBARS = { setStep: function(i){
-    i = Math.max(0, Math.min(2, i | 0));
-    if (i === step && mode === "beat") return;
-    fitGutter(true);
-    var first = step < 0;
-    step = i; mode = "beat";
-    paint(i, !first && !reduce());
-  }, setMode: function(m){
-    m = m === "ratio" ? "ratio" : "count";
-    if (m === mode) return;
-    fitGutter(true);
-    var first = step < 0 && mode === "beat";
-    mode = m; step = -2;
-    /* each beat opens on the jobs located here, which is the count its
-       text describes; the switch is the reader's to change once there */
-    setCount("j");
-    paintMode(!first && !reduce());
-    requestAnimationFrame(centreOne);
-  }, pick: function(name){
-    picked = name || null;
-    row.classed("is-picked", function(d){ return !!picked && d.n === picked; });
-  }, getCount: function(){ return count; } };
-  window.AMBARS.setStep(0);
-
-  /* the names' gutter is as wide as the longest name at the size the
-     stylesheet gives it (larger on a phone, so it can still be read), so
-     none runs off the drawing's left edge; it was a fixed 176, which
-     "Utilities, agriculture & mining" overran on a desk and half the
-     names overran on a phone */
-  function fitGutter(measureOnly){
-    var mx = 0;
-    el.querySelectorAll(".am-name").forEach(function(t){ try { mx = Math.max(mx, t.getComputedTextLength()); } catch (e) {} });
-    if (!mx) return;
-    var ml = Math.max(176, Math.ceil(mx) + 22);
-    if (Math.abs(ml - ML) < 1) return;
-    ML = ml;
-    xJobs.range([ML, W - MR]); xLq.range([ML, W - MR]);
-    row.select(".am-name").attr("x", ML - 12);
-    /* called as a beat is about to paint, the gutter is only set: the
-       beat's own paint draws with it */
-    if (measureOnly) return;
-    /* a beat's own animated paint may still be running, and its tweens
-       would carry the bars back to the old gutter: they are stopped first */
-    svg.selectAll("*").interrupt();
-    if (mode === "beat" && step >= 0) paint(step, false); else paintMode(false);
-    centreOne();
-  }
-  /* on a phone the comparison pans inside its card: it opens with the
-     line where the shares match in the middle, not scrolled to its left */
-  function centreOne(){
-    if (!wrap || mode !== "ratio" || wrap.scrollWidth <= wrap.clientWidth + 1) return;
-    var sw = el.getBoundingClientRect().width;
-    wrap.scrollLeft = Math.max(0, xLq(1) / W * sw - wrap.clientWidth / 2);
-  }
-  fitGutter();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitGutter);
-  /* the names hold the type floor through --k, so they grow when the chart
-     is drawn smaller: the gutter is measured again whenever the scale moves */
-  el.addEventListener("chartscale", function(){ fitGutter(); });
-  var gutterT = 0;
-  window.addEventListener("resize", function(){ clearTimeout(gutterT); gutterT = setTimeout(fitGutter, 150); });
-
-  /* one tooltip, naming whichever reading is on screen */
-  if (wrap && tipEl){
-    var rowOf = function(k, v){ return '<div class="tip-row"><span>' + k +
-      '</span><span>' + v + '</span></div>'; };
-    row.on("mouseenter", function(ev, d){
-      var body = (step === 2 || mode === "ratio")
-        ? rowOf("Jobs here, vs metro", d.lj.toFixed(2) + "×") + rowOf("Residents, vs metro", d.lr.toFixed(2) + "×")
-        : rowOf("Jobs located here", window.fmtCount(d.j)) +
-          rowOf("Held by residents", window.fmtCount(d.r)) +
-          rowOf("Jobs per resident", (d.j / d.r).toFixed(2));
-      tipEl.innerHTML = "<strong>" + d.n + "</strong>" + body;
-      tipEl.hidden = false;
-      d3.select(this).select(".am-bar").style("stroke", "#1a2226").style("stroke-width", 1.6);
-    }).on("mousemove", function(ev){ cursorTipPosAM(ev, wrap, tipEl); })
-      .on("mouseleave", function(){
-        tipEl.hidden = true;
-        d3.select(this).select(".am-bar").style("stroke", null).style("stroke-width", null);
-      });
-  }
-  function cursorTipPosAM(ev, host, tip){
-    var hr = host.getBoundingClientRect();
-    var x = ev.clientX - hr.left + 14, y = ev.clientY - hr.top - 10;
-    if (x + tip.offsetWidth > hr.width) x = ev.clientX - hr.left - tip.offsetWidth - 14;
-    if (y + tip.offsetHeight > hr.height) y = hr.height - tip.offsetHeight - 6;
-    tip.style.left = Math.max(0, x) + "px";
-    tip.style.top = Math.max(0, y) + "px";
-  }
-})();
-
-/* ---------------------------------------------------------------------
-   Worker Flows, beats 1-4 — the two workforces as dots
-
-   One dot is 2,000 jobs. Every dot is drawn once and only ever moves:
-   the job dots start inside the city, the ones held by out-of-town
-   workers travel to the metro ring, the residents' outside jobs leave in
-   the other direction, and the four beats close by sorting the same dots
-   into the three rows the two counts are made of.
---------------------------------------------------------------------- */
-(function(){
-  var el = document.getElementById("amDotsSvg");
-  if (!el || typeof d3 === "undefined") return;
-
-  var PER = 2000;
-  var JOBS = 687736, RES = 334026, BOTH = 179122;
-  var IN = JOBS - BOTH, OUT = RES - BOTH;
-  var nBoth = Math.round(BOTH / PER), nIn = Math.round(IN / PER), nOut = Math.round(OUT / PER);
-
-  var W = 880, H = 540;
-  var CITY = { x: 232, y: 250, r: 132 }, METRO = { x: 620, y: 250, r: 176 };
-  var tok = function(n, fb){ var v = getComputedStyle(document.documentElement)
-    .getPropertyValue(n).trim(); return v || fb; };
-  var C_IN = tok("--geo-city", "#255862"), C_OUT = tok("--orange", "#e76565"), C_BOTH = tok("--control-edge", "#7f8f95");
-
-  /* a deterministic spiral fill, so the clouds look scattered but land the
-     same way on every load and every replay */
-  function pack(cx, cy, r, n, seed){
-    var pts = [], gold = Math.PI * (3 - Math.sqrt(5)), i;
-    for (i = 0; i < n; i++){
-      var t = (i + 0.5) / n;
-      var rad = r * Math.sqrt(t) * 0.94;
-      var a = i * gold + seed;
-      pts.push({ x: cx + rad * Math.cos(a), y: cy + rad * Math.sin(a) });
-    }
-    return pts;
-  }
-  /* the rows the last beat sorts into: 44 to a line, tightest first */
-  function grid(n, x0, y0, cols, dx, dy){
-    var pts = [], i;
-    for (i = 0; i < n; i++)
-      pts.push({ x: x0 + (i % cols) * dx, y: y0 + Math.floor(i / cols) * dy });
-    return pts;
-  }
-
-  var dots = [];
-  pack(CITY.x, CITY.y, CITY.r, nBoth, 0.6).forEach(function(p){
-    dots.push({ kind: "both", home: p }); });
-  pack(CITY.x, CITY.y, CITY.r, nIn, 2.1).forEach(function(p){
-    dots.push({ kind: "in", home: p }); });
-  pack(CITY.x, CITY.y, CITY.r * 0.82, nOut, 4.0).forEach(function(p){
-    dots.push({ kind: "out", home: p }); });
-
-  var away = {
-    in:  pack(METRO.x, METRO.y, METRO.r, nIn, 1.3),
-    out: pack(METRO.x + 6, METRO.y, METRO.r * 0.86, nOut, 3.4)
-  };
-  var COLS = 44, DX = 12, DY = 12, GX = 214;
-  var rowsPos = {
-    in:   grid(nIn,   GX, 96,  COLS, DX, DY),
-    both: grid(nBoth, GX, 268, COLS, DX, DY),
-    out:  grid(nOut,  GX, 400, COLS, DX, DY)
-  };
-  var seen = { in: 0, both: 0, out: 0 };
-  dots.forEach(function(d){ d.slot = seen[d.kind]++; });
-
-  var svg = d3.select(el);
-  svg.selectAll("*").remove();
-  var gRing = svg.append("g").attr("class", "ad-rings");
-  var gDot = svg.append("g").attr("class", "ad-dots");
-  var gLab = svg.append("g").attr("class", "ad-labels");
-
-  gRing.append("circle").attr("class", "ad-ring ad-ring--city")
-    .attr("cx", CITY.x).attr("cy", CITY.y).attr("r", CITY.r + 16);
-  gRing.append("circle").attr("class", "ad-ring ad-ring--metro")
-    .attr("cx", METRO.x).attr("cy", METRO.y).attr("r", METRO.r + 16).style("opacity", 0);
-  gRing.append("text").attr("class", "ad-ringlab")
-    .attr("x", CITY.x).attr("y", CITY.y - CITY.r - 28).attr("text-anchor", "middle")
-    .text("Boston");
-  gRing.append("text").attr("class", "ad-ringlab ad-ringlab--metro")
-    .attr("x", METRO.x).attr("y", METRO.y - METRO.r - 28).attr("text-anchor", "middle")
-    .text("In the metro, outside Boston").style("opacity", 0);
-  /* the captions under each ring: counts and the share they are of */
-  var pct = function(a, b){ return Math.round(a / b * 100) + "%"; };
-  var capCity = gRing.append("text").attr("class", "ad-cap")
-    .attr("x", CITY.x).attr("y", CITY.y + CITY.r + 38).attr("text-anchor", "middle");
-  var capMetro = gRing.append("text").attr("class", "ad-cap")
-    .attr("x", METRO.x).attr("y", METRO.y + METRO.r + 38).attr("text-anchor", "middle").style("opacity", 0);
-  var CAPS = {
-    0: { city: [["688K jobs", "ink"], [" · one dot is about 2K", "soft"]], metro: null },
-    1: { city: [["179K", "grey"], [" live & work here · " + pct(BOTH, JOBS) + " of the jobs", "soft"]],
-         metro: [["509K", "in"], [" commute in · " + pct(IN, JOBS) + " of the city's jobs", "soft"]] },
-    2: { city: [["179K", "grey"], [" live & work here · " + pct(BOTH, RES) + " of residents' jobs", "soft"]],
-         metro: [["509K", "in"], [" commute in · " + pct(IN, JOBS) + " of jobs here", "soft"],
-                 ["   155K", "out"], [" commute out · " + pct(OUT, RES) + " of residents' jobs", "soft"]] }
-  };
-  /* on a phone the captions are the counts alone, the metro's two on two
-     lines: the legend above already gives each share */
-  var CAPS_PHONE = {
-    0: CAPS[0],
-    1: { city: [["179K", "grey"], [" live & work here", "soft"]], metro: [["509K", "in"], [" commute in", "soft"]] },
-    2: { city: [["179K", "grey"], [" live & work here", "soft"]],
-         metro: [["509K", "in"], [" commute in", "soft"], ["\n"], ["155K", "out"], [" commute out", "soft"]] }
-  };
-  function setCap(sel, parts){
-    sel.selectAll("tspan").remove();
-    if (!parts) return;
-    var br = false, x = sel.attr("x");
-    parts.forEach(function(pr){
-      if (pr[0] === "\n"){ br = true; return; }
-      var t = sel.append("tspan").attr("class", "is-" + pr[1]).text(pr[0]);
-      if (br){ t.attr("x", x).attr("dy", "1.3em"); br = false; }
-    });
-  }
-
-  var dot = gDot.selectAll("circle").data(dots).join("circle")
-    .attr("class", "ad-dot").attr("r", 3.6)
-    .attr("cx", function(d){ return d.home.x; }).attr("cy", function(d){ return d.home.y; })
-    .attr("fill", C_BOTH);
-
-  /* the row labels and counts, revealed with the last beat */
-  var ROWLAB = [
-    { k: "in",   y: 96,  t: "509K", s: "commute in · " + pct(IN, JOBS) + " of jobs here", c: C_IN },
-    { k: "both", y: 268, t: "179K", s: "live & work here · " + pct(BOTH, JOBS) + " of jobs, " + pct(BOTH, RES) + " of residents'", c: C_BOTH },
-    { k: "out",  y: 400, t: "155K", s: "commute out · " + pct(OUT, RES) + " of residents' jobs", c: C_OUT }
-  ];
-  var lab = gLab.selectAll("g").data(ROWLAB).join("g").style("opacity", 0);
-  lab.append("text").attr("class", "ad-rownum")
-    .attr("x", GX - 16).attr("y", function(d){ return d.y + 4; })
-    .attr("text-anchor", "end").attr("fill", function(d){ return d.c; })
-    .text(function(d){ return d.t; });
-  lab.append("text").attr("class", "ad-rowsub")
-    .attr("x", GX - 16).attr("y", function(d){ return d.y + 19; })
-    .attr("text-anchor", "end").text(function(d){ return d.s; });
-  /* on a phone the labels stand at the 11px floor, about twice their drawn
-     size against the rows, so a gutter at the left cannot hold them: each
-     row's count and words go on two lines above it, and the rows move to
-     the left edge */
-  var PHONE = window.matchMedia ? matchMedia("(max-width: 599px)") : null;
-  function layoutRows(){
-    var ph = !!(PHONE && PHONE.matches), gx = ph ? 40 : GX;
-    rowsPos.in = grid(nIn, gx, 96, COLS, DX, DY);
-    rowsPos.both = grid(nBoth, gx, 268, COLS, DX, DY);
-    rowsPos.out = grid(nOut, gx, 400, COLS, DX, DY);
-    lab.select(".ad-rownum").attr("x", ph ? gx - 4 : GX - 16).attr("text-anchor", ph ? "start" : "end")
-      .attr("y", function(d){ return ph ? d.y - 52 : d.y + 4; });
-    lab.select(".ad-rowsub").attr("x", ph ? gx - 4 : GX - 16).attr("text-anchor", ph ? "start" : "end")
-      .attr("y", function(d){ return ph ? d.y - 20 : d.y + 19; });
-  }
-  layoutRows();
-  if (PHONE){
-    var onPhone = function(){ layoutRows(); if (step >= 0) paint(step, false); };
-    if (PHONE.addEventListener) PHONE.addEventListener("change", onPhone); else if (PHONE.addListener) PHONE.addListener(onPhone);
-  }
-
-  var step = -1;
-  var reduce = function(){ return window.matchMedia &&
-    matchMedia("(prefers-reduced-motion: reduce)").matches; };
-
-  function place(d, i){
-    if (i >= 3) return rowsPos[d.kind][d.slot];
-    if (i >= 2 && d.kind === "out") return away.out[d.slot];
-    if (i >= 1 && d.kind === "in")  return away.in[d.slot];
-    return d.home;
-  }
-  function paint(i, animate){
-    var dur = animate ? 1100 : 0;
-    var sel = dur
-      ? dot.transition().duration(dur).delay(function(d, k){ return dur * 0.25 * (k / dots.length); })
-          .ease(d3.easeCubicInOut)
-      : dot;
-    sel.attr("cx", function(d){ return place(d, i).x; })
-       .attr("cy", function(d){ return place(d, i).y; })
-       .attr("fill", function(d){
-         if (i === 0) return C_BOTH;
-         if (d.kind === "in")  return C_IN;
-         if (d.kind === "out") return i >= 2 ? C_OUT : C_BOTH;
-         return C_BOTH;
-       });
-    var showMetro = i >= 1 && i < 3;
-    var g = function(s){ return dur ? s.transition().duration(dur / 2) : s; };
-    g(gRing.select(".ad-ring--metro")).style("opacity", showMetro ? 1 : 0);
-    g(gRing.select(".ad-ringlab--metro")).style("opacity", showMetro ? 1 : 0);
-    g(gRing.select(".ad-ring--city")).style("opacity", i < 3 ? 1 : 0);
-    g(gRing.select(".ad-ringlab")).style("opacity", i < 3 ? 1 : 0);
-    var cp = (PHONE && PHONE.matches ? CAPS_PHONE : CAPS)[Math.min(i, 2)];
-    setCap(capCity, i < 3 ? cp.city : null);
-    setCap(capMetro, i < 3 ? cp.metro : null);
-    g(capCity).style("opacity", i < 3 ? 1 : 0);
-    g(capMetro).style("opacity", showMetro ? 1 : 0);
-    g(lab).style("opacity", i >= 3 ? 1 : 0);
-  }
-
-  window.AMDOTS = { setStep: function(i){
-    i = Math.max(0, Math.min(3, i | 0));
-    if (i === step) return;
-    var first = step < 0;
-    step = i;
-    paint(i, !first && !reduce());
-  } };
-  window.AMDOTS.setStep(0);
-  window.AMDOTS.counts = { both: nBoth, in: nIn, out: nOut, total: dots.length };
-})();
-
-
-/* ---------------------------------------------------------------------
-   Worker Flows, beat 8 — the exchange, on the real boundaries
-
-   Built the way the sample builds it: a fixed window over the city and
-   its neighbours, every place in the window drawn as context, the five
-   largest flows each way as quadratic arcs into a downtown anchor with
-   width proportional to jobs, an arrowhead cut from each arc's tangent,
-   and a marching dash riding the arc so the direction reads without
-   being told. Where a partner is in the top five one way only, the other
-   direction is a hairline with its ceiling.
---------------------------------------------------------------------- */
-  var AM_FLOWS = [
-    { dir:"in",  id:"2555745", name:"Quincy",     jobs:20328 },
-    { dir:"in",  id:"2511000", name:"Cambridge",  jobs:20085 },
-    { dir:"in",  id:"2562535", name:"Somerville", jobs:16040 },
-    { dir:"in",  id:"2509210", name:"Brookline",  jobs:14544 },
-    { dir:"in",  id:"2545560", name:"Newton",     jobs:14322 },
-    { dir:"out", id:"2511000", name:"Cambridge",  jobs:24509 },
-    { dir:"out", id:"2545560", name:"Newton",     jobs:8306 },
-    { dir:"out", id:"2572600", name:"Waltham",    jobs:7221 },
-    { dir:"out", id:"2555745", name:"Quincy",     jobs:6015 },
-    { dir:"out", id:"2562535", name:"Somerville", jobs:5635 }
-  ];
-  /* hand-placed centroids, so the arcs leave each place where the eye
-     expects them to */
-  var AM_CENTROIDS = {
-    "2555745":[-71.0197,42.25],  "2507000":[-71.0921,42.3172], "2511000":[-71.1193,42.3764],
-    "2545560":[-71.2083,42.3316], "2572600":[-71.2422,42.389],  "2562535":[-71.1009,42.3907],
-    "2509210":[-71.1404,42.3246]
-  };
-(function(){
-  var el = document.getElementById("amMapSvg");
-  if (!el) return;
-  var wrap = el.closest(".tradable-viz-wrapper"), tipEl = document.getElementById("amTip");
-  var tok = function(n, fb){ var v = getComputedStyle(document.documentElement)
-    .getPropertyValue(n).trim(); return v || fb; };
-  var fmtK = function(n){ return window.fmtCount(n); };
-  var fmtC = function(n){ return window.fmtCount(n); };
-  var CITY = (document.querySelector(".city-short") || {}).textContent || "Boston";
-  var reduced = function(){ return window.matchMedia &&
-    matchMedia("(prefers-reduced-motion: reduce)").matches; };
-  var NS = "http://www.w3.org/2000/svg";
-  var mk = function(n, a, txt){ var e = document.createElementNS(NS, n);
-    for (var k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
-  var drawnExt = null, ext = "city";
-  /* two windows on the same map: opt-1 looks at the city and its partners,
-     opt-2 pulls back to as much of the metro as still leaves the flows
-     legible — about two and a half times the area */
-  var WIN = { city:  { lon0:-71.315, lon1:-70.915, lat0:42.185, lat1:42.445 },
-              metro: { lon0:-71.42,  lon1:-70.76,  lat0:42.16,  lat1:42.52 } };
-
-  function draw(fc){
-    if (drawnExt === ext || !fc) return;
-    drawnExt = ext;
-    var VW = 880, VH = 640, pad = 28;
-    var win = WIN[ext] || WIN.city;
-    var lon0 = win.lon0, lon1 = win.lon1, lat0 = win.lat0, lat1 = win.lat1;
-    var cosL = Math.cos(42.32 * Math.PI / 180);
-    var sc = Math.min((VW - 2 * pad) / ((lon1 - lon0) * cosL), (VH - 2 * pad) / (lat1 - lat0));
-    var ox = (VW - (lon1 - lon0) * cosL * sc) / 2, oy = (VH - (lat1 - lat0) * sc) / 2;
-    var P = function(c){ return [ox + (c[0] - lon0) * cosL * sc, oy + (lat1 - c[1]) * sc]; };
-    var ring = function(r){ return r.map(function(c, i){ var q = P(c);
-      return (i ? "L" : "M") + q[0].toFixed(1) + "," + q[1].toFixed(1); }).join("") + "Z"; };
-    var geomPath = function(g){ return g.type === "Polygon" ? g.coordinates.map(ring).join("")
-      : g.coordinates.map(function(poly){ return poly.map(ring).join(""); }).join(""); };
-
-    var partners = {};
-    AM_FLOWS.forEach(function(f){ (partners[f.id] = partners[f.id] || { name:f.name, id:f.id })[f.dir] = f.jobs; });
-    var B = "2507000";
-    while (el.firstChild) el.removeChild(el.firstChild);
-    var gPlaces = mk("g", { "class":"am-places" }); el.appendChild(gPlaces);
-    /* the metro's own edge, where the wider window reaches it — drawn
-       after the places so their fills do not cover it */
-    var msaPath = null;
-    if (ext === "metro"){
-      var geo = (typeof XCH_GEO !== "undefined" && XCH_GEO.loaded) ? XCH_GEO : (window.XCH_GEO_RAW || null);
-      var msa = geo && geo.msa || null;
-      if (msa && msa.type === "FeatureCollection") msa = msa.features[0];
-      var mg = msa && msa.type === "Feature" ? msa.geometry : msa;
-      if (mg && (mg.type === "Polygon" || mg.type === "MultiPolygon"))
-        msaPath = mk("path", { d: geomPath(mg), "class":"am-msa" });
-    }
-
-    /* every place whose bounds touch the window, the city last so its
-       edge sits on top */
-    var inWin = function(f){ var b = d3.geoBounds(f);
-      return b[1][0] > lon0 && b[0][0] < lon1 && b[1][1] > lat0 && b[0][1] < lat1; };
-    var feats = fc.features.filter(inWin).slice()
-      .sort(function(a, b){ return (a.properties.place_id === B) - (b.properties.place_id === B); });
-    /* every place carries its own reading: the city's two counts, a
-       partner's exchange in both directions and which way it runs, and for
-       the rest an honest note that they are not in the top five */
-    var ceilingsFor = { "2572600":{ "in":14322 }, "2509210":{ "out":5635 } };
-    var tipFor = function(id, name){
-      if (id === B) return { head: name,
-        rows: [["Jobs located here", fmtC(AM_TOT.jobs)], ["Jobs held by residents", fmtC(AM_TOT.res)]],
-        note: "2.06 jobs here for every job a resident holds — the city draws workers in." };
-      var pt = partners[id];
-      if (!pt) return { head: name, note: "Not one of " + CITY + "'s five largest exchanges in either direction." };
-      var inJ = pt["in"], outJ = pt["out"];
-      var cap = ceilingsFor[id] || {};
-      var rows = [
-        ["Commute in to " + CITY, inJ != null ? fmtC(inJ) : "under " + fmtC(cap["in"])],
-        [CITY + " residents working here", outJ != null ? fmtC(outJ) : "under " + fmtC(cap["out"])]
-      ];
-      var note;
-      if (inJ != null && outJ != null){
-        var net = inJ - outJ;
-        note = Math.abs(net) < Math.max(inJ, outJ) * 0.12
-          ? "A near-even exchange: about as many go each way."
-          : net > 0 ? fmtC(net) + " more come to " + CITY + " than go the other way."
-                    : fmtC(-net) + " more " + CITY + " residents work here than come from here.";
-      } else {
-        note = "Only one direction is in " + CITY + "'s top five; the other is smaller than the fifth.";
+  /* the year (2026-10-27, Nil chose 2023 and 2013 for the year in the beats' sentences): both years are read once, each
+     with its own split, and the select swaps one for the other in place. The words of the beats (ledes, answers) are
+     2023's, WORDS_YEAR; the other year's chart stands without them */
+  const WF_YEARS = { "2023": window.ADMIN_SECTORS_2023, "2013": window.ADMIN_SECTORS_2013 }, WORDS_YEAR = "2023";
+  const fig = document.getElementById("miFigure"), svgEl = document.getElementById("miAdminSvg");
+  if (!WF_YEARS[WORDS_YEAR] || !fig || !svgEl || typeof d3 === "undefined") return;
+  Object.keys(WF_YEARS).forEach(y => { if (!WF_YEARS[y] || !WF_YEARS[y].od) delete WF_YEARS[y]; });
+  const fmt = window.fmtCount, esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const pc = v => Math.round(v * 100) + "%", rx = r => (r >= 10 ? Math.round(r) : r.toFixed(1)) + "×";
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches, phone = () => matchMedia("(max-width:599px)").matches;
+  /* ---- beat 4's opt-2 (2026-10-27): who holds the jobs in Boston, sector by sector, an estimate made once a year.
+     LODES OD (the data file's od), Boston workplace, SI01 goods / SI02 trade-transport-utilities / SI03 services; res =
+     home in Boston. LODES splits Boston's jobs (718,571 in 2023) into the part its own residents hold (190,083) and the
+     part held by people who commute in (528,488) for those three groups of work only. Within a group, every sector's
+     residents are taken to work in Boston at the group's rate (the split shown to Nil as option E of the flow sketches:
+     the 20 sectors, each split by estimate), so the group sums meet the OD counts exactly and no sector's split is a count.
+     nonFloor is what is certain whatever the split: a sector's jobs less the most its residents could hold, so
+     non-residents hold at least that many. ---- */
+  const GOODS = ["11","21","23","31-33"], TTU = ["22","42","44-45","48-49"];
+  const grpOf = c => GOODS.includes(c) ? "goods" : TTU.includes(c) ? "ttu" : "svc";
+  /* the capped split (2026-10-27): a sector the group's rate would give more residents in the city than it has jobs is
+     held at its jobs, and the residents the group has left go to its other sectors at a rate taken again, until none is
+     held. In 2023 none is, so every number is the one-pass split's to the last digit; in 2013 agriculture is (13 jobs,
+     134 residents working in it), and without the cap the goods group fell 22 short of the OD count */
+  function capSplit(rows, OD){
+    ["goods", "ttu", "svc"].forEach(g => {
+      const list = rows.filter(r => grpOf(r.code) === g), held = new Set();
+      for (let more = true; more;){
+        const free = list.filter(r => !held.has(r)), left = Math.max(0, OD[g].res - list.filter(r => held.has(r)).reduce((a, r) => a + r.jobs, 0));
+        const rate = left / (free.reduce((a, r) => a + r.residents, 0) || 1);
+        more = false;
+        free.forEach(r => { const e = r.residents * rate; if (e > r.jobs){ held.add(r); more = true; } r.estRes = Math.min(r.jobs, e); });
       }
-      return { head: name, rows: rows, note: note };
+    });
+    rows.forEach(r => { const g = grpOf(r.code); r.estNon = r.jobs - r.estRes; r.pRes = r.estRes / r.jobs;
+      r.nonFloor = r.jobs - Math.min(r.jobs, r.residents, OD[g].res); });   /* certain: non-residents hold at least this many */
+    /* opt-3's third part: the jobs Boston's residents hold outside the city, their jobs anywhere (a count) less the
+       estimated part in Boston; a block is then its jobs in Boston and these, the 876K of section 1's two circles */
+    rows.forEach(r => { r.estOut = r.residents - r.estRes; r.U = r.jobs + r.estOut; });
+    /* opt-3's beat 5 (2026-11-03, Nil: "add all metro jobs and show all 4 distribution"): the metro's jobs in the sector,
+       the reference's count, less the jobs in Boston and those Boston's residents hold elsewhere, are held by people who
+       neither live nor work in Boston. Positive in every sector both years: the metro's count less the jobs in Boston
+       and every resident's job is 322 at the least (mining, 2023) */
+    rows.forEach(r => { r.estRest = r.msaJobs - r.U; });
+    return rows;
+  }
+  /* one year's figures, made once */
+  function yearData(D){
+    const A = D.admin, M = D.metro, o = D.od;
+    const rows = D.sectors.map(s => Object.assign({}, s, { ratio: s.jobs / s.residents, net: s.jobs - s.residents, shJ: s.jobs / s.msaJobs, shR: s.residents / s.msaResidents }));
+    const byCode = {}; rows.forEach(r => { byCode[r.code] = r; });
+    const OD = { goods: { codes: GOODS, res: o.residents.SI01, non: o.nonResidents.SI01 },
+                 ttu:   { codes: TTU, res: o.residents.SI02, non: o.nonResidents.SI02 },
+                 svc:   { codes: null, res: o.residents.SI03, non: o.nonResidents.SI03 } };
+    capSplit(rows, OD);
+    const sum = f => rows.reduce((a, r) => a + f(r), 0);
+    /* the split stands only if it adds up to the counts; if not, the blocks are drawn plain and the key says nothing of it */
+    const splitOk = sum(r => r.jobs) === A.jobs && Math.abs(sum(r => r.estRes) - A.liveWork) < 1 && Math.abs(sum(r => r.estNon) - A.in) < 1 && Math.abs(sum(r => r.estOut) - A.out) < 1;
+    if (!splitOk) console.warn("WF tree: the split does not match the LODES OD totals, " + D.year);
+    /* the needle's ratio is jobs per working resident again, 719K over 348K, 2.1 (2026-11-09, Nil: "shouldn't the needle
+       in Where is Boston a receiver or a sender of workers? show 2.1?"): the net bars are jobs less residents' jobs, so
+       their needle is jobs over residents' jobs. From 11-04 to 11-09 it read commuters in over out, 3.4, as Who am I?'s */
+    return { D, A, M, SH_J: A.jobs / M.jobs, SH_R: A.residents / M.residents, R_ALL: A.jobs / A.residents, rows, byCode, OD, splitOk };
+  }
+  const YD = {}; Object.keys(WF_YEARS).forEach(y => { YD[y] = yearData(WF_YEARS[y]); });
+  /* the year shown and its figures: everything below reads these, never a year's data directly. ?wfyear=2013 opens on 2013 */
+  const qYear = location.search.match(/[?&]wfyear=(\d{4})\b/);
+  let year = qYear && YD[qYear[1]] ? qYear[1] : WORDS_YEAR;
+  let D, A, M, SH_J, SH_R, R_ALL, rows, byCode, OD, splitOk;
+  function loadData(y){ ({ D, A, M, SH_J, SH_R, R_ALL, rows, byCode, OD, splitOk } = YD[y]); }
+  loadData(year);
+  /* a floor is said rounded down, never up: 51,531 is "51K", where fmtCount would say "52K" */
+  const floorFmt = n => n >= 1e4 ? Math.floor(n / 1e3) + "K" : n >= 1e3 ? (Math.floor(n / 100) / 10).toFixed(1).replace(/\.0$/, "") + "K" : String(Math.floor(n));
+  /* the house sector palette, read off the treemap's own key when it has been drawn, so the blocks follow the palette study */
+  const HOUSE = { "Construction": "#a25d37", "Education & Health": "#dc8271", "Financial Activities": "#e5c95e", "Leisure & Hospitality": "#9adfe7",
+    "Manufacturing": "#7f3c6b", "Natural Resources": "#5d9850", "Other": "#896885", "Professional & Business": "#485fa2", "Trade & Transportation": "#86c8ab" };
+  const colourOf = sec => { const li = [].slice.call(document.querySelectorAll("#miSectorKey li")).find(l => l.textContent.trim().indexOf(sec) === 0);
+    const sw = li && li.querySelector("i"); const c = sw && (sw.style.background || getComputedStyle(sw).backgroundColor); return c || HOUSE[sec] || "#c3ccce"; };
+
+  /* ---- the readings and the orders ---- */
+  /* msaJobs: beat 7's order (2026-10-29), the metro's own ranking */
+  const SORTS = { msaJobs: r => -r.msaJobs, jobs: r => -r.jobs, residents: r => -r.residents, shareJobs: r => -r.shJ, shareResidents: r => -r.shR, gain: r => -r.net };
+  const SORT_WORDS = { msaJobs: "jobs in the metro", jobs: "jobs in Boston", residents: "residents’ jobs", shareJobs: "Boston’s share of the metro’s jobs", shareResidents: "share of its working residents", gain: "workers Boston receives, net" };
+  /* a share in a column or a card (2026-10-29): whole percent, one decimal under 1%, and two under 0.1% so that no
+     share that is not nought reads as nought (mining's 350 jobs of the metro's 2.8M, 0.01%); none is "0%" */
+  const shr = v => { if (!(v > 0)) return "0%"; const t = v * 100; if (t >= 1) return Math.round(t) + "%";
+    for (let d = 1; d < 4; d++){ const s = t.toFixed(d); if (+s > 0) return s + "%"; } return t.toFixed(3) + "%"; };
+  /* the columns beside the two-bar readings (2026-10-27): beats 1 to 3's one-line heads, the longer words where the
+     plot keeps its room and the shorter where it would not; the flow icon in front ties a column to its bar's colour */
+  const COLDEF = {
+    jobs:      { head: ["Jobs in Boston", "In Boston"], ico: "in", v: r => fmt(r.jobs) },
+    residents: { head: ["Held by residents", "By residents"], ico: "out", v: r => fmt(r.residents) },
+    shJ:       { head: ["Of the metro’s jobs", "Of its jobs"], ico: "in", v: r => pc(r.shJ) },
+    mixJ:      { head: ["Of Boston’s jobs", "Boston’s jobs"], ico: "in", v: r => pc(r.jobs / A.jobs) },
+    mixR:      { head: ["Of residents’ jobs", "Residents’ jobs"], ico: "out", v: r => pc(r.residents / A.residents) },
+    shR:       { head: ["Of its working residents", "Of its residents"], ico: "out", v: r => pc(r.shR) },
+    net:       { head: ["Received or sent, net", "Net"], ico: null, v: r => (r.net >= 0 ? "+" : "−") + fmt(Math.abs(r.net)) },
+    /* beat 7's (2026-10-29): the sector's share of the metro's jobs, written to the decimal under 1% */
+    msaMix:    { head: ["Of the metro’s jobs", "Of its jobs"], ico: null, v: r => shr(r.msaJobs / M.jobs) }
+  };
+  /* the axis titles take the year shown where they are drawn */
+  const READ = {
+    counts:    { bars: ["in", "out"], scale: "count", cols: ["jobs", "residents"], axis: "Jobs" },
+    jobs:      { bars: ["in"], scale: "count", cols: [], axis: "Jobs in Boston", ends: true },
+    residents: { bars: ["out"], scale: "count", cols: [], axis: "Jobs Boston’s residents hold", ends: true },
+    shares:    { bars: ["in", "out"], scale: "share", cols: ["shJ", "shR"], axis: "Share of the metro’s", dashed: true },
+    mix:       { bars: ["in", "out"], scale: "mix", cols: ["mixJ", "mixR"], axis: "Share of each count", mticks: true },
+    gain:      { bars: ["net"], scale: "gain", cols: [], axis: "Workers, net", ends: true },   /* the sentence over it says the rest (2026-11-17) */
+    /* beat 6 with its tick on (2026-11-15; option C of receiver-sender-sketches.html, then Nil: "it looks confusing, how
+       about we put the right and left column as toggle, and turn it off by default"): the net over the two counts it comes from. Right of a zero line a thin pale bar, the jobs located in Boston; left
+       of it another, the jobs Boston's residents hold in the sector, wherever they work; on one scale, each count
+       written in a column at its side. Over them, from the zero line, the solid net bar, its value the signed number alone */
+    cancel:    { bars: ["in", "out"], scale: "cancel", cols: [], axis: "Workers, net" },
+    /* beat 6 (2026-11-04, Nil: "show both coming and going like right and left bars and highlight the difference, instead
+       showing just the net"): each sector's commuters out to the left of a zero line and its commuters in to the right,
+       on one scale, pale; what the longer way has over the shorter stands solid, and that is the gain or the loss, written
+       in a column at the right. The split per sector is the estimate beats 4 and 5 use */
+    both:      { bars: ["in", "out"], scale: "both", cols: ["net"], axis: "Commuters", both: true },
+    /* beat 7 (2026-10-29, Nil: "For representation, let's go with B" of beat7-every-reading-sketches.html): the metro's
+       jobs by sector, each bar to the metro's count with the part in Boston as its teal front and the rest "elsewhere in
+       Boston Metro", the count at the bar's end; a second plot of Boston's share of them with a dashed line at Boston's
+       share overall, named under the rows; two columns, the sector's share of the metro's jobs and the residents' jobs */
+    report:    { bars: ["in"], metro: true, scale: "metro", cols: ["msaMix", "residents"], axis: "Jobs in Boston Metro", axis2: "Boston’s share of them" }
+  };
+  /* beat 6's tick, "Show jobs located in Boston and jobs its residents hold" (2026-11-15): off, the net bars alone (the
+     reading "gain", the beat as it stood since 2026-11-09, its bars now named as the net); on, the solid net bar over
+     the two pale counts it comes from (the reading "cancel"). B6_COUNTS_DEFAULT is how the page opens, off; the address
+     ?b6=both opens it on, for review. The reader's choice holds while the page is open (b6Counts) */
+  const B6_COUNTS_DEFAULT = false;
+  let b6Counts = B6_COUNTS_DEFAULT || /[?&]b6=both\b/.test(location.search);
+  /* the four beats' own views, in the figure's state order */
+  const BEATS = [
+    { reading: "counts", sort: "jobs" },
+    { reading: "shares", sort: "shareJobs" },
+    /* beat 6 back to the net bars, its first design (2026-11-09, Nil: "return to the initial design"); the two-way
+       bars ("both") stay a reading the code can draw. Beat 7 removed the same day */
+    /* the two counts behind the net where its tick is on (2026-11-15, b6Counts above) */
+    { get reading(){ return b6Counts ? "cancel" : "gain"; }, sort: "gain" }
+  ];
+  /* what each Ask row shows: the beat's view with the question's settings over it */
+  const ASKS = {
+    b4q1: { state: 0, set: { sort: "residents" }, back: "Back to jobs in Boston" },
+    b4q2: { state: 0, set: { reading: "mix" }, back: "Back to the two counts" },
+    /* opt-2's (the treemap): one group alone, three blocks lit. Under opt-3 the ranking's order follows the answer
+       (rkSort, 2026-10-28): its blank says what the rows are sorted by, and the Back tab gives the reader's own back */
+    b4t1: { state: 0, tree: true, set: { who: "non", rkSort: "non", lit: ["62", "54", "52"] }, back: "Back to both groups" },
+    b4t2: { state: 0, tree: true, set: { who: "res", rkSort: "res", lit: ["62", "54", "61"] }, back: "Back to both groups" },
+    /* beat 5's under opt-2: residents' jobs (grey and orange, a count), then those outside the city alone */
+    /* under opt-3, which shows the metro's four groups (2026-11-03), the Back tab says four (backSk) */
+    b5u1: { state: 1, tree: true, set: { on3: ["res", "out"], rkSort: "all", lit: ["62", "54", "61"] }, back: "Back to all three groups", backSk: "Back to all four groups" },
+    b5u2: { state: 1, tree: true, set: { on3: ["out"], rkSort: "out", lit: ["62", "54", "61"] }, back: "Back to all three groups", backSk: "Back to all four groups" },
+    b5q1: { state: 1, set: { sort: "jobs" }, back: "Back to shares of the metro’s" },
+    b5q2: { state: 1, set: { sort: "shareResidents", fore: "out" }, back: "Back to both shares" }
+    /* the needle's beat has no questions (2026-10-26, Nil): its rows and its select are the way in; nor has beat 7
+       (2026-10-28, Nil: "remove ask the chart from 'Extra page to show every reading'") */
+  };
+
+  /* ---- geometry (2026-10-27, Nil: "The bar design and styling is different in 4,5,6 beats comparing to 1,2,3 beat. 1,2,3
+     beats are the right ones. Make all bar design instances in 4,5,6 same with 1,2,3"): beats 1 to 3's bars line for line
+     (treemap.js's BMT, BRH, BBAR, barGutter). 880 by 500 units; all 20 rows at every width, 21 apart (beat 3's pitch for
+     its 20 rows) from a first row at 62; the head's words on 16, its rules on 26, the ticks on 48, the grid from 54. The
+     names stand in a gutter as wide as the widest of them, the bars 22 to its right. A frame under 704px keeps a 704px
+     drawing and pans across it (wf-pan), so the drawing is the same at every width and a phone's is no taller than
+     beats 1 to 3's ---- */
+  /* no sector colour on the chart (2026-10-26, Nil): the bars keep the counts' colours; the row's card keeps the swatch */
+  const W = 880, H0 = 500, BMT = 62, PITCH = 21, BBAR = 14, COL_R = 874, PAN_MIN = 704, GUT_MIN = 60, GUT_MAX = 292;
+  const HEAD_Y = BMT - 46, RULE_Y = BMT - 36, TICK_Y = BMT - 14, GRID_TOP = BMT - 8;
+  /* the scales' ends (2026-10-27): fixed over every year read, so a bar's length can be compared from one year to the
+     other and the axis holds still when the year changes; never under the ends the beats were drawn to (150K, 50%, 90K,
+     25%), and rounded up to 10K or 5% past the largest value. The ticks fall every 50K, 10%, 25K and 5% under the end */
+  const allYears = Object.keys(YD).map(y => YD[y]), allRows = [].concat.apply([], allYears.map(Y => Y.rows)), maxOf = f => Math.max.apply(null, allYears.map(Y => Math.max.apply(null, Y.rows.map(r => f(r, Y)))));
+  const endOf = (v, step, floor) => Math.max(floor, Math.ceil(v / step - 1e-9) * step);
+  const COUNT_MAX = endOf(maxOf(r => Math.max(r.jobs, r.residents)), 10000, 150000), SHARE_MAX = endOf(maxOf(r => Math.max(r.shJ, r.shR)), .05, .5);
+  const GAIN_MAX = endOf(maxOf(r => r.net), 10000, 90000);
+  /* the two ways' ends (2026-11-04): each side of the zero line as long as its largest flow over both years asks */
+  const OUT_MAX = endOf(maxOf(r => r.estOut), 5000, 20000), IN_MAX = endOf(maxOf(r => r.estNon), 10000, 100000);
+  /* the net over its two counts (2026-11-15): left of the zero the largest residents' count over both years, rounded up
+     to 5K (70K); right of it the counts' end (150K); thin bars 8 thick under the net's 14 */
+  const RES_MAX = endOf(maxOf(r => r.residents), 5000, 70000), THIN = 8;
+  const MIX_MAX = endOf(maxOf((r, Y) => Math.max(r.jobs / Y.A.jobs, r.residents / Y.A.residents, r.msaJobs / Y.M.jobs, r.msaResidents / Y.M.residents)), .05, .25);
+  const ticksTo = (end, step) => d3.range(0, Math.floor(end / step + 1e-9) + 1).map(i => +(i * step).toFixed(6));
+  /* beat 7's metro plot (2026-10-29): the largest metro count over both years, rounded up to 10K (460K), ticks every 100K;
+     its share plot runs to the shares' end (50%), ticks every 25% */
+  const MSA_MAX = endOf(maxOf(r => r.msaJobs), 10000, 450000);
+  const TICKS = { share: ticksTo(SHARE_MAX, .1), mix: ticksTo(MIX_MAX, .05), gain: ticksTo(GAIN_MAX, 25000), count: ticksTo(COUNT_MAX, 50000), metro: ticksTo(MSA_MAX, 100000), sh2: ticksTo(SHARE_MAX, .25),
+    both: ticksTo(OUT_MAX, 25000).slice(1).map(v => -v).reverse().concat(ticksTo(IN_MAX, 25000)),
+    cancel: ticksTo(RES_MAX, 50000).slice(1).map(v => -v).reverse().concat(ticksTo(COUNT_MAX, 50000)) };
+  /* the type's measure: a canvas in the drawing's face at 13px on screen, which reads true while the figure is hidden */
+  const mCtx = (() => { try { return document.createElement("canvas").getContext("2d"); } catch (e){ return null; } })();
+  let mFace = null;
+  const typeK = () => parseFloat(getComputedStyle(fig).getPropertyValue("--mi-type")) || 1;
+  const textPx = (t, wt) => { const z = 13 * typeK(); t = String(t); if (!mCtx) return t.length * z * .55;
+    if (!mFace) mFace = getComputedStyle(svgEl).fontFamily || "sans-serif";
+    mCtx.font = (wt || 400) + " " + z + "px " + mFace; return mCtx.measureText(t).width; };
+  /* a name past its room is cut with an ellipsis, four characters at least, as refitNames cuts beats 1 to 3's */
+  const fitText = (t, room, wt) => { if (textPx(t, wt) <= room) return t; let c = t;
+    while (c.length > 4 && textPx(c + "…", wt) > room) c = c.slice(0, -1).replace(/[\s,&]+$/, ""); return c + "…"; };
+  /* the bars and the rankings pan in a frame narrower than 704px; the treemap and the Sankeys never do */
+  const pan = document.getElementById("wfPan");
+  /* fit: the gain's bars, which never pan (2026-10-28): drawn at the frame's width at the panned drawing's scale ("fit") */
+  const panSync = (on, fit) => { const fw = wrap ? wrap.clientWidth : 0, v = on && fw && fw < PAN_MIN * typeK() ? (fit ? "fit" : "1") : "";
+    if (pan && (pan.dataset.pan || "") !== v) pan.dataset.pan = v; return v === "1"; };
+  /* the drawing's scale, px a unit: read off the svg once it stands, else the width it will take; vw, a viewBox narrower than W */
+  const drawK = (el, panned, vw) => { const w = el.getBoundingClientRect().width || (panned ? PAN_MIN * typeK() : (wrap && wrap.clientWidth) || W); return w / (vw || W); };
+
+  /* ---- the view: the reading, the order, the rows lit, which count stands forward, the needle's row ---- */
+  let state = -1, view = null, asked = null, hot = null, pinned = null, hlTemp = null, away = false;
+  /* beat 6's moves (2026-10-28): the one running, if any; mvOwn while a move draws the drawing it goes to; the gain bars'
+     frame as last drawn (lastGain), which the moves end on */
+  let mv = null, mvOwn = false, lastGain = null;
+  /* the hand-over from storyline 2 and 3's stacked bars (2026-11-15): handT while its paint runs, lastC the net-over-counts
+     frame as last drawn, handEnd when the running one is over (0 when none runs) */
+  let handT = null, lastC = null, handEnd = 0;
+  const B6_MOVES = false;  /* beat 5's flow to beat 6's gain bars and back (2026-10-28), retired with the gain bars (2026-11-04) */
+  /* who: the groups beat 4's treemap shows, "both", "res" or "non" (never neither) */
+  /* on3: the parts opt-3's treemap shows, in their order in the block, never none */
+  const ALL3 = ["non", "res", "out"];
+  /* beat 5 under opt-3 (2026-11-03, Nil: "in the second beat, add all metro jobs and show all 4 distribution"; "all data
+     should be in taimur's proto"): the metro's jobs, the reference's city_sector_composition, in four groups, Boston's
+     three and the rest. The rest is the metro's jobs less the jobs in Boston and the 157K Boston's residents hold
+     elsewhere, so the four add to the metro's count; the reference does not say how many of the 157K work outside the
+     metro (its top partners put about 2 in 100 there), so the rest is short by those few. The 157K stay whole, as beat
+     6 counts them */
+  const SK4 = ["non", "res", "out", "rest"];
+  const skRest = () => M.jobs - A.jobs - A.out;
+  /* rkSort: what opt-3's ranking is sorted by, "all" (the total shown) or one group, "non", "res" or "out"; the reader's
+     choice is kept for each beat (rkSorts) through the year, the view and the beats around it. ?b4sort= opens on one */
+  const qRkSort = location.search.match(/[?&]b4sort=(all|non|res|out|rest)\b/);
+  const rkSorts = [qRkSort && qRkSort[1] !== "out" && qRkSort[1] !== "rest" ? qRkSort[1] : "all", qRkSort ? qRkSort[1] : "all"];
+  const beatView = s => Object.assign({ lit: null, fore: null, needle: null, who: "both", on3: ALL3.slice(), rkSort: rkSorts[s] || "all" }, BEATS[s] || BEATS[0]);
+  /* beat 4's chart study (2026-10-27): opt-1 the two counts as bars (?b4=bars), opt-2 the jobs in Boston as a treemap (?b4=tree),
+     opt-3 the flow diagrams, the default since 2026-10-28 (Nil: "make sankeys the default option");
+     its toggles' look, a second study shown while opt-2 is on (?b4look=box|pair). Read once, before the first paint */
+  const qB4 = location.search.match(/[?&]b4=(bars|tree3|tree|sankey)\b/), qLook = location.search.match(/[?&]b4look=(swatch|box|pair)\b/);
+  const page = document.getElementById("page-export-basket"), b4Sel = document.getElementById("wfB4Opt"), lookSel = document.getElementById("wfWhoLook"), whoEl = document.getElementById("wfWho");
+  let b4 = qB4 ? (qB4[1] === "bars" ? "bars" : qB4[1] === "sankey" ? "sankey" : "tree") : "sankey", previewWho = null;
+  if (b4Sel) b4Sel.value = b4;
+  fig.dataset.b4 = b4; if (page) page.dataset.b4 = b4;
+  if (lookSel && qLook) lookSel.value = qLook[1];
+  /* beat 5 under opt-2: the same treemap with a third part, the jobs Boston's residents hold outside the city; its three
+     blanks take the look too, but not the joined pair on a phone, where the three would not fit one line */
+  const whoEl3 = document.getElementById("wfWho3"), T3 = () => state === 1;
+  /* beat 5 under opt-3 (2026-11-03): the metro's jobs in four groups, in the flow and its ranking alike */
+  const M4 = () => state === 1 && b4 === "sankey";
+  /* beat 4 under opt-2 (2026-11-03, Nil: "Have a tree map (colored by sector) showing Boston Admin 2-digit sector. Say
+     “What does Boston do for living”. have a two checker showing: jobs holding by residents and jobs holding by
+     non-residents ... Also provide the option for bar"): the sectors in the house sector colours, grouped by sector,
+     sized by the jobs of the groups ticked; the ranking's bars one colour each */
+  const SEC = () => state === 0 && b4 === "tree";
+  const lookSync = () => { const v = lookSel ? lookSel.value : "swatch"; if (whoEl) whoEl.dataset.look = v; if (whoEl3) whoEl3.dataset.look = v === "pair" && phone() ? "swatch" : v; };
+  lookSync();
+  const isTree = () => fig.classList.contains("is-b4tree");
+  /* a group phrase's preview, put out: its words and its blank */
+  const whoUnlit = () => document.querySelectorAll(".wf-who .wf-who-btn.is-lit, #page-export-basket .mi-hl[data-who].is-lit").forEach(e => e.classList.remove("is-lit"));
+  const scaleX = (g, kind) => kind === "share" ? (v => g.x0 + v / SHARE_MAX * (g.x1 - g.x0)) : kind === "mix" ? (v => g.x0 + v / MIX_MAX * (g.x1 - g.x0)) : kind === "gain" ? (v => g.zero + v / GAIN_MAX * (g.x1 - g.zero)) : kind === "both" || kind === "cancel" ? (v => g.zero + v * g.unit) : kind === "metro" ? (v => g.x0 + v / MSA_MAX * (g.x1 - g.x0)) : (v => g.x0 + v / COUNT_MAX * (g.x1 - g.x0));
+  const ticksOf = kind => TICKS[kind] || TICKS.count;
+  const tickLab = (kind, v) => kind === "share" || kind === "mix" ? pc(v) : fmt(Math.abs(v));
+  /* any bar that is not nought is 2 units at least, as beats 1 to 3's are */
+  const barLen = w => w > 0 ? Math.max(2, w) : 0;
+
+  const svg = d3.select(svgEl);
+  const gGrid = svg.append("g").attr("class", "ad-grid-layer"), gHead = svg.append("g").attr("class", "ad-head-layer");
+  const gRows = svg.append("g").attr("class", "ad-rows"), gDash = svg.append("g").attr("class", "ad-dash-layer"), gFoot = svg.append("g").attr("class", "ad-foot");
+  /* beat 4's opt-2 draws in its own svg, in screen px */
+  const svgT = d3.select("#wfTreeSvg"), treeEl = svgT.node(), gTree = svgT.append("g").attr("class", "wf-tr-cells").attr("tabindex", -1);   /* Chrome makes an svg group with focus listeners a tab stop of its own */
+  const NS = "http://www.w3.org/2000/svg";
+  const ico = k => { const t = document.createElement("div"); t.innerHTML = window.FLOW_ICO ? window.FLOW_ICO[k] : ""; const s = t.firstChild; if (s){ s.setAttribute("width", 26); s.setAttribute("height", 18); s.style.width = "26px"; s.style.height = "18px"; } return s; };
+
+  function order(){ const key = SORTS[view.sort] || SORTS.jobs; return rows.slice().sort((a, b) => key(a) - key(b) || b.jobs - a.jobs); }
+  /* every row at every width (2026-10-27): nothing folds, so nothing named is ever out of the chart */
+  function shownRows(){ return order(); }
+  const litSet = () => hlTemp || (view.lit ? new Set(view.lit) : null);
+
+  /* the names' gutter at a drawing VW units wide, px(v) the units v px on screen take: the widest name and 12, fitted to a
+     narrow frame two fifths of it at most (paint()'s, 2026-10-28, shared with beat 6's flow) */
+  const gutterAt = (VW, px, fitW, cap) => Math.min(fitW ? Math.round(VW * (cap || .4)) : GUT_MAX, Math.max(GUT_MIN, Math.min(GUT_MAX, Math.ceil(px(Math.max.apply(null, rows.map(r => textPx(r.short, 700))))) + 12)));
+  const gainTxt = d => d.net >= 0 ? "+" + fmt(d.net) : "−" + fmt(-d.net);
+  /* the gain's plot from x0 to the drawing's right edge RE: its end, room right of it for the largest gain's value, and its
+     zero, room left of it for each loss's bar and its value 8 before it (see paint()) */
+  function gainEnds(x0, RE, px){
+    const pos = Math.max.apply(null, allRows.filter(r => r.net >= 0).map(r => textPx(gainTxt(r), 600)).concat([0])), x1 = RE - 8 - px(pos);
+    const zero = Math.ceil(Math.max.apply(null, allRows.filter(r => r.net < 0).map(r => { const v = px(textPx(gainTxt(r), 600)), f = -r.net / GAIN_MAX;
+      return Math.max(x0 + 14 + v, (x0 + 12 + v + f * x1) / (1 + f)); }).concat([x0 + 12])));
+    return { x1, zero };
+  }
+  /* the gain bars' frame as paint() lays it out, without drawing them (2026-10-28): fitted to a frame under 704px (fitW),
+     VW units wide at k px a unit. Beat 6's flow stands its middle column on its zero in such a frame */
+  function gainFrame(){
+    const fw = wrap ? wrap.clientWidth : 0, fitW = !!pan && !!fw && fw < PAN_MIN * typeK();
+    const VW = fitW ? +(W * wrap.getBoundingClientRect().width / (PAN_MIN * typeK())).toFixed(3) : W, RE = VW - (W - COL_R);
+    const k = Math.round(drawK(svgEl, false, VW) * 1000) / 1000, px = v => v / k, gut = gutterAt(VW, px, fitW);
+    return Object.assign({ fitW, VW, k, gut, x0: gut + 12 }, gainEnds(gut + 12, RE, px));
+  }
+
+  function paint(animate){
+    if (!view) return;
+    /* a card never rides into another drawing, as beats 1 to 3's (hideMapTip(true) on every paint) */
+    tipHide(true);
+    /* beat 4 under opt-2: the treemap stands in for the bars; the build plays only when it was not already showing */
+    /* beats 4 and 5 under opt-3: the Sankeys. Beat 6 draws the gain bars under every option (2026-10-28, Nil: "6/7 make
+       sure you focus on net sending and receiving with the needle, nothing else"), and under opt-3 its flow when the
+       reader picks it (2026-10-28, b6View) */
+    /* a repaint that is not a move's own cuts a running move to the drawing it was going to (2026-10-28) */
+    if (mv && !mvOwn) mvCut();
+    const skOn = b4 === "sankey" && (state <= 1 ? skView === "sankey" : state === 2 && b6View === "sankey"), wasSk = isSk();
+    fig.classList.toggle("is-b4sk", skOn);
+    /* the key's strip folds under the flow (skRoom folds it as it lays the flow out) */
+    if (!skOn) delete fig.dataset.skfold;
+    if (skOn){ fig.classList.remove("is-b4tree"); panSync(false); skDraw(animate, wasSk); return; }
+    if (wasSk){ skHot = null; if (sRead) fitPick(sRead); if (sSort) fitPick(sSort); }
+    viewEff();
+    const tree = (state === 0 || state === 1) && (b4 === "tree" || (b4 === "sankey" && skView === "rank")), was = isTree();
+    fig.classList.toggle("is-b4tree", tree); fig.classList.toggle("is-b4sec", tree && SEC());
+    if (tree){ treeDraw(animate, was); return; }
+    /* the sentence's blanks were out of the flow under the treemap's sentence: cut them to their words again */
+    if (was){ if (sRead) fitPick(sRead); if (sSort) fitPick(sSort); }
+    const R = READ[view.reading], shown = shownRows(), n = shown.length, idx = {}; shown.forEach((r, i) => { idx[r.code] = i; });
+    /* the hand-over's own paint (handT) is one move, every row together */
+    const dur = handT ? handT.dur : animate && !reduced() ? 950 : 0, ease = d3.easeCubicInOut, delay = handT ? 0 : (d, i) => dur ? i * 18 : 0;
+    if (!handT) handReset();
+    /* the scale first: the type is 13px on screen, so its room in units follows the drawing's width. The gain in a frame
+       under 704px (2026-10-28) is drawn at the frame's width at the panned drawing's scale, VW units wide, and never pans:
+       panned, its plot ran past the frame, and at 390 the seven largest gains stopped at the frame's edge as one length,
+       their values out of sight, the pinned row's among them */
+    const onC = R.scale === "cancel", fitG = R.scale === "gain" || R.scale === "both" || onC, onMetro = !!R.metro, panned = panSync(true, fitG), fitW = !!pan && pan.dataset.pan === "fit";
+    let VW = fitW ? +(W * wrap.getBoundingClientRect().width / (PAN_MIN * typeK())).toFixed(3) : W, RE = VW - (W - COL_R);
+    /* beat 7's drawing, panned, keeps the panned scale (704px for 880 units) and widens past 704px for its two plots
+       (2026-10-29), so k is fixed before the width is known; every other drawing reads its scale off the svg */
+    const k = onMetro && panned ? Math.round(PAN_MIN * typeK() / W * 1000) / 1000 : Math.round(drawK(svgEl, panned, VW) * 1000) / 1000, px = v => v / k;
+    if (k > 0 && svgEl.__k !== k){ svgEl.__k = k; svgEl.style.setProperty("--k", String(k)); }
+    svgEl.setAttribute("viewBox", "0 0 " + VW + " " + H0); svgEl.setAttribute("width", VW); svgEl.setAttribute("height", H0);
+    /* the names' gutter, the widest name and 12 (barGutter), the plot 12 past it. Measured at 700, the weight a lit row's
+       name takes (as beat 3 measures its bold top three), since a phrase can light any row without a repaint. Fitted to
+       a narrow frame, the gutter is two fifths of it at most and a longer name is cut with an ellipsis, so the bars keep
+       the room to be compared */
+    /* the net over its counts keeps three tenths of a narrow frame for the names: its plot holds two sides and two columns */
+    const gut = gutterAt(VW, px, fitW, onC ? .3 : 0);
+    const g = { x0: gut + 12, x1: 740, zero: gut + 12 };
+    const onIn = R.bars.indexOf("in") >= 0, onOut = R.bars.indexOf("out") >= 0, onNet = R.scale === "gain", onBoth = R.scale === "both", two = R.bars.length === 2 && !onBoth && !onC;
+    /* the net's value is the signed number alone, the tick on or off (2026-11-15, Nil: "delete net from the bars. put its
+       emphasis on the tooltip and the needle"): the card's first line and the needle's words say net */
+    /* beat 6's tick turned (handT.tog): the net bars alone keep the counts' thin bars on the zero line, with no length */
+    const park = onNet && !!handT && !!handT.tog;
+    const endTxt = d => onMetro ? fmt(d.msaJobs) : onBoth ? fmt(d.estNon) : onC || onNet ? gainTxt(d) : R.ends ? fmt(onIn ? d.jobs : d.residents) : "";
+    /* the columns, laid from the right edge: each as wide as its head (its icon in front) or its widest value, 16 apart; the
+       longer heads where the plot keeps two fifths of the room right of the names, else the shorter */
+    const COL_GAP = 16, ICO_W = 26 * typeK(), ICO_H = 18 * typeK(), ICO_GAP = 5;
+    const colsAt = (vi, right0) => { let right = right0 == null ? COL_R : right0; const out = [];
+      for (let i = R.cols.length - 1; i >= 0; i--){ const key = R.cols[i], c = COLDEF[key], heads = (R.heads && R.heads[key]) || c.head, head = heads[Math.min(vi, heads.length - 1)];
+        const ico = R.bare && R.bare.indexOf(key) >= 0 ? null : c.ico;
+        const w = px(Math.max(textPx(head, 600) + (ico ? ICO_W + ICO_GAP : 0), Math.max.apply(null, rows.map(r => textPx(c.v(r), 500)))));
+        out.unshift({ key, c, head, ico, right, left: right - w }); right -= w + COL_GAP; }
+      return out; };
+    svgEl.style.minWidth = "";
+    let cols = colsAt(0);
+    if (onMetro){
+      /* beat 7's two plots (2026-10-29): the metro's counts from the names, then Boston's share of them, each with room
+         past its end for its largest value and 44 between them; the columns take the longer heads where the plots keep
+         55% of the room. Panned, the plots keep 150px and 90px: the drawing widens by what they lack and pans further,
+         the columns laid from its new right edge */
+      if (cols[0].left - 24 - g.x0 < .64 * (COL_R - g.x0)) cols = colsAt(1);
+      const vM = px(Math.max.apply(null, allRows.map(r => textPx(fmt(r.msaJobs), 600))) + 8), vS = px(Math.max.apply(null, allRows.map(r => textPx(pc(r.shJ), 600))) + 8), GAP2 = 44;
+      let room = cols[0].left - 24 - g.x0 - GAP2 - vM - vS;
+      /* 180px for the metro plot: under it, panned, the foot names the bar's two parts before the dashed line's own label */
+      const MIN2 = px(180 + 90);
+      if (panned && room < MIN2){ const need = MIN2 - room; VW = +(W + need).toFixed(3); RE = VW - (W - COL_R); cols = colsAt(1, COL_R + need); room = cols[0].left - 24 - g.x0 - GAP2 - vM - vS;
+        svgEl.setAttribute("viewBox", "0 0 " + VW + " " + H0); svgEl.setAttribute("width", VW); }
+      svgEl.style.minWidth = panned && VW > W ? Math.round(VW * k) + "px" : "";
+      const p1 = Math.round(room * .62);
+      g.x1 = g.x0 + p1; g.b0 = g.x1 + vM + GAP2; g.b1 = g.b0 + (room - p1);
+    }
+    else if (cols.length && cols[0].left - 40 - g.x0 < .4 * (COL_R - g.x0)) cols = colsAt(1);
+    if (onMetro){ /* laid above */ }
+    else if (onBoth){
+      /* the two ways (2026-11-04): from the names, room for the largest count out and its gap, the out side, the zero,
+         the in side, and room for the largest count in before the gain's column; one unit a worker on both sides, over
+         both years, so the zero stands still when the year changes */
+      const vL = px(Math.max.apply(null, allRows.map(r => textPx(fmt(r.estOut), 600)))), vR = px(Math.max.apply(null, allRows.map(r => textPx(fmt(r.estNon), 600))));
+      /* fitted to a narrow frame (a phone, a column), the gain's column folds away: the solid part and the card carry it */
+      if (fitW) cols = [];
+      const right = cols.length ? cols[0].left - 40 : RE;
+      g.unit = Math.max(0, right - 8 - vR - (g.x0 + vL + 8)) / (OUT_MAX + IN_MAX);
+      g.zero = g.x0 + vL + 8 + OUT_MAX * g.unit; g.x1 = g.zero + IN_MAX * g.unit;
+    }
+    else if (onC){
+      /* the net over its counts (2026-11-15): from the names, the residents' counts in a column, the left side as long as
+         the largest residents' count asks, the zero, the right side to 150K, and the jobs' counts in a column at the
+         drawing's right edge; one unit a job on both sides, over both years, so the zero stands still when the year changes */
+      const cL = px(Math.max.apply(null, allRows.map(r => textPx(fmt(r.residents), 500)))), cR = px(Math.max.apply(null, allRows.map(r => textPx(fmt(r.jobs), 500))));
+      g.cL = g.x0 + cL; g.pL = g.cL + px(8); g.cR = RE; g.x1 = RE - cR - px(8);
+      g.unit = Math.max(0, g.x1 - g.pL) / (RES_MAX + COUNT_MAX); g.zero = g.pL + RES_MAX * g.unit;
+    }
+    else if (cols.length) g.x1 = cols[0].left - 40;
+    else if (onNet){
+      /* the gain: right of the plot, room for the largest gain's value, and no notes beside the rows (2026-10-28, Nil: "6/7
+         make sure you focus on net sending and receiving with the needle, nothing else"), so the plot runs to the edge.
+         Left of zero, room for each loss's bar and its value 8 before it (2026-10-28): the room was the widest value
+         alone, and a loss with a bar of its own (2013's manufacturing, -1.7K) stood its value past the plot's edge,
+         toward its name, the further the longer the plot. A value v wide on a bar w long (n workers, 2 units at least)
+         needs zero - w - 8 - v >= x0 + 4, w = (x1 - zero) n / GAIN_MAX, so zero is the largest of those bounds.
+         Measured over every year: the plot stands in the same place in both, so the axis holds still and a bar's
+         length is the same number of workers in either year */
+      Object.assign(g, gainEnds(g.x0, RE, px));
+    } else g.x1 = COL_R - 8 - px(Math.max.apply(null, allRows.map(r => textPx(endTxt(r), 600))));
+    const sx = scaleX(g, R.scale), yEnd = BMT + PITCH * n, lit = litSet();
+    /* the gain's frame as drawn, for beat 6's moves to end on (2026-10-28): its rows' places and names as written */
+    if (onNet){ lastGain = { VW, k, gut, x0: g.x0, x1: g.x1, zero: g.zero, n, idx: Object.assign({}, idx), names: {} };
+      shown.forEach(d => { lastGain.names[d.code] = fitText(d.short, (gut - 10) * k); }); }
+    /* the head: the axis title over the plot, a rule under it and under each column, the ticks, the grid from 54 */
+    gHead.selectAll("*").remove(); gGrid.selectAll("*").remove(); gDash.selectAll("*").remove(); gFoot.selectAll("*").remove();
+    /* fitted to a narrow frame, a title longer than its plot ends at the drawing's right edge, its rule from its start */
+    const axT = R.axis + ", " + year, axX = onC ? g.pL : onBoth ? g.x0 : fitW ? Math.max(4, Math.min(g.x0, RE - px(textPx(axT, 600)))) : g.x0;
+    /* the two ways' heads either side of the zero, each in its way's colour (2026-11-04); the year is in the sentence */
+    if (onBoth){
+      gHead.append("text").attr("class", "ad-axt ad-axt--out").attr("x", g.zero - 6).attr("y", HEAD_Y).attr("text-anchor", "end").text("commute out of Boston");
+      gHead.append("text").attr("class", "ad-axt ad-axt--in").attr("x", g.zero + 6).attr("y", HEAD_Y).text("commute into Boston");
+    } else if (onC){
+      /* each side named over its bars in its own colour, with its total (2026-11-15): the longer words where they fit */
+      const hd = (cls, x, anchor, list, total, room) => { const w = list.find(t => textPx(t + " " + total, 700) <= room * k) || list[list.length - 1];
+        const t = gHead.append("text").attr("class", "ad-axt " + cls).attr("x", x).attr("y", HEAD_Y).attr("text-anchor", anchor);
+        t.append("tspan").text(w + " "); t.append("tspan").attr("class", "ad-axt-n").text(total); };
+      hd("ad-axt--out", g.zero - 8, "end", ["Jobs Boston’s residents hold", "Residents hold"], fmt(A.residents), g.zero - 8 - 4);
+      hd("ad-axt--in", g.zero + 8, "start", ["Jobs located in Boston", "Jobs in Boston"], fmt(A.jobs), RE - g.zero - 8);
+    } else gHead.append("text").attr("class", "ad-axt").attr("x", axX).attr("y", HEAD_Y).text(axT);
+    [[axX, g.x1]].concat(cols.map(c => [c.left, c.right])).forEach(([a, b]) => gHead.append("line").attr("class", "ad-rule").attr("x1", a).attr("x2", b).attr("y1", RULE_Y).attr("y2", RULE_Y));
+    /* the ticks a label apart: every other one where the plot is narrow */
+    const tks = ticksOf(R.scale), every = Math.max(1, Math.ceil(52 / ((sx(tks[1]) - sx(tks[0])) * k)));
+    /* thinned, the ticks are counted from the zero, so the zero always stands (the two ways' scale starts under it) */
+    const zi = Math.max(0, tks.indexOf(0));
+    tks.filter((v, i) => (i - zi) % every === 0 || (onBoth && i === 0 && zi > 0 && (sx(0) - sx(v)) * k >= 40)).forEach(v => { const x = sx(v), base = v === 0;
+      gGrid.append("line").attr("class", "ad-grid" + (base ? " is-base" : "")).attr("x1", x).attr("x2", x).attr("y1", GRID_TOP).attr("y2", base && (onNet || onBoth || onC) ? yEnd + 4 : yEnd);
+      gHead.append("text").attr("class", "ad-tick" + (base && (onNet || onBoth || onC) ? " is-zero" : "")).attr("x", x).attr("y", TICK_Y).attr("text-anchor", "middle").text(tickLab(R.scale, v)); });
+    /* the two ways from zero, each word in its bars' colour (2026-10-28), as section 1's "Boston loses" and "Boston gains" */
+    if (onNet || onBoth || onC){
+      /* beat 6's words under its rows name each side of the zero in full (2026-11-15), on a phone too, where the key stands down */
+      gFoot.append("text").attr("class", "ad-foot-lab ad-foot-lab--out").attr("x", g.zero - 6).attr("y", yEnd + 18).attr("text-anchor", "end").text(onC || onNet ? "Boston sends" : "sends");
+      gFoot.append("text").attr("class", "ad-foot-lab ad-foot-lab--in").attr("x", g.zero + 6).attr("y", yEnd + 18).text(onC || onNet ? "Boston receives" : "receives");
+    }
+    /* panned, the key stands down (2026-10-28): the mix names its metro mark under the rows, as the shares name their
+       lines, from the drawing's left edge so it reads before the drawing is panned */
+    if (R.mticks && panned) gFoot.append("text").attr("class", "ad-foot-lab").attr("x", 8).attr("y", yEnd + 18).text("dark tick: the metro’s own share of that work");
+    /* beat 7 panned (2026-10-29): the metro bar's two parts named under the rows, each word beside its swatch, from the
+       plot's left edge; the dashed line is named by its own label and the residents' column by its head */
+    if (onMetro && panned){ let x = g.x0; const sw = px(13), yb = yEnd + 18, yr = yb - px(13) * .78;
+      [["ad-bar--in", "in Boston"], ["ad-bar--metro", "elsewhere in Boston Metro"]].forEach(([c, w]) => {
+        gFoot.append("rect").attr("class", "ad-foot-sw " + c).attr("x", x).attr("y", yr).attr("width", sw).attr("height", sw).attr("rx", px(3)); x += sw + px(6);
+        gFoot.append("text").attr("class", "ad-foot-lab").attr("x", x).attr("y", yb).text(w); x += px(textPx(w, 600) + 14); }); }
+    cols.forEach(c => {
+      gHead.append("text").attr("class", "ad-head").attr("x", c.right).attr("y", HEAD_Y).attr("text-anchor", "end").text(c.head);
+      if (c.ico && window.FLOW_ICO){ const s = ico(c.ico); if (s){ const iw = px(ICO_W), ih = px(ICO_H);
+        s.setAttribute("width", iw); s.setAttribute("height", ih); s.style.width = ""; s.style.height = "";
+        s.setAttribute("x", c.right - px(textPx(c.head, 600) + ICO_GAP) - iw); s.setAttribute("y", HEAD_Y - px(13 * typeK()) * .35 - ih / 2); gHead.node().appendChild(s); } } });
+    /* the two dashed lines of the shares: Boston across every sector, over the bars on a white edge, named under the rows */
+    if (R.dashed){
+      const xi = sx(SH_J), xo = sx(SH_R);
+      [[xi, "in"], [xo, "out"]].forEach(([x, kk]) => { ["ad-dash-halo", "ad-dash ad-dash--" + kk].forEach(cls => gDash.append("line").attr("class", cls).attr("x1", x).attr("x2", x).attr("y1", GRID_TOP - 6).attr("y2", yEnd + 4)); });
+      gDash.append("text").attr("class", "ad-dash-lab ad-dash-lab--in").attr("x", xi + 5).attr("y", yEnd + 18).text(pc(SH_J) + " Boston’s share of all the metro’s jobs");
+      gDash.append("text").attr("class", "ad-dash-lab ad-dash-lab--out").attr("x", xo - 5).attr("y", yEnd + 18).attr("text-anchor", "end").text("of its working residents " + pc(SH_R));
+    }
+    /* beat 7's second plot (2026-10-29): its head, ticks and grid, and Boston's share of all the metro's jobs as one dashed
+       line over the share bars, named under the rows (the key says it too) */
+    const sxB = onMetro ? (v => g.b0 + v / SHARE_MAX * (g.b1 - g.b0)) : null;
+    if (onMetro){
+      gHead.append("text").attr("class", "ad-axt").attr("x", g.b0).attr("y", HEAD_Y).text(R.axis2);
+      gHead.append("line").attr("class", "ad-rule").attr("x1", g.b0).attr("x2", g.b1).attr("y1", RULE_Y).attr("y2", RULE_Y);
+      TICKS.sh2.forEach(v => { const x = sxB(v), base = v === 0;
+        gGrid.append("line").attr("class", "ad-grid" + (base ? " is-base" : "")).attr("x1", x).attr("x2", x).attr("y1", GRID_TOP).attr("y2", yEnd);
+        gHead.append("text").attr("class", "ad-tick").attr("x", x).attr("y", TICK_Y).attr("text-anchor", "middle").text(pc(v)); });
+      const xs = sxB(SH_J);
+      ["ad-dash-halo", "ad-dash ad-dash--in"].forEach(cls => gDash.append("line").attr("class", cls).attr("x1", xs).attr("x2", xs).attr("y1", GRID_TOP - 6).attr("y2", yEnd + 4));
+      gDash.append("text").attr("class", "ad-dash-lab ad-dash-lab--in").attr("x", xs + 5).attr("y", yEnd + 18).text(pc(SH_J) + " Boston’s share of all the metro’s jobs");
+    }
+    /* the rows: one group per sector, keeping its identity across the states */
+    const sel = gRows.selectAll("g.ad-row").data(shown, d => d.code);
+    const ent = sel.enter().append("g").attr("class", "ad-row").attr("data-row", d => d.code).attr("tabindex", 0).attr("role", "img")
+      .attr("transform", d => "translate(0," + (BMT + PITCH * (idx[d.code] || 0)) + ")").style("opacity", 0);
+    ent.append("rect").attr("class", "ad-hot").attr("x", 0).attr("y", 0).attr("width", VW).attr("height", PITCH).attr("fill", "transparent");
+    /* beat 7's metro bar stands under the Boston part (2026-10-29), its share bar and second value beside the columns */
+    ent.append("rect").attr("class", "ad-bar ad-bar--metro").attr("height", 0).attr("width", 0);
+    ent.append("rect").attr("class", "ad-bar ad-bar--in").attr("height", 0).attr("width", 0);
+    ent.append("rect").attr("class", "ad-bar ad-bar--out").attr("height", 0).attr("width", 0);
+    ent.append("rect").attr("class", "ad-bar ad-bar--net").attr("height", 0).attr("width", 0);
+    ent.append("rect").attr("class", "ad-bar ad-bar--sh").attr("height", 0).attr("width", 0);
+    ent.append("path").attr("class", "ad-hl");
+    ["in", "out"].forEach(kk => { ent.append("line").attr("class", "ad-mhalo ad-mhalo--" + kk).style("opacity", 0); ent.append("line").attr("class", "ad-mtick ad-mtick--" + kk).style("opacity", 0); });
+    ent.append("text").attr("class", "ad-val ad-end");
+    ent.append("text").attr("class", "ad-val ad-end2").style("opacity", 0);
+    [0, 1, 2, 3].forEach(i => ent.append("text").attr("class", "ad-col ad-col" + i).attr("text-anchor", "end"));
+    /* the two counts of the net over its counts (2026-11-15), a column at each side */
+    ["out", "in"].forEach(kk => ent.append("text").attr("class", "ad-cnt ad-cnt--" + kk).attr("text-anchor", "end"));
+    /* the name last, on a white ground of its own (2026-10-29): panned on a phone, beat 7 holds the names in place over
+       the bars sliding under them (pinNames) */
+    ent.append("rect").attr("class", "ad-namebg").attr("x", 0).attr("y", 0).attr("height", PITCH);
+    ent.append("text").attr("class", "ad-name");
+    sel.exit().interrupt().transition().duration(dur / 2).style("opacity", 0).remove();
+    /* the rows in the order drawn (2026-10-28), so Tab walks them top to bottom: a row keeps its place in the document
+       from its first drawing, and in 2013's order the needle, which follows the focus, jumped between rows */
+    const all = sel.merge(ent).order();
+    tipBind(all, BARS);
+    all.classed("is-dim", d => !!lit && !lit.has(d.code)).classed("is-pinned", d => d.code === pinned)
+      .attr("aria-label", d => onMetro ? d.short + ": " + fmt(d.msaJobs) + " jobs in Boston Metro, " + shr(d.msaJobs / M.jobs) + " of the metro’s jobs; " + fmt(d.jobs) + " of them in Boston, " + pc(d.shJ) + "; " + fmt(d.residents) + " held by Boston’s residents"
+        : onC || onNet ? d.short + ": Boston " + (d.net >= 0 ? "receives " + fmt(d.net) : "sends " + fmt(-d.net)) + " net; " + fmt(d.jobs) + " jobs located in Boston, " + fmt(d.residents) + " jobs Boston’s residents hold"
+        : onBoth ? d.short + ": about " + fmt(d.estNon) + " commute into Boston and " + fmt(d.estOut) + " out of it, so Boston " + (d.net >= 0 ? "receives " + fmt(d.net) + " more workers than it sends" : "sends " + fmt(-d.net) + " more workers than it receives")
+        : d.short + ": " + fmt(d.jobs) + " jobs in Boston, " + fmt(d.residents) + " held by its residents, Boston " + (d.net >= 0 ? "receives " + fmt(d.net) + " more than it sends" : "sends " + fmt(-d.net) + " more than it receives") + "; " + pc(d.shJ) + " of the metro’s jobs in the sector");
+    all.transition().duration(dur).ease(ease).delay(delay).attr("transform", d => "translate(0," + (BMT + PITCH * idx[d.code]) + ")").style("opacity", 1);
+    all.select(".ad-hot").attr("width", VW).attr("height", PITCH);
+    /* the row's middle: one bar 14 thick on it, two 7 thick a unit apart; the words on its baseline, 4 under the middle */
+    const mid = PITCH / 2, txtY = mid + 4, barH = two ? 7 : onC ? THIN : BBAR, yIn = two ? mid - 7.5 : onC ? mid - THIN / 2 : mid - BBAR / 2, yOut = two ? mid + .5 : onC ? mid - THIN / 2 : mid - BBAR / 2;
+    all.select(".ad-name").attr("x", gut - 10).attr("y", txtY).attr("text-anchor", "end").text(d => fitText(d.short, (gut - 10) * k));
+    const wIn = d => barLen((R.scale === "share" ? sx(d.shJ) : R.scale === "mix" ? sx(d.jobs / A.jobs) : sx(d.jobs)) - g.x0);
+    const wOut = d => barLen((R.scale === "share" ? sx(d.shR) : R.scale === "mix" ? sx(d.residents / A.residents) : sx(d.residents)) - g.x0);
+    const wNet = d => onBoth ? barLen(Math.abs(d.net) * g.unit) : onC ? Math.max(3, Math.abs(d.net) * g.unit) : barLen(Math.abs(sx(d.net) - g.zero));
+    /* the net over its counts (2026-11-15): the two counts from the zero line, and where the net's value stands. A
+       receiver's in white inside a bar with room for it; else past the end of its jobs' bar, so it never lies on a
+       count's bar (on a white edge after the net's own bar where that would run into the jobs' column); a sender's
+       before the left end of its residents' bar */
+    const wCj = d => barLen(d.jobs * g.unit), wCr = d => barLen(d.residents * g.unit);
+    const cTw = d => px(textPx(gainTxt(d), 600));
+    const cIn = d => onC && d.net >= 0 && wNet(d) >= cTw(d) + px(10);
+    const cHalo = d => onC && d.net >= 0 && !cIn(d) && g.zero + Math.max(wNet(d), wCj(d)) + 8 + cTw(d) > g.x1 + 2;
+    const cEndX = d => cIn(d) ? g.zero + wNet(d) - px(7) : cHalo(d) ? g.zero + wNet(d) + 6 : d.net >= 0 ? g.zero + Math.max(wNet(d), wCj(d)) + 8 : g.zero - Math.max(wNet(d), wCr(d)) - 8;
+    /* the two ways (2026-11-04): the commuters in from the zero rightwards, the commuters out from it leftwards */
+    const bIn0 = d => barLen(d.estNon * g.unit), bOut0 = d => barLen(d.estOut * g.unit);
+    const wBin = d => !onBoth ? 0 : d.net > 0 ? bOut0(d) + wNet(d) : bIn0(d), wBout = d => !onBoth ? 0 : d.net < 0 ? bIn0(d) + wNet(d) : bOut0(d);
+    /* beat 7 (2026-10-29): the metro's bar under the Boston part, and the share bar on the second plot */
+    const wM = d => onMetro ? barLen(sx(d.msaJobs) - g.x0) : 0, wS = d => onMetro ? barLen(sxB(d.shJ) - g.b0) : 0;
+    all.select(".ad-bar--metro").transition().duration(dur).ease(ease).delay(delay).attr("x", g.x0).attr("y", yIn).attr("height", onMetro ? BBAR : 0).attr("width", wM).style("opacity", onMetro ? 1 : 0);
+    all.select(".ad-bar--sh").transition().duration(dur).ease(ease).delay(delay).attr("x", onMetro ? g.b0 : g.x0).attr("y", yIn).attr("height", onMetro ? BBAR : 0).attr("width", wS).style("opacity", onMetro ? 1 : 0);
+    all.select(".ad-end2").attr("y", txtY).attr("text-anchor", onBoth ? "end" : "start").text(d => onMetro ? pc(d.shJ) : onBoth ? fmt(d.estOut) : "").transition().duration(dur).ease(ease).delay(delay).attr("x", d => onMetro ? g.b0 + wS(d) + 8 : onBoth ? g.zero - wBout(d) - 8 : g.x0).style("opacity", onMetro || onBoth ? 1 : 0);
+    all.select(".ad-namebg").attr("width", gut + 2).attr("height", PITCH);
+    const fade = kk => view.fore && view.fore !== kk ? .25 : 1;
+    all.select(".ad-bar--in").classed("ad-bar--soft", onBoth || onC || park).classed("ad-bar--thin", onC || park).transition().duration(dur).ease(ease).delay(delay).attr("x", onBoth || onC || park ? g.zero : g.x0).attr("y", park ? mid - THIN / 2 : yIn).attr("height", onIn ? barH : park ? THIN : 0).attr("width", onIn ? (onC ? wCj : onBoth ? wBin : wIn) : 0).style("opacity", onIn ? fade("in") : park ? 1 : 0);
+    all.select(".ad-bar--out").classed("ad-bar--soft", onBoth || onC || park).classed("ad-bar--thin", onC || park).transition().duration(dur).ease(ease).delay(delay).attr("x", d => onC ? g.zero - wCr(d) : onBoth ? g.zero - wBout(d) : park ? g.zero : g.x0).attr("y", park ? mid - THIN / 2 : yOut).attr("height", onOut ? barH : park ? THIN : 0).attr("width", onOut ? (onC ? wCr : onBoth ? wBout : wOut) : 0).style("opacity", onOut ? fade("out") : park ? 1 : 0);
+    /* the gain: a bar either way from the zero line, beat 3's bars against the peers. Off the gain a loss's bar folds to
+       the zero line in place (2026-10-28): measured on another reading's scale it ran out past the names */
+    /* the two ways: the difference solid, over the longer way's far end (a gain past the out's length to the right, a
+       loss past the in's length to the left), the rest of both pale */
+    all.select(".ad-bar--net").classed("ad-bar--in", d => d.net >= 0).classed("ad-bar--out", d => d.net < 0)
+      .transition().duration(dur).ease(ease).delay(delay).attr("y", mid - BBAR / 2).attr("height", onNet || onBoth || onC ? BBAR : 0)
+      .attr("x", d => onBoth ? (d.net >= 0 ? g.zero + wBout(d) : g.zero - wBout(d)) : !(onNet || onC) || d.net >= 0 ? g.zero : g.zero - wNet(d))
+      .attr("width", d => onBoth || onNet || onC ? wNet(d) : 0).style("opacity", onNet || onBoth || onC ? 1 : 0);
+    /* the mix: beat 3's peer mark on each bar at the metro's own share of that work, 4 past the bar on its outer side
+       alone (2026-10-28): over the jobs' bar, under the residents'. Its inner end stops at its own bar's edge, round cap
+       and white edge with it, so it never crosses the unit's gap into the other bar and each mark reads as its bar's */
+    const mx = { in: d => sx(d.msaJobs / M.jobs), out: d => sx(d.msaResidents / M.residents) }, my = { in: yIn, out: yOut };
+    const mEnds = (kk, cap) => kk === "in" ? [my.in - 4, my.in + barH - cap] : [my.out + cap, my.out + barH + 4];
+    ["in", "out"].forEach(kk => [[".ad-mhalo--", 2.5], [".ad-mtick--", 1]].forEach(([c, cap]) => all.select(c + kk).transition().duration(dur).ease(ease).delay(delay)
+      .attr("y1", mEnds(kk, cap)[0]).attr("y2", mEnds(kk, cap)[1]).attr("x1", d => R.mticks ? mx[kk](d) : g.x0).attr("x2", d => R.mticks ? mx[kk](d) : g.x0).style("opacity", R.mticks ? 1 : 0)));
+    /* the row under the pointer: one ink line round its bar or round its pair's outer edge (2026-10-28), not one round
+       each bar, whose two lines met in the unit's gap and ran the pair together. One shape in every reading, so it moves
+       with the bars */
+    const hlD = d => { let x, y, h, wa, wb;
+      if (onMetro){ x = g.x0; y = yIn; h = BBAR; wa = wb = wM(d); }
+      else if (onNet || onC){ x = d.net >= 0 ? g.zero : g.zero - wNet(d); y = mid - BBAR / 2; h = BBAR; wa = wb = wNet(d); }
+      else if (onBoth){ x = g.zero - wBout(d); y = mid - BBAR / 2; h = BBAR; wa = wb = wBout(d) + wBin(d); }
+      else { x = g.x0; y = yIn; h = two ? 15 : BBAR; wa = onIn ? wIn(d) : wOut(d); wb = two ? wOut(d) : wa; }
+      return "M" + x + "," + y + "H" + (x + wa) + "V" + (y + h / 2) + "H" + (x + wb) + "V" + (y + h) + "H" + x + "Z"; };
+    ent.select(".ad-hl").attr("d", hlD);
+    all.select(".ad-hl").transition().duration(dur).ease(ease).delay(delay).attr("d", hlD);
+    /* one bar's value at its end, 8 past it (a loss's 8 before its left end); two bars' in the columns. The gain's values
+       take their bars' colour (2026-10-28): a loss's bar is a sliver at this scale (371 workers of 90K), and its value in
+       the losses' colour is how the four are found */
+    const endX = d => onMetro ? g.x0 + wM(d) + 8 : onC ? cEndX(d) : onBoth ? g.zero + wBin(d) + 8 : onNet ? (d.net >= 0 ? g.zero + wNet(d) + 8 : g.zero - wNet(d) - 8) : g.x0 + (onIn ? wIn(d) : wOut(d)) + 8;
+    all.select(".ad-end").attr("y", txtY).attr("text-anchor", d => (onNet && d.net < 0) || (onC && (d.net < 0 || cIn(d))) ? "end" : "start").text(endTxt)
+      .classed("ad-end--in", d => (onNet || onC) && d.net >= 0 && !cIn(d)).classed("ad-end--out", d => (onNet || onC) && d.net < 0)
+      .classed("ad-end--inside", cIn).classed("ad-end--halo", cHalo)
+      .transition().duration(dur).ease(ease).delay(delay).attr("x", d => endTxt(d) ? endX(d) : g.x0);
+    /* the two counts in their columns, the residents' after the names and the jobs' at the drawing's right edge */
+    all.select(".ad-cnt--out").attr("x", onC ? g.cL : g.x0).attr("y", txtY).text(d => onC ? fmt(d.residents) : "");
+    all.select(".ad-cnt--in").attr("x", onC ? g.cR : g.x0).attr("y", txtY).text(d => onC ? fmt(d.jobs) : "");
+    /* the frame as drawn, for the hand-over to end on (2026-11-15) */
+    lastC = onC || onNet ? { zero: g.zero, mid, wNet, wCj, wCr, endX, n, counts: onC } : null;
+    /* the number columns at the right */
+    [0, 1, 2, 3].forEach(i => { const c = cols[i];
+      all.select(".ad-col" + i).attr("x", c ? c.right : COL_R).attr("y", txtY)
+        .classed("ad-col--in", d => !!c && c.key === "net" && d.net >= 0).classed("ad-col--out", d => !!c && c.key === "net" && d.net < 0)
+        .text(d => c ? c.c.v(d) : "").style("opacity", 0).transition().duration(dur ? dur * .7 : 0).delay(dur ? dur * .3 : 0).style("opacity", c ? 1 : 0); });
+    rowsSync(); captionSync(); tableSync(); pinNames(onMetro && panned);
+    fig.dataset.adminReading = view.reading; fig.dataset.adminSort = view.sort;
+    /* what the figure shows, for a reader who cannot see it */
+    const live = document.getElementById("miLive"), readWord = view.reading === "cancel" ? "workers Boston receives or sends, net, over the jobs located in Boston and the jobs its residents hold" : view.reading === "both" ? "who commutes into Boston and out of it" : (document.querySelector("#wfSRead option[value='" + view.reading + "']") || {}).textContent || view.reading;
+    if (live) live.textContent = "Boston’s work by sector, " + readWord + ", sorted by " + SORT_WORDS[view.sort] + ", " + year + ".";
+  }
+  /* ---- the hand-over into beat 6 from storyline 2 and 3's stacked bars, window.MC's "adm" (2026-11-15, Nil: "from the
+     previous beat, have a very simple animation"). No controls. The previous beat's bars, one to a sector, start where
+     they stood on screen (hand, their boxes read off MC before it is hidden), in MC's blue.
+     One move of 800ms, about a second in all, the tick on or off: each bar shortens to its sector's net, slides to the
+     zero line and to its row in the net's order, a sender's turning orange; the axis and the names fade in on the way,
+     the values and the words under the rows at its end. With the tick on, the two counts' thin bars take no part in
+     the move (no residents' bar grows): they wait in place, unseen, and fade in with their counts at its end.
+     It ends on the resting frame paint() draws; any paint that is not its own cuts it to that frame (handReset).
+     Not under reduced motion, nor on any other way into the beat: those draw the resting frame ---- */
+  function handReset(){
+    handEnd = 0;
+    [gGrid, gHead, gFoot].forEach(l => l.interrupt("hand").style("opacity", null));
+    gRows.selectAll(".ad-name, .ad-end, .ad-cnt").interrupt("hand").style("opacity", null);
+    gRows.selectAll(".ad-bar--in, .ad-bar--out, .ad-bar--net").interrupt("hand").style("fill", null).style("transition", null);
+  }
+  const handFade = (sel, delay, ms) => sel.style("opacity", 0).transition("hand").delay(delay).duration(ms).style("opacity", 1).on("end", function(){ d3.select(this).style("opacity", null); });
+  function handOver(hand){
+    paint(false);
+    /* a stacked page holds the band by its foot, at a top worked from its height (--band-h, which the scrolly's observer
+       sets after the layout, a step after this): set here ahead of it, so the boxes read on screen are placed against
+       the band where it will stand (2026-11-15: on a phone the bars started a row off) */
+    const stg = fig.closest(".ct-stage");
+    if (stg && matchMedia("(max-width:899px)").matches) stg.style.setProperty("--band-h", Math.round(stg.getBoundingClientRect().height) + "px");
+    const C = lastC, m = svgEl.getScreenCTM();
+    if (!C || !m || !m.a || !m.d || rows.some(d => !hand[d.code])) return false;
+    /* this paint stands in for the frame's own repaint at its first width */
+    if (wrap) lw = wrap.clientWidth;
+    const all = gRows.selectAll("g.ad-row");
+    all.interrupt().selectAll("*").interrupt();
+    /* a box on screen in the drawing's units */
+    const S = {}; rows.forEach(d => { const r = hand[d.code]; S[d.code] = { x: (r.x - m.e) / m.a, y: (r.y - m.f) / m.d, w: r.w / m.a, h: r.h / m.d }; });
+    const cs = getComputedStyle(fig), strong = cs.getPropertyValue("--flow-in").trim(), sends = cs.getPropertyValue("--flow-out").trim();
+    const clear = function(){ d3.select(this).style("fill", null).style("transition", null); };
+    all.attr("transform", d => "translate(0," + (S[d.code].y - (C.mid - S[d.code].h / 2)).toFixed(2) + ")").style("opacity", 1);
+    all.selectAll(".ad-bar--metro, .ad-bar--sh").attr("width", 0).attr("height", 0).style("opacity", 0);
+    all.selectAll(".ad-mhalo, .ad-mtick").style("opacity", 0);
+    const T1 = 800, thin = ".ad-bar--in:not(.ad-bar--net), .ad-bar--out:not(.ad-bar--net)";
+    /* the previous beat's bar is the net bar itself, and paint() takes it to its place in one move */
+    if (!C.counts) all.selectAll(thin).attr("width", 0).attr("height", 0).style("opacity", 0);
+    all.select(".ad-bar--net").attr("x", d => S[d.code].x).attr("width", d => S[d.code].w).attr("y", d => C.mid - S[d.code].h / 2).attr("height", d => S[d.code].h).style("opacity", 1)
+      .style("transition", "none").style("fill", strong);
+    handT = { dur: T1 }; try { paint(true); } finally { handT = null; }
+    const L = lastC;
+    all.select(".ad-bar--net").transition("hand").duration(500).style("fill", d => d.net >= 0 ? strong : sends).on("end interrupt", clear);
+    if (L.counts){
+      /* the tick on: the two counts' bars stand where they rest from the start, unseen, and fade in at the move's end */
+      all.select(".ad-bar--in:not(.ad-bar--net)").interrupt().attr("x", L.zero).attr("width", L.wCj).attr("y", L.mid - THIN / 2).attr("height", THIN);
+      all.select(".ad-bar--out:not(.ad-bar--net)").interrupt().attr("x", d => L.zero - L.wCr(d)).attr("width", L.wCr).attr("y", L.mid - THIN / 2).attr("height", THIN);
+      handFade(all.selectAll(thin), T1 - 120, 250); handFade(all.selectAll(".ad-cnt"), T1 - 120, 250);
+    }
+    handFade(gGrid, 400, 300); handFade(gHead, 400, 300);
+    handFade(all.selectAll(".ad-name"), 520, 280);
+    all.select(".ad-end").interrupt().attr("x", L.endX);
+    handFade(all.select(".ad-end"), T1 - 120, 250); handFade(gFoot, T1 - 120, 250);
+    handEnd = performance.now() + T1 + 250;
+    return true;
+  }
+  /* ---- beat 6's tick (2026-11-15, Nil: "put the right and left column as toggle, and turn it off by default"). One
+     move of 700ms either way: turned on, the net bars take the shared scale while the two counts' thin bars grow out of
+     the zero line, the jobs located in Boston rightwards and the jobs its residents hold leftwards; turned off, the
+     reverse. The axis, the heads, the counts and the values, which change place, fade in over it. No motion under
+     reduced motion. The choice holds for the page's life: the beat comes back as the reader left it ---- */
+  const b6Sel = document.getElementById("wfB6Show");
+  if (b6Sel) b6Sel.value = b6Counts ? "both" : "net";
+  function b6Set(on){
+    on = !!on; if (b6Sel){ b6Sel.value = on ? "both" : "net"; fitPick(b6Sel); }
+    if (on === b6Counts) return;
+    b6Counts = on;
+    if (state !== 2 || !view || asked || away || isSk()) return;
+    const was = lastC;
+    handReset(); tipHide(true); view.reading = BEATS[2].reading;
+    if (reduced() || !was){ paint(false); hintSoon(500); return; }
+    const all = gRows.selectAll("g.ad-row"), T = 700;
+    all.interrupt().selectAll("*").interrupt();
+    /* turned on: the counts' bars start on the zero line as it stands, thin, with no length */
+    if (on) all.selectAll(".ad-bar--in:not(.ad-bar--net), .ad-bar--out:not(.ad-bar--net)").classed("ad-bar--soft", true).classed("ad-bar--thin", true).attr("x", was.zero).attr("width", 0).attr("y", was.mid - THIN / 2).attr("height", THIN).style("opacity", 1);
+    handT = { dur: T, tog: true }; try { paint(true); } finally { handT = null; }
+    handFade(gGrid, 200, 300); handFade(gHead, 200, 300); handFade(gFoot, 200, 300);
+    all.select(".ad-end").interrupt().attr("x", lastC.endX);
+    handFade(all.selectAll(".ad-end, .ad-cnt"), T - 250, 250);
+    handEnd = performance.now() + T + 50;
+    /* turned off: the counts' bars, parked on the zero line with no length, are put away once the move is over */
+    if (!on) setTimeout(() => { if (!b6Counts && state === 2 && view && view.reading === "gain") gRows.selectAll(".ad-bar--thin").classed("ad-bar--thin", false).classed("ad-bar--soft", false).attr("height", 0).style("opacity", 0); }, T + 80);
+    hintSoon(T + 500);
+  }
+  if (b6Sel) b6Sel.addEventListener("change", () => b6Set(b6Sel.value === "both"));
+  /* beat 7 on a phone (2026-10-29): the drawing pans, the names stay. Each row's name and its white ground slide with
+     the frame's scroll, so the sector a bar belongs to is never off the screen; the rest of the drawing pans under them */
+  function pinNames(on){
+    if (!pan) return;
+    const was = svgEl.dataset.pin === "1";
+    if (on !== was){ if (on) svgEl.dataset.pin = "1"; else delete svgEl.dataset.pin; }
+    const put = () => { const t = on && pan.scrollLeft ? "translate(" + (pan.scrollLeft / (svgEl.__k || 1)).toFixed(2) + ",0)" : null;
+      gRows.selectAll(".ad-namebg, .ad-name").attr("transform", t); };
+    if (!svgEl.__pinBound){ svgEl.__pinBound = true; pan.addEventListener("scroll", () => { if (svgEl.dataset.pin === "1") put(); }, { passive: true }); }
+    put();
+  }
+
+  /* ---- the card (2026-10-28, Nil: "Revise the tooltips. Analyze the tooltips in 1,2,3 beats. They have sector name,
+     industry name with paranthesis (4,5,6,7 beats are 2-digit), make sure everything else are the same, size, color
+     etc."): beat 1's card for a 2-digit sector, part for part (treemap.js targetLine and mapTipHtml), in the one
+     .rca-tip, whichever chart raised it. The line it leads with names the sector the work belongs to, in its colour,
+     over a rule; the 2-digit sector's name is the title, "(2-digit)" after it; then its readings, one value a row, the
+     soft part of a value in em. A card that is not one sector's (the other ten together, a group, the total) keeps the
+     box and the parts, its title alone at the head. Beat 6's gain leads its card, as beat 3's ratio leads its own ---- */
+  const tip = document.getElementById("wfTip"), wrap = document.getElementById("wfFig");
+  const CT = window.CityTreemaps || {}, tipPos = CT.cursorTipPos, FI = window.FLOW_ICO || {};
+  /* a share as beats 1 to 3's card writes it (whole from 10%, a place from 1%, two under it); a share of none is "0%".
+     One too small for two places is written as beat 1 writes it, "0.00%" (2026-10-28): "under 0.01%" was a bound,
+     where Nil asked that no card word hedge a number (2013's agriculture, mining's 13 jobs of Boston's 719K) */
+  /* since 2026-10-29 the card's shares read as the columns' do (shr): whole percent, a decimal under 1%, two under 0.1% */
+  const share = v => shr(v);
+  const signed = n => n >= 0 ? "+" + fmt(n) : "−" + fmt(-n);
+  const zoneWord = r => r < .8 ? "residential" : r <= 1.25 ? "balanced" : "business";
+  /* the head: a sector's, as beat 1's 2-digit tile has it (nothing zooms here, so the line has no verb; a card a tap holds
+     up says how it closes), or a title alone, with a line under it where there is something to say of it */
+  const tSecHead = (d, held) => '<div class="tip-target"><i style="background:' + colourOf(d.sector) + '"></i><b>' + esc(d.sector) + '</b>' +
+      (held ? '<span class="tip-target-act">Tap again to close</span>' : '') + '</div>' +
+    '<div class="tip-head"><strong>' + esc(d.short) + ' <span class="tip-code">(2-digit)</span></strong></div>';
+  const tHead = (title, line) => '<div class="tip-head"><strong>' + title + '</strong>' + (line ? '<span class="tip-sector">' + line + '</span>' : '') + '</div>';
+  /* a group's mark, the key's under the chart: its swatch and flow icon on the treemaps' and the flow's cards */
+  const KEY_ICO = { non: "in", res: "both", out: "out" };
+  const tMark = k => '<i class="tip-sw tip-sw--' + k + '"></i>' + (FI[KEY_ICO[k]] || "");
+  const tRow = (k, v, mark) => '<dt>' + (mark || "") + k + '</dt><dd>' + v + '</dd>';
+  const tEm = t => '<em>' + t + '</em>';
+  /* ruled: a second grid under a hairline, beat 4's cards' (2026-11-03) */
+  const tGrid = (list, ruled) => '<dl class="tip-grid' + (ruled ? ' tip-grid--ruled' : '') + '">' + list.join("") + '</dl>';
+  /* a share beside its count in the count's own type (2026-11-03, Nil: "have the number, share same styling") */
+  const tSh = t => ' <span class="tip-sh">' + t + '</span>';
+  /* the bars' card, beats 4 to 7, whatever the reading: the two counts, each as a share of its whole, what Boston gains,
+     the jobs a resident worker, and the metro's shares; the rows' marks are the bars' key's, the icon alone. On the gain
+     beat the gain leads, and its row goes */
+  function barsHtml(d, held){
+    const gain = !!view && (view.reading === "gain" || view.reading === "both");
+    /* beat 7's card (2026-10-29): the metro's count and the sector's share of the metro's jobs, Boston's part and its
+       share of them, the residents' jobs, the gain, then the split, in plain numbers */
+    if (view && view.reading === "report") return tSecHead(d, held) +
+      tGrid([tRow("Jobs in Boston Metro", fmt(d.msaJobs)), tRow("Of the metro’s jobs", shr(d.msaJobs / M.jobs)),
+        tRow("Jobs in Boston", fmt(d.jobs) + " " + tEm(pc(d.shJ) + " of them"), FI.in),
+        tRow("Held by residents", fmt(d.residents), FI.out),
+        d.net >= 0 ? tRow("Boston, net receiver", signed(d.net)) : tRow("Boston, net sender", fmt(-d.net))]
+        .concat(splitOk ? [tRow("Commute in", fmt(d.estNon), FI.in), tRow("Live and work in Boston", fmt(d.estRes), FI.both), tRow("Commute out", fmt(d.estOut), FI.out)] : []));
+    /* the gain beat's (2026-11-03, Nil: "have the same tooltip applied to 5/7 and 6/7"): its flow's sector card */
+    /* beat 6 (2026-11-15): the net first, then the two counts it comes from, the tick on or off */
+    if (view && (view.reading === "cancel" || view.reading === "gain")) return tSecHead(d, held) + cancelHtml(d, view.reading === "cancel");
+    if (gain) return tSecHead(d, held) + gainHtml(d);
+    return tSecHead(d, held) +
+      tGrid([tRow("Jobs in Boston", fmt(d.jobs), FI.in), tRow("Of Boston’s jobs", share(d.jobs / A.jobs)),
+        tRow("Held by residents", fmt(d.residents), FI.out), tRow("Of residents’ jobs", share(d.residents / A.residents)),
+        d.net >= 0 ? tRow("Boston, net receiver", signed(d.net)) : tRow("Boston, net sender", fmt(-d.net)),
+        tRow("Jobs per resident worker", rx(d.ratio) + " " + tEm(zoneWord(d.ratio))),
+        tRow("Of the metro’s jobs", share(d.shJ) + " " + tEm("of " + fmt(d.msaJobs))),
+        tRow("Of its working residents", share(d.shR) + " " + tEm("of " + fmt(d.msaResidents)))]);
+  }
+  /* the split's card, beats 4 and 5: one card for a sector whether the treemap, its ranking or the flow shows it, the
+     union of what each gave (2026-10-28). A group's part of the sector reads as a share of the sector's jobs. The folded
+     ten take it too. The split stands in plain numbers, as the chart draws it: no floor row and no foot on the estimate
+     (2026-10-28, Nil: "Remove all uncertain, estimate etc. language from the tooltips. Remove "the split..."").
+     On beat 5 the card leads with the mark's own count, its three parts' sum, as the total's and the groups' cards lead
+     with theirs: the node, the block and the bar read 174K for health care, and no row of the card said it.
+     The groups' rows carry what opt-3's ranking's columns gave (2026-10-28, Nil: "in sankey options: change the bar
+     design so that we won't see the column. instead of columns, put that info with the same graphic to the tooltip"):
+     one for each group of the beat, in the stack's order (the ranking stands the group it is sorted by first), the
+     key's swatch and icon in front, the group's jobs in the sector and its share of the sector's total on the beat,
+     beat 5's the three parts' sum, so a card's shares add to the whole its bar draws */
+  const GROUP_ROW = { non: "Boston non-residents", res: "Boston residents", out: "Working elsewhere", rest: "The rest of the metro" };
+  /* in beat 5's metro view the 1.9M are non-residents too, so there the 528K are named by their commute (2026-11-03) */
+  const NON_M4 = "Boston non-residents who commute in", rowName = k => k === "non" && M4() ? "Commuting in" : GROUP_ROW[k];
+  const stackOrder = () => { const all = M4() ? SK4 : ALL3, by = isTree() && tView === "rank" ? rankBy(partsOn()) : null; return by ? [by].concat(all.filter(k => k !== by)) : all; };
+  /* opt-3's beat 5 (2026-11-03): the sector's metro jobs lead, the four groups' parts as shares of them */
+  function splitHtml(d){
+    const t3 = T3(), m4 = M4(), tot = m4 ? d.msaJobs : t3 ? d.U : d.jobs;
+    /* beats 4 and 5 under the flow (2026-11-03, Nil: "Have Jobs in Boston:, Share: then have a horizontal line and show
+       two info, have the number, share same styling", then the same on 5/7): the sector's jobs and their share of the
+       beat's whole, Boston's or the metro's, a rule, then the groups' parts, each count and its share of the sector's */
+    if (!t3 || m4) return tGrid([tRow(m4 ? "Jobs in Boston Metro" : "Jobs in Boston", fmt(tot)), tRow("Share", share(tot / (m4 ? M.jobs : A.jobs)))]) +
+      (splitOk ? tGrid(stackOrder().filter(k => m4 || k !== "out").map(k => tRow(rowName(k), fmt(partVal(d, k)) + tSh(share(partVal(d, k) / tot)), tMark(k))), true) : "");
+    const list = (m4 ? [tRow("Jobs in Boston Metro", fmt(d.msaJobs))] : t3 ? [tRow("Total jobs", fmt(d.U))] : []).concat([tRow("Jobs in Boston", fmt(d.jobs)), tRow("Of Boston’s jobs", share(d.jobs / A.jobs))]);
+    if (t3) list.push(tRow("Held by residents", fmt(d.residents) + " " + tEm("anywhere")));
+    if (splitOk) stackOrder().filter(k => t3 || k !== "out").forEach(k => list.push(tRow(rowName(k), fmt(partVal(d, k)) + " " + tEm(share(partVal(d, k) / tot)), tMark(k))));
+    return tGrid(list);
+  }
+  const treeHtml = (d, held) => tSecHead(d, held) + splitHtml(d);
+
+  /* ---- the card's hands, beats 1 to 3's (treemap.js paintMap): it opens on the mark under the mouse, follows the
+     pointer (cursorTipPos) and closes as the pointer leaves; a click with a mouse never holds it (treemap.js's
+     "nopin"). On touch, which has no hover, a tap holds it up, the same mark's next tap lets it go, a tap on another mark
+     moves it there, and a tap anywhere else or Escape closes it. The marks are tab stops and the card their only reading,
+     so the keyboard's focus opens it beside its mark. A card never rides into another drawing ---- */
+  let tipHeld = null, tipBy = null, lastPtr = "mouse";
+  /* the kind of pointer that pressed last (as treemap.js: Safari's click is not a PointerEvent, so it is read on pointerdown) */
+  if (wrap) wrap.addEventListener("pointerdown", ev => { lastPtr = ev.pointerType || "mouse"; }, true);
+  /* by: "ptr" (hover), "tap" (held) or "key" (focus); at: the pointer, or the point a keyboard's card stands at */
+  function tipShow(key, html, map, at, by){
+    if (!tip || !wrap || !tipPos || !at) return;
+    tip.className = "rca-tip" + (map ? " is-map" : "") + (tipHeld === key ? " is-pinned" : "");
+    tip.innerHTML = html; tip.hidden = false; tipBy = by;
+    tipPos(at, wrap, tip);
+  }
+  const tipMove = ev => { if (!tipHeld && tipBy === "ptr" && tip && !tip.hidden) tipPos(ev, wrap, tip); };
+  /* force: a held card goes too, and its mark with it */
+  function tipHide(force){
+    if (tipHeld && !force) return;
+    const held = tipHeld; tipHeld = null; tipBy = null;
+    if (tip){ tip.hidden = true; tip.className = "rca-tip"; }
+    if (held) markOff();
+  }
+  /* the mark in hand: the row or block lit and the needle on it; let go, the needle goes back to its pin */
+  function markOn(code){ hot = code; rowsSync(); needleDraw(byCode[code]); }
+  function markOff(){
+    const k = tipHeld;
+    if (isSk()){ skHot = k && k.indexOf("sk:") === 0 ? k.slice(3) : null; skFill();
+      /* beat 6's flow: the needle goes back to its pin, or stays on the node a tap holds (2026-10-28) */
+      if (sk && sk.mode === 2){ const n = skHot ? sk.byId[skHot] : null; needleDraw(n ? skNeedleOf(n) : pinned ? byCode[pinned] : null); }
+      return; }
+    hot = k && byCode[k] ? k : null; rowsSync();
+    needleDraw(hot ? byCode[hot] : pinned ? byCode[pinned] : (view && view.needle ? byCode[view.needle] : null));
+  }
+  /* a mark's point for the keyboard's card: a bar's end at its middle, a block's or a node's middle */
+  const atEnd = el => { const r = el && el.getBoundingClientRect(); return r && r.height ? { clientX: r.right, clientY: r.top + r.height / 2 } : null; };
+  const atMid = el => { const r = el && el.getBoundingClientRect(); return r && r.height ? { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 } : null; };
+  /* one kind of mark's hands, bound on its joined selection after every join (treemap.js binds paintMap's on "all"): key
+     names the mark (the card held is the mark's), html(d, held) writes its card, map says it leads with the sector's
+     line, on lights the mark, at is the keyboard's point, act what a click or Enter does besides, esc Escape's besides;
+     ok, where given, says the mark still stands (a band on its way out of a morph does not). A mark that is no tab stop
+     (the flow's bands) takes the pointer's hands alone: Chrome makes an svg element with focus listeners a stop */
+  function tipBind(sel, o, pointerOnly){
+    const ok = d => !o.ok || o.ok(d);
+    sel.on("mouseenter.tip", function(ev, d){ if (tipHeld || lastPtr === "touch" || !ok(d)) return; o.on(d); tipShow(o.key(d), o.html(d, false), o.map(d), ev, "ptr"); })
+      .on("mousemove.tip", tipMove)
+      .on("mouseleave.tip", () => { if (tipHeld || tipBy === "key") return; markOff(); tipHide(false); })
+      .on("click.tip", function(ev, d){
+        /* a mark with no card (beats 4 and 5's total) is elsewhere to a tap: it lets a held card go */
+        if (!ok(d)){ if (tipHeld) tipHide(true); return; }
+        if (ev.detail !== 0 && lastPtr === "touch"){
+          const k = o.key(d);
+          if (tipHeld === k) tipHide(true);
+          else { tipHeld = k; o.on(d); tipShow(k, o.html(d, true), o.map(d), ev, "tap"); }
+        }
+        if (o.act) o.act(d);
+      });
+    if (pointerOnly) return;
+    /* a mouse's press focuses the mark too: only a keyboard's focus opens the card */
+    sel.on("focus.tip", function(ev, d){ if (tipHeld || !ok(d) || !this.matches(":focus-visible")) return; o.on(d); tipShow(o.key(d), o.html(d, false), o.map(d), o.at(this, d) || atMid(this), "key"); })
+      .on("blur.tip", () => { if (tipHeld || tipBy === "ptr") return; markOff(); tipHide(false); })
+      .on("keydown.tip", function(ev, d){
+        /* Enter and Space press the mark (a click whose detail is 0, which never holds the card) */
+        if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); this.dispatchEvent(new MouseEvent("click", { bubbles: true })); return; }
+        if (ev.key !== "Escape") return;
+        let did = false;
+        if (tip && !tip.hidden){ tipHide(true); did = true; }
+        if (o.esc && o.esc()) did = true;
+        if (did) ev.preventDefault();
+      });
+  }
+  /* Escape closes a held card where the reader is: focus in the figure's scrolly, or the pointer over the figure (as
+     treemap.js's escLayers) */
+  document.addEventListener("keydown", ev => {
+    if (ev.key !== "Escape" || ev.defaultPrevented || !tipHeld) return;
+    const t = ev.target, scope = fig.closest(".ct-scrolly") || fig;
+    if (!((t && t.nodeType === 1 && scope.contains(t)) || ((t === document.body || t === document.documentElement) && fig.matches(":hover")))) return;
+    tipHide(true); ev.preventDefault();
+  });
+  /* a tap anywhere but a mark lets a held card go; so does panning the drawing, which would leave it standing off its
+     mark (the card stands in the frame, not in the pan) */
+  document.addEventListener("pointerdown", ev => { if (!tipHeld) return;
+    if (ev.target.closest && ev.target.closest("#wfFig :is(g.ad-row, g.wf-tr-cell, g.wf-rk-row, .sk-hit, .sk-lk)")) return;
+    tipHide(true); }, true);
+  ["wfPan", "wfSkPan"].forEach(id => { const p = document.getElementById(id); if (p) p.addEventListener("scroll", () => { if (tipHeld) tipHide(true); }, { passive: true }); });
+  /* the bars' rows: on the gain beat a click (or a tap, or Enter) pins the row and the needle to it, the next one lets go,
+     and Escape puts it back on Boston; elsewhere a click does nothing more (2026-10-28). Escape lets the row
+     in hand go too, so the row marked is the needle's: the focused row kept its line over the pin's */
+  const BARS = { key: d => d.code, html: barsHtml, map: () => true, on: d => markOn(d.code), at: el => atEnd(el.querySelector(".ad-hl")),
+    act: d => { if (state !== 2) return; pinned = pinned === d.code ? null : d.code; rowsSync(); needleDraw(pinned ? byCode[pinned] : null); },
+    esc: () => { if (state !== 2 || !pinned) return false; hot = null; pinned = homePin(); rowsSync(); needleDraw(pinned ? byCode[pinned] : null); return true; } };
+  function rowsSync(){
+    gRows.selectAll("g.ad-row").classed("is-hot", d => d.code === hot).classed("is-pinned", d => d.code === pinned).attr("aria-pressed", d => d.code === pinned ? "true" : null);
+    svgT.selectAll("g.wf-rk-row").classed("is-hot", d => d.code === hot).attr("aria-pressed", d => d.code === pinned ? "true" : null);
+    gTree.selectAll("g.wf-tr-cell").classed("is-hot", d => d.code === hot).attr("aria-pressed", d => d.code === pinned ? "true" : null);
+  }
+
+  /* ---- beat 4's opt-2: the treemap. Drawn in screen px at the frame's width, as tall as beat 4's bars and the ranking
+     stand at that width (500 of 880 at a desk, the bars' drawing; on a phone 756, the bars' 400px panned drawing less
+     the key's slot the treemap keeps), so the frame never jumps between the charts or into beat 5. Each sector's
+     block, white gaps and no strokes, is cut by one straight line: over it the part non-residents hold (teal), under it
+     the floor Boston's residents hold (grey). The toggles turn a part to track and never move or re-size a block. The
+     labels follow beat 1's treemap: the name top-left at the regular weight, 18px down to 13 by the block's size, 12 and
+     cut with an ellipsis only where nothing else fits; the count under it at 13. A label is fitted once per tiling, to
+     the widest of its three counts, so a toggle only swaps its words. ---- */
+  const TFONT = '"Source Sans 3", "Source Sans Pro", sans-serif', TIN = 4, ELL = "…";
+  const tCtx = (() => { try { return document.createElement("canvas").getContext("2d"); } catch (e){ return null; } })();
+  const tWidths = new Map();
+  const tTextW = (t, size, wt) => { const k = (wt || 400) + "|" + size + "|" + t; let v = tWidths.get(k);
+    if (v == null){ v = t.length * size * .5; if (tCtx){ tCtx.font = (wt || 400) + " " + size + "px " + TFONT; v = tCtx.measureText(t).width; } tWidths.set(k, v); } return v; };
+  const tLines = (name, size, maxW) => { const out = []; let cur = "";
+    for (const w of name.split(/\s+/)){ if (tTextW(w, size) > maxW) return null; const nx = cur ? cur + " " + w : w;
+      if (tTextW(nx, size) <= maxW) cur = nx; else { out.push(cur); cur = w; } }
+    if (cur) out.push(cur); return out; };
+  /* treemap.js's MAP metrics: the first baseline 1.1 of the size under the top, a line 0.9, the count 0.3 under the name */
+  const tLineY = (size, n) => 2 + size * (1.1 + .9 * n);
+  const tCountY = (size, lines) => 2 + size * (1.1 + .9 * lines + .3);
+  let tLay = null, tSwap = null, tFontWait = false;
+  /* the counts a block may carry, one per state; the largest block names its marks in words where they fit */
+  function tCounts(d, isBig, w){
+    const room = w - 2 * TIN, fits = t => tTextW(t, 13, 600) <= room, first = list => list.find(fits) || list[list.length - 1];
+    const J = fmt(d.jobs), R = fmt(d.estRes), N = fmt(d.estNon);
+    return { both: fits(J + " jobs") ? J + " jobs" : J,
+      res: isBig ? first([R + " Boston residents", R + " residents", R]) : R,
+      non: isBig ? first([N + " Boston non-residents", N + " non-residents", N]) : N,
+      bare: [J, R, N] };
+  }
+  /* beat 4's sector blocks (2026-11-03): the jobs of the groups ticked, with "jobs" where it fits */
+  function tCountsS(d, w){ const room = w - 2 * TIN, fits = t => tTextW(t, 13, 600) <= room, J = fmt(d.jobs), R = fmt(d.estRes), N = fmt(d.estNon);
+    const j = t => fits(t + " jobs") ? t + " jobs" : t; return { both: j(J), res: j(R), non: j(N), bare: [J, R, N] }; }
+  /* white on the deeper sector fills, ink on the light ones, by the contrast each has with the fill (treemap.js's cellInk) */
+  const lumOf = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c.r) + .7152 * f(c.g) + .0722 * f(c.b); };
+  const LUM_INK = lumOf({ r: 26, g: 34, b: 38 });
+  const inkWhite = sec => { const c = d3.color(colourOf(sec)); if (!c) return false; const L = lumOf(c.rgb()); return 1.05 / (L + .05) > (L + .05) / (LUM_INK + .05); };
+  /* the parts shown, in the blocks' order: beat 4's from its "who", beat 5's from on3; a phrase's preview stands in */
+  /* opt-3's beat 5 (2026-11-03): all three of Boston's groups shown bring the rest of the metro with them */
+  const partsOn = () => previewWho ? [previewWho] : T3() ? (M4() && (view.on3 || ALL3).length === ALL3.length ? SK4.slice() : (view.on3 || ALL3).slice()) : (!view.who || view.who === "both") ? ["non", "res"] : [view.who];
+  const partVal = (d, k) => k === "non" ? d.estNon : k === "res" ? d.estRes : k === "rest" ? d.estRest : d.estOut;
+  /* opt-1's two counts where two parts make one (non-residents and residents the jobs in Boston, residents in and out
+     of the city the jobs its residents hold), an estimate elsewhere */
+  const sumOn = (d, on) => on.reduce((a, k) => a + partVal(d, k), 0);
+  const sumLab = (d, on) => { const key = SK4.filter(k => on.indexOf(k) >= 0).join(" ");
+    return key === "non res" ? fmt(d.jobs) : key === "res out" ? fmt(d.residents) : key === "non res out rest" ? fmt(d.msaJobs) : fmt(sumOn(d, on)); };
+  const sumEst = on => { const key = SK4.filter(k => on.indexOf(k) >= 0).join(" "); return key !== "non res" && key !== "res out" && key !== "non res out rest"; };
+  /* opt-3's counts, one per set of parts shown: opt-1's two counts where two parts make them, an estimate elsewhere */
+  function tCounts3(d, isBig, w){
+    const room = w - 2 * TIN, fits = t => tTextW(t, 13, 600) <= room, first = list => list.find(fits) || list[list.length - 1];
+    const J = fmt(d.jobs), Rs = fmt(d.residents), U = fmt(d.U), N = fmt(d.estNon), R = fmt(d.estRes), O = fmt(d.estOut), NO = fmt(d.estNon + d.estOut);
+    return { "non res out": isBig ? first([U + " jobs", U]) : U,
+      "non res": isBig ? first([J + " jobs in Boston", J + " jobs", J]) : J,
+      "res out": isBig ? first([Rs + " held by residents", Rs]) : Rs,
+      "non out": NO,
+      non: isBig ? first([N + " Boston non-residents", N + " non-residents", N]) : N,
+      res: isBig ? first([R + " Boston residents", R + " residents", R]) : R,
+      out: isBig ? first([O + " working elsewhere", O]) : O,
+      bare: [U, J, Rs, N, R, O, NO] };
+  }
+  function tFit(d, b){
+    const room = b.w - 2 * TIN; if (room < 20) return null;
+    const ceil = Math.max(13, Math.min(18, Math.round(.12 * Math.sqrt(b.w * b.h))));
+    const cw = Math.max.apply(null, b.cnt.bare.map(t => tTextW(t, 13, 600)));
+    const sizes = []; for (let z = ceil; z >= 13; z--) sizes.push(z); sizes.push(12);
+    /* the whole name, with its count where the count fits at 13, else alone at 13 or 12 */
+    const whole = (y0, h) => { if (h <= 0) return null;
+      for (const z of sizes){ const lines = tLines(d.short, z, room); if (!lines || lines.length > 3) continue;
+        const nameB = tLineY(z, lines.length - 1) + .25 * z, cntB = tCountY(z, lines.length) + .25 * 13;
+        if (cw <= room && cntB <= h - TIN) return { s: z, lines, count: true, y0, bottom: y0 + cntB };
+        if (z <= 13 && nameB <= h - TIN) return { s: z, lines, count: false, y0, bottom: y0 + nameB }; }
+      return null; };
+    /* at 12, the data's own name cut with an ellipsis, four characters at least */
+    const cut = (y0, h) => { const z = 12, nameB = tLineY(z, 0) + .25 * z; if (h <= 0 || nameB > h - TIN) return null;
+      let t = d.short; while (t.length > 4 && tTextW(t + ELL, z) > room) t = t.slice(0, -1).replace(/[\s,&]+$/, "");
+      if (t.length < 4 || tTextW(t + ELL, z) > room) return null;
+      const cntB = tCountY(z, 1) + .25 * 13, cnt = cw <= room && cntB <= h - TIN;
+      return { s: z, lines: [t + ELL], count: cnt, y0, bottom: y0 + (cnt ? cntB : nameB), cut: true }; };
+    /* over the line first; in the floor only where it fits there alone */
+    const f = whole(0, b.ht) || whole(b.ht, b.hb) || cut(0, b.ht) || cut(b.ht, b.hb);
+    if (f) f.top = f.y0 === 0;
+    return f;
+  }
+  function treeLayout(){
+    const TW = wrap ? wrap.clientWidth : 0;
+    if (!TW) return tLay;
+    /* one height for both beats so the frame holds still between them, and the bars' and the ranking's (2026-10-28,
+       after the bars took beats 1 to 3's 880 by 500): at 440 of 880 a treemap and its ranking stood 62px apart */
+    const ph = phone(), TH = Math.round(TW * (ph ? 756 : H0) / W), GAP = ph ? 2 : 3, t3 = T3(), sec = SEC(), on = sec ? partsOn() : null,
+      key = TW + "x" + TH + (ph ? "p" : "") + (t3 ? "t3" : "") + (sec ? "s" + on.join("") : "") + year;
+    if (tLay && tLay.key === key) return tLay;
+    /* beat 4's (opt-2, 2026-11-03): each sector inside its group, so a colour stands in one place */
+    const root = (sec ? d3.hierarchy({ children: d3.groups(rows, d => d.sector).map(([sector, children]) => ({ sector, children })) })
+      : d3.hierarchy({ children: rows })).sum(d => d.code ? (sec ? sumOn(d, on) : t3 ? d.U : d.jobs) || 0 : 0).sort((a, b) => b.value - a.value);
+    d3.treemap().tile(d3.treemapSquarify.ratio(1)).size([TW, TH]).paddingInner(GAP).round(true)(root);
+    const box = new Map(), cells = [];
+    /* a block under 4px on a side is not drawn (agriculture and mining, at every width): the table and the term say them */
+    root.leaves().forEach(n => { const d = n.data, w = n.x1 - n.x0, h = n.y1 - n.y0;
+      if (w < 4 || h < 4) return;
+      /* ht the teal part over the first line, hm the grey under it, ho opt-3's orange at the foot; hb, the region a label
+         may fall back to, is the grey part alone */
+      if (sec) box.set(d.code, { x: n.x0, y: n.y0, w, h, ht: h, hb: 0, hm: 0, ho: 0 });
+      else if (t3){ const ht = Math.round(h * d.estNon / d.U), hm = Math.round(h * d.estRes / d.U);
+        box.set(d.code, { x: n.x0, y: n.y0, w, h, ht, hb: hm, hm, ho: h - ht - hm }); }
+      else { const hb = Math.round(h * d.pRes); box.set(d.code, { x: n.x0, y: n.y0, w, h, ht: h - hb, hb, hm: hb, ho: 0 }); }
+      cells.push(d); });
+    const big = cells.length ? cells[0].code : null;
+    cells.forEach(d => { const b = box.get(d.code), isBig = d.code === big, room = b.w - 2 * TIN, fits = t => tTextW(t, 13, 600) <= room;
+      b.cnt = sec ? tCountsS(d, b.w) : t3 ? tCounts3(d, isBig, b.w) : tCounts(d, isBig, b.w); b.fit = tFit(d, b);
+      /* the floor's own number, in the both state, where the floor has the room and the label is not in it; never on a
+         block too small to be named, where the number would stand without its subject */
+      const F = fmt(d.estRes), Nw = fmt(d.estNon);
+      b.floor = !sec && splitOk && b.fit && b.fit.top && b.hb >= 19 && b.w >= 44 ? (isBig ? [F + " Boston residents", F + " residents", F] : [F]).find(fits) || null : null;
+      /* the largest block names its two marks in words: the teal part just over its line */
+      const labB = b.fit && b.fit.top ? b.fit.bottom : 0;
+      b.words = !sec && splitOk && isBig && b.ht - 6 - 11 >= labB + 4 ? [Nw + " Boston non-residents", Nw + " non-residents", Nw].find(fits) || null : null;
+    });
+    /* the labels are measured in the page's face: a tiling made while it is still loading is made again once it lands */
+    if (document.fonts && document.fonts.status === "loading" && !tFontWait){ tFontWait = true;
+      document.fonts.ready.then(() => { tFontWait = false; tWidths.clear(); tLay = null;
+        if (isTree() && view && wrap && wrap.clientWidth){ treeLayout(); treePaint(false); treeFill(false); } }); }
+    return (tLay = { key, W: TW, H: TH, GAP, box, cells, big, t3, sec });
+  }
+  const tAria = d => T3() ? d.short + ": " + fmt(d.jobs) + " jobs in Boston and " + fmt(d.residents) + " held by Boston residents." + (splitOk ? " About " + fmt(d.estNon) +
+      " held by non-residents, " + fmt(d.estRes) + " by Boston residents in the city and " + fmt(d.estOut) + " by Boston residents working elsewhere, estimated." : "") :
+    d.short + ": " + fmt(d.jobs) + " jobs in Boston." + (splitOk ? " About " + fmt(d.estRes) + " held by Boston residents and about " + fmt(d.estNon) + " by non-residents, estimated" +
+    (d.nonFloor > 0 ? "; at least " + floorFmt(d.nonFloor) + " by non-residents for certain." : ".") : "");
+  /* the blocks and their words for the tiling; build: the first frame says "jobs" before it says who holds them */
+  function treePaint(build, morph){
+    const L = tLay; if (!L) return;
+    const B = d => L.box.get(d.code), anim = build && !reduced(), ease = d3.easeCubicInOut;
+    if (tView !== "rank") svgT.attr("viewBox", "0 0 " + L.W + " " + L.H).attr("width", L.W).attr("height", L.H);
+    gTree.selectAll("*").interrupt();
+    if (tSwap){ tSwap.stop(); tSwap = null; }
+    const sel = gTree.selectAll("g.wf-tr-cell").data(L.cells, d => d.code);
+    sel.exit().remove();
+    const ent = sel.enter().append("g").attr("class", "wf-tr-cell").attr("tabindex", 0).attr("role", "img").attr("data-row", d => d.code);
+    ent.append("rect").attr("class", "wf-tr-bg"); ent.append("rect").attr("class", "wf-tr-non"); ent.append("rect").attr("class", "wf-tr-res"); ent.append("rect").attr("class", "wf-tr-out");
+    ent.append("line").attr("class", "wf-tr-split"); ent.append("line").attr("class", "wf-tr-split wf-tr-split2"); ent.append("rect").attr("class", "wf-tr-ring");
+    ent.append("text").attr("class", "wf-tr-lab"); ent.append("text").attr("class", "wf-tr-floor"); ent.append("text").attr("class", "wf-tr-words is-on-in");
+    const all = ent.merge(sel).order();
+    all.select(".wf-tr-bg").style("fill", L.sec ? d => colourOf(d.sector) : null);
+    tipBind(all, TREE);
+    /* the morph: each block moves and re-sizes to the other tiling over 0.9s, its parts re-cut, its words after */
+    const MT = morph && !reduced() ? 900 : 0, T = x => MT ? x.transition().duration(MT).ease(ease) : x;
+    ent.attr("transform", d => "translate(" + B(d).x + "," + B(d).y + ")");
+    T(all).attr("transform", d => "translate(" + B(d).x + "," + B(d).y + ")");
+    all.attr("aria-label", tAria);
+    T(all.select(".wf-tr-bg").attr("x", 0).attr("y", 0)).attr("width", d => B(d).w).attr("height", d => B(d).h);
+    all.select(".wf-tr-ring").attr("x", -L.GAP / 2).attr("y", -L.GAP / 2).attr("width", d => B(d).w + L.GAP).attr("height", d => B(d).h + L.GAP);
+    all.select(".wf-tr-split").attr("x1", 0).attr("x2", d => B(d).w).attr("y1", d => B(d).ht).attr("y2", d => B(d).ht)
+      .style("display", d => B(d).ht > 0 && B(d).hb > 0 ? null : "none");
+    all.select(".wf-tr-split2").attr("x1", 0).attr("x2", d => B(d).w).attr("y1", d => B(d).ht + B(d).hm).attr("y2", d => B(d).ht + B(d).hm)
+      .style("display", d => B(d).ho > 0 && B(d).ht + B(d).hm > 0 ? null : "none");
+    all.select(".wf-tr-lab").each(function(d){
+      const f = B(d).fit, t = d3.select(this); t.selectAll("tspan").remove();
+      if (!f){ t.attr("font-size", null); return; }
+      t.attr("font-size", f.s);
+      f.lines.forEach((ln, n) => t.append("tspan").attr("x", TIN).attr("y", f.y0 + tLineY(f.s, n)).text(ln));
+      if (f.count) t.append("tspan").attr("class", "wf-tr-n").attr("x", TIN).attr("y", f.y0 + tCountY(f.s, f.lines.length)).attr("font-size", 13);
+    });
+    all.select(".wf-tr-floor").attr("x", TIN).attr("y", d => B(d).ht + B(d).hm - 5).attr("font-size", 13);
+    all.select(".wf-tr-words").attr("x", TIN).attr("y", d => B(d).ht - 6).attr("font-size", 13);
+    const bg = all.select(".wf-tr-bg"), non = all.select(".wf-tr-non").attr("x", 0).attr("width", d => B(d).w), res = all.select(".wf-tr-res").attr("x", 0).attr("width", d => B(d).w),
+      out = all.select(".wf-tr-out").attr("x", 0).attr("width", d => B(d).w);
+    if (MT){
+      T(non.attr("y", 0)).attr("height", d => B(d).ht);
+      T(res).attr("y", d => B(d).ht).attr("height", d => B(d).hm);
+      T(out).attr("y", d => B(d).ht + B(d).hm).attr("height", d => B(d).ho);
+      bg.style("opacity", 1);
+      all.selectAll(".wf-tr-lab, .wf-tr-floor, .wf-tr-words, .wf-tr-split").style("opacity", 0)
+        .transition().duration(220).delay(MT - 120).ease(ease).style("opacity", 1);
+    } else if (anim){
+      /* 0 to 250ms the blocks, 250 to 850 the two parts meet at the line, 800 to 1000 the words: about 1s */
+      bg.style("opacity", 0).transition().duration(250).delay((d, i) => i * 12).ease(ease).style("opacity", 1);
+      non.attr("y", 0).attr("height", 0).transition().duration(600).delay((d, i) => 250 + i * 12).ease(ease).attr("height", d => B(d).ht);
+      res.attr("y", d => B(d).ht + B(d).hm).attr("height", 0).transition().duration(600).delay((d, i) => 250 + i * 12).ease(ease).attr("y", d => B(d).ht).attr("height", d => B(d).hm);
+      out.attr("y", d => B(d).h).attr("height", 0).transition().duration(600).delay((d, i) => 250 + i * 12).ease(ease).attr("y", d => B(d).ht + B(d).hm).attr("height", d => B(d).ho);
+      all.each(function(d, i){ d3.select(this).selectAll(".wf-tr-lab, .wf-tr-floor, .wf-tr-words, .wf-tr-split").style("opacity", 0)
+        .transition().duration(200).delay(800 + i * 12).ease(ease).style("opacity", 1); });
+    } else {
+      bg.style("opacity", 1);
+      non.attr("y", 0).attr("height", d => B(d).ht);
+      res.attr("y", d => B(d).ht).attr("height", d => B(d).hm);
+      out.attr("y", d => B(d).ht + B(d).hm).attr("height", d => B(d).ho);
+      all.selectAll(".wf-tr-lab, .wf-tr-floor, .wf-tr-words, .wf-tr-split").style("opacity", 1);
+    }
+  }
+  /* the state: the fills by CSS (data-who), the words swapped behind a short fade, never a move */
+  function treeFill(animate){
+    const L = tLay; if (!L || !view) return;
+    const t3 = !!L.t3, on = t3 ? partsOn() : null;
+    const who = !splitOk ? "plain" : t3 ? "tri" : (previewWho || view.who || "both"), lit = litSet(), B = d => L.box.get(d.code);
+    svgT.attr("data-who", who).attr("data-on", on ? on.join(" ") : null).attr("data-mode", L.sec ? "sec" : null);
+    const cells = gTree.selectAll("g.wf-tr-cell").classed("is-dim", d => !!lit && !lit.has(d.code));
+    const words = function(d){
+      const b = B(d), g = d3.select(this);
+      g.selectAll(".wf-tr-split").classed("is-edge", false);
+      if (L.sec){ g.select(".wf-tr-lab").classed("is-on-in", !!b.fit && inkWhite(d.sector)).select(".wf-tr-n").text(who === "res" ? b.cnt.res : who === "non" ? b.cnt.non : b.cnt.both);
+        g.selectAll(".wf-tr-floor, .wf-tr-words").style("display", "none"); return; }
+      if (t3){
+        const has = k => on.indexOf(k) >= 0, many = on.length > 1, key = ALL3.filter(has).join(" ");
+        g.select(".wf-tr-lab").classed("is-on-in", !!b.fit && b.fit.top && has("non")).select(".wf-tr-n").text(b.cnt[key] || "");
+        g.select(".wf-tr-floor").style("display", many && has("res") && b.floor ? null : "none").text(b.floor || "");
+        g.select(".wf-tr-words").style("display", many && has("non") && b.words ? null : "none").text(b.words || "");
+        /* the grey part beside a part put to track takes the dark edge opt-2's floor takes (grey on track is 1.9 to 1) */
+        if (has("res") && !has("non")) g.select(".wf-tr-split:not(.wf-tr-split2)").classed("is-edge", true);
+        if (has("res") && !has("out")) g.select(".wf-tr-split2").classed("is-edge", true);
+        return;
+      }
+      g.select(".wf-tr-lab").classed("is-on-in", !!b.fit && b.fit.top && (who === "both" || who === "non"))
+        .select(".wf-tr-n").text(who === "res" ? b.cnt.res : who === "non" ? b.cnt.non : b.cnt.both);
+      g.select(".wf-tr-floor").style("display", who === "both" && b.floor ? null : "none").text(b.floor || "");
+      g.select(".wf-tr-words").style("display", who === "both" && b.words ? null : "none").text(b.words || "");
     };
-    feats.forEach(function(f){
-      var id = f.properties.place_id, name = f.properties.place_name;
-      var cls = "am-place" + (id === B ? " is-focus" : partners[id] ? " is-partner" : "");
-      var pth = mk("path", { d: geomPath(f.geometry), "class": cls });
-      pth.__tip = tipFor(id, name);
-      gPlaces.appendChild(pth);
-    });
-    if (msaPath) gPlaces.appendChild(msaPath);
-
-    var ctx = ext === "metro"
-      ? { "Framingham":[-71.416,42.279], "Woburn":[-71.152,42.479], "Lynn":[-70.949,42.466],
-          "Salem":[-70.897,42.519], "Norwood":[-71.199,42.194], "Lexington":[-71.226,42.447],
-          "Dedham":[-71.165,42.245], "Natick":[-71.35,42.283], "Randolph":[-71.04,42.163],
-          "Weymouth":[-70.94,42.21] }
-      : { "Medford":[-71.106,42.418], "Malden":[-71.06,42.43], "Chelsea":[-71.03,42.394],
-          "Everett":[-71.05,42.41], "Milton":[-71.07,42.245], "Watertown":[-71.185,42.37],
-          "Dedham":[-71.165,42.245], "Revere":[-70.99,42.42], "Winthrop":[-70.985,42.375] };
-    for (var n in ctx){ var q = P(ctx[n]);
-      el.appendChild(mk("text", { x:q[0], y:q[1], "class":"am-ctx", "text-anchor":"middle" }, n)); }
-
-    var A = P([-71.062, 42.352]);                       /* the downtown anchor */
-    var gFlow = mk("g", { "class":"am-flows" }); el.appendChild(gFlow);
-    var wOf = function(j){ return Math.max(1.2, j / 2100); };
-    /* where each partner's name sits, per window: the metro's window packs
-       the partners closer, so the names step out of one another's way */
-    var lay = ext === "metro"
-      ? { "2511000":{lx:-10,ly:-18,an:"end"}, "2562535":{lx:8,ly:-24,an:"start"},
-          "2555745":{lx:8,ly:22,an:"start"}, "2509210":{lx:-12,ly:40,an:"end"},
-          "2545560":{lx:-14,ly:2,an:"end"}, "2572600":{lx:-6,ly:-18,an:"end"} }
-      : { "2511000":{lx:-14,ly:-22,an:"end"}, "2562535":{lx:10,ly:-30,an:"start"},
-          "2555745":{lx:12,ly:26,an:"start"}, "2509210":{lx:-18,ly:14,an:"end"},
-          "2545560":{lx:-8,ly:10,an:"end"}, "2572600":{lx:-6,ly:-22,an:"end"} };
-    var ceilings = ceilingsFor;
-    var arcs = [];
-    Object.keys(partners).forEach(function(id){
-      var pt = partners[id], c = P(AM_CENTROIDS[id]);
-      var dx = A[0] - c[0], dy = A[1] - c[1], L = Math.hypot(dx, dy);
-      var ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
-      var S0 = [c[0] + ux * 14, c[1] + uy * 14], E0 = [A[0] - ux * 40, A[1] - uy * 40];
-      var mid = [(S0[0] + E0[0]) / 2, (S0[1] + E0[1]) / 2], bend = L * 0.16;
-      var drawOne = function(dir, jobs, ceiling){
-        var sign = dir === "in" ? 1 : -1;
-        var ctl = [mid[0] + nx * bend * sign, mid[1] + ny * bend * sign];
-        var from = dir === "in" ? S0 : E0, to = dir === "in" ? E0 : S0;
-        var w = ceiling ? 1 : wOf(jobs);
-        var d = "M" + from[0].toFixed(1) + "," + from[1].toFixed(1) +
-                " Q" + ctl[0].toFixed(1) + "," + ctl[1].toFixed(1) +
-                " " + to[0].toFixed(1) + "," + to[1].toFixed(1);
-        var path = mk("path", { d:d, "class":"am-flow is-" + dir, "stroke-width": w.toFixed(1) });
-        if (ceiling) path.setAttribute("stroke-dasharray", "2 4");
-        path.__tip = { head: dir === "in" ? pt.name + " → Boston" : "Boston → " + pt.name,
-          body: ceiling ? "under " + fmtC(ceiling) + " jobs (not in the top five)" : fmtC(jobs) + " jobs" };
-        arcs.push({ path:path, w:w });
-        var tx = to[0] - ctl[0], ty = to[1] - ctl[1], tl = Math.hypot(tx, ty);
-        var ax = tx / tl, ay = ty / tl, hx = -ay, hy = ax;
-        var hs = ceiling ? 5 : Math.max(7, w * 1.5), hb = ceiling ? 3 : Math.max(4, w * 0.95);
-        var tip = [to[0] + ax * hs, to[1] + ay * hs];
-        var pts = tip[0].toFixed(1) + "," + tip[1].toFixed(1) + " " +
-          (to[0] + hx * hb).toFixed(1) + "," + (to[1] + hy * hb).toFixed(1) + " " +
-          (to[0] - hx * hb).toFixed(1) + "," + (to[1] - hy * hb).toFixed(1);
-        arcs.push({ head: mk("polygon", { points:pts, "class":"am-head is-" + dir }) });
-        if (!ceiling && !reduced())
-          arcs.push({ dash: mk("path", { d:d, "class":"am-dash", "stroke-width": (w * 0.55).toFixed(1) }) });
-      };
-      if (pt["in"] != null) drawOne("in", pt["in"]); else drawOne("in", 0, ceilings[id]["in"]);
-      if (pt["out"] != null) drawOne("out", pt["out"]); else drawOne("out", 0, ceilings[id]["out"]);
-
-      var l = lay[id], lx = c[0] + l.lx, ly = c[1] + l.ly;
-      el.appendChild(mk("text", { x:lx, y:ly, "class":"am-pname", "text-anchor":l.an }, pt.name));
-      var v = mk("text", { x:lx, y:ly + 14, "class":"am-pval", "text-anchor":l.an });
-      v.appendChild(mk("tspan", { "class":"is-in" }, pt["in"] != null ? fmtK(pt["in"]) : "<" + fmtK(ceilings[id]["in"])));
-      v.appendChild(mk("tspan", {}, " in · "));
-      v.appendChild(mk("tspan", { "class":"is-out" }, pt["out"] != null ? fmtK(pt["out"]) : "<" + fmtK(ceilings[id]["out"])));
-      v.appendChild(mk("tspan", {}, " out"));
-      el.appendChild(v);
-    });
-    /* thick first so the thin ones sit on top; dashes and heads above all */
-    arcs.filter(function(a){ return a.path; }).sort(function(a, b){ return b.w - a.w; })
-      .forEach(function(a){ gFlow.appendChild(a.path); });
-    arcs.filter(function(a){ return a.dash; }).forEach(function(a){ gFlow.appendChild(a.dash); });
-    arcs.filter(function(a){ return a.head; }).forEach(function(a){ gFlow.appendChild(a.head); });
-
-    /* the city's own name sits in its southern half, lower still on the
-       metro's window where the partners' names crowd the centre */
-    var bl = P(ext === "metro" ? [-71.06, 42.268] : [-71.065, 42.300]);
-    el.appendChild(mk("text", { x:bl[0], y:bl[1], "class":"am-pname is-focus", "text-anchor":"middle" }, "Boston"));
-    el.appendChild(mk("text", { x:bl[0], y:bl[1] + 15, "class":"am-pval", "text-anchor":"middle" },
-      fmtK(687736) + " jobs · " + fmtK(334026) + " resident workers"));
-
-    /* hover: the same reading the sample carries in each arc's title, in
-       the tool's own tip card */
-    if (wrap && tipEl){
-      var place = function(ev){
-        var hr = wrap.getBoundingClientRect();
-        var x = ev.clientX - hr.left + 14, y = ev.clientY - hr.top - 10;
-        if (x + tipEl.offsetWidth > hr.width) x = ev.clientX - hr.left - tipEl.offsetWidth - 14;
-        tipEl.style.left = Math.max(0, x) + "px";
-        tipEl.style.top = Math.max(0, Math.min(y, hr.height - tipEl.offsetHeight)) + "px";
-      };
-      gFlow.addEventListener("mousemove", function(ev){
-        var t = ev.target.closest(".am-flow"); if (!t || !t.__tip){ tipEl.hidden = true; return; }
-        tipEl.innerHTML = "<strong>" + t.__tip.head + "</strong><div class=\"tip-row\"><span>" +
-          t.__tip.body + "</span></div>";
-        tipEl.hidden = false; place(ev);
-      });
-      gFlow.addEventListener("mouseleave", function(){ tipEl.hidden = true; });
-      gPlaces.addEventListener("mousemove", function(ev){
-        var t = ev.target.closest(".am-place"); if (!t || !t.__tip){ tipEl.hidden = true; return; }
-        var d = t.__tip;
-        tipEl.innerHTML = "<strong>" + d.head + "</strong>" +
-          (d.rows || []).map(function(r){ return '<div class="tip-row"><span>' + r[0] +
-            '</span><span>' + r[1] + '</span></div>'; }).join("") +
-          (d.note ? '<p class="tip-foot">' + d.note + '</p>' : "");
-        tipEl.hidden = false; place(ev);
-        [].forEach.call(gPlaces.querySelectorAll(".am-place"), function(p){ p.classList.toggle("is-hot", p === t); });
-      });
-      gPlaces.addEventListener("mouseleave", function(){
-        tipEl.hidden = true;
-        [].forEach.call(gPlaces.querySelectorAll(".am-place"), function(p){ p.classList.remove("is-hot"); });
-      });
+    const texts = gTree.selectAll(".wf-tr-lab, .wf-tr-floor, .wf-tr-words");
+    if (tSwap){ tSwap.stop(); tSwap = null; if (!animate || reduced()) texts.interrupt().style("opacity", 1); }
+    if (!animate || reduced()){ cells.each(words); return; }
+    /* a colour tween of the words would pass through unreadable greys: out, swap, in */
+    texts.interrupt().transition().duration(120).ease(d3.easeCubicInOut).style("opacity", 0);
+    tSwap = d3.timeout(() => { tSwap = null; cells.each(words); texts.transition().duration(180).ease(d3.easeCubicInOut).style("opacity", 1); }, 125);
+  }
+  const WHO3 = k => ({ non: (M4() ? NON_M4 : "Boston non-residents") + ", " + fmt(A.in), res: "Boston residents in the city, " + fmt(A.liveWork), out: "Boston residents working elsewhere, " + fmt(A.out),
+    rest: "people who neither live nor work in Boston, " + fmt(skRest()) })[k];
+  /* the drawing's name says the beat's jobs, the view and the year (2026-10-28): beat 5's are those in Boston or held by
+     its residents */
+  /* opt-3's ranking says its order with its view (2026-10-28), in its blank's words */
+  const rankAs = () => { if (tView !== "rank") return "as a treemap"; const s = b4 === "sankey" && document.getElementById(T3() ? "wfRkSort3" : "wfRkSort");
+    return "as a ranking" + (s && s.selectedIndex >= 0 ? " sorted by " + s.options[s.selectedIndex].text : ""); };
+  /* beat 5's under opt-3 (2026-11-03) are the metro's */
+  const t3Jobs = () => M4() ? "All " + fmt(M.jobs) + " jobs in Boston Metro" : "All " + fmt(A.jobs + A.out) + " jobs in Boston or held by its residents";
+  function treeName(){ if (!treeEl) return; const as = rankAs();
+    treeEl.setAttribute("aria-label", T3() ? t3Jobs() + ", by sector, " + as + ", " + year
+      : "All " + fmt(A.jobs) + " jobs in Boston by sector, " + as + ", " + year); }
+  function treeLive(){
+    treeName();
+    const live = document.getElementById("miLive"); if (!live || !view) return;
+    const as = rankAs();
+    if (T3()){ live.textContent = t3Jobs() + ", by sector, " + as + ", " + year + ". Showing " +
+      (M4() && (view.on3 || ALL3).length === ALL3.length ? SK4 : (view.on3 || ALL3)).map(WHO3).join("; ") + ". Each sector’s split is estimated."; return; }
+    const w = view.who || "both";
+    live.textContent = w === "res" ? "Showing Boston residents: " + fmt(A.liveWork) + " of the " + fmt(A.jobs) + " jobs, about one in four. Non-residents hidden. Each sector’s part is estimated."
+      : w === "non" ? "Showing Boston non-residents: " + fmt(A.in) + " of the " + fmt(A.jobs) + " jobs, about three in four. Boston residents hidden. Each sector’s part is estimated."
+      : "All " + fmt(A.jobs) + " jobs in Boston by sector, " + as + ", " + year + ": Boston residents hold " + fmt(A.liveWork) + " and non-residents who commute in " + fmt(A.in) + ". Each sector’s split is estimated.";
+  }
+  let tMode = null;
+  function treeDraw(animate, was){
+    const mode = T3() ? "t3" : "t2", morph = was && tMode && tMode !== mode && animate;
+    was = was && tMode === mode; tMode = mode;
+    const prev = tLay, L = treeLayout();
+    /* beat 4's sectors re-tile to the groups ticked (2026-11-03): each block moves and re-sizes to its new place */
+    const retile = was && animate && L && L.sec && prev && prev.sec && L !== prev && prev.W === L.W && prev.H === L.H;
+    if (L){
+      /* the frame's width is this tiling's: the resize watcher has nothing to redo, and a build is not cut short */
+      if (wrap && wrap.clientWidth) lw = wrap.clientWidth;
+      if (!was || L !== prev){ treePaint(animate && !was && !morph && tView !== "rank", (morph || retile) && tView !== "rank"); treeFill(false); }
+      else treeFill(animate);
     }
-    requestAnimationFrame(declutter);
+    viewSync(); if (tView === "rank") rankDraw(animate);
+    rowsSync(); captionSync(); tableSync(); treeLive();
+    fig.dataset.adminReading = view.reading; fig.dataset.adminSort = view.sort;
   }
+  /* the blocks' and the ranking's rows' hands: the split's card under beat 1's head */
+  const TREE = { key: d => d.code, html: treeHtml, map: () => true, on: d => markOn(d.code), at: el => atMid(el.querySelector(".wf-tr-bg")) };
+  const RANK = { key: d => d.code, html: treeHtml, map: () => true, on: d => markOn(d.code), at: el => atEnd(el.querySelector(".wf-rk-hl")) };
 
-  /* On a phone the names stand at the 11px floor, about twice their drawn
-     size against the map, so the figures under them and the context towns
-     are left to the tip (CSS), and a name that would land on another steps
-     down until it clears. */
-  var PHONE_MQ = window.matchMedia ? matchMedia("(max-width: 599px)") : null;
-  function declutter(){
-    var names = [].slice.call(el.querySelectorAll(".am-pname"));
-    names.forEach(function(t){ t.removeAttribute("transform"); });
-    if (!PHONE_MQ || !PHONE_MQ.matches || !names.length) return;
-    var boxes = names.map(function(t){ var b = t.getBBox(); return { t: t, x: b.x, y: b.y, w: b.width, h: b.height, focus: t.classList.contains("is-focus") }; });
-    boxes.sort(function(a, b){ return (b.focus - a.focus) || (a.y - b.y); });
-    var placed = [];
-    boxes.forEach(function(b){
-      var dy = 0, guard = 0, hit;
-      do {
-        hit = null;
-        for (var i = 0; i < placed.length; i++){ var p = placed[i];
-          if (b.x < p.x + p.w + 6 && b.x + b.w + 6 > p.x && b.y + dy < p.y + p.h && b.y + dy + b.h > p.y){ hit = p; break; } }
-        if (hit) dy = hit.y + hit.h + 2 - b.y;
-      } while (hit && ++guard < 10);
-      if (dy) b.t.setAttribute("transform", "translate(0," + dy.toFixed(1) + ")");
-      placed.push({ x: b.x, y: b.y + dy, w: b.w, h: b.h });
+  /* ---- the treemaps' ranking (2026-10-27, Nil: "in both treemaps, provide an option to view as bars (similar to first two
+     beats of this section). make sure color and icons are always follow the same logic"): "shown as a [ranking]", beat 1's
+     bars in the same svg, in screen px and the treemap's height (a phone runs longer and folds at ten). Each bar stacks
+     the parts shown, in the blocks' order and colours (non-residents, Boston residents, those working elsewhere), from
+     zero; the rows sort by what is shown and the axis follows it, so a toggle re-ranks the work. Opt-3's sentence asks
+     the order, the total or one group's jobs (2026-10-28); opt-2's ranking gives each group's jobs in columns at the
+     right, opt-3's in the card, under the key's marks, its plot running to the edge as beats 1 to 3's (2026-10-28,
+     Nil: "in sankey options: change the bar design so that we won't see the column. instead of columns, put that info
+     with the same graphic to the tooltip"). ---- */
+  const qView = location.search.match(/[?&]b4view=(map|rank)\b/), qSkView = location.search.match(/[?&]b4skview=(sankey|rank)\b/);
+  /* tView is the view the treemap engine draws: opt-2's own choice, or the ranking when opt-3 asks for its bars */
+  let tViewTree = qView ? qView[1] : "map", skView = qSkView ? qSkView[1] : "sankey", tView = tViewTree;
+  /* beat 6's view under opt-3 (2026-10-28, Nil: "6/7: also give options to sankey and bar like the other ones. But this
+     time, default to bar"): its gain bars, the "ranking", or its flow, the "flow diagram"; ?b6view=flow opens on the flow.
+     The reader's choice is kept through the year, the beats around it and back */
+  /* the flow is retired (2026-11-04): beat 6 is the two-way bars under every option, and ?b6view is no longer read */
+  let b6View = "rank";
+  const viewEff = () => { tView = b4 === "sankey" ? "rank" : tViewTree; };
+  const gRank = svgT.append("g").attr("class", "wf-rk").style("display", "none");
+  const gRankAx = gRank.append("g"), gRankRows = gRank.append("g").attr("class", "wf-rk-rows").attr("tabindex", -1);
+  const vSels = [document.getElementById("wfTView"), document.getElementById("wfTView3")].filter(Boolean);
+  /* the order (2026-10-28): the total shown, or under opt-3 one group's jobs, its blank's choice (rkSort); opt-2 sorts by
+     what its toggles show. The group the rows are sorted by stands first in each bar, at the zero line, so the lengths
+     the order compares start together */
+  const rankBy = on => b4 === "sankey" && view.rkSort && view.rkSort !== "all" && on.indexOf(view.rkSort) >= 0 ? view.rkSort : null;
+  const rankOrder = (on, by) => { const v = by ? d => partVal(d, by) : d => sumOn(d, on); return rows.slice().sort((a, b) => v(b) - v(a) || b.jobs - a.jobs); };
+  /* the columns' heads (2026-10-28): the longer words where the plot keeps two fifths of the room right of the names, else
+     the shorter, as opt-1's; the group's swatch and icon in front, as the key had them. Where the shorter words still leave
+     the plot under a quarter of that room (beat 5's three columns in a frame under about 1300px: a phone's bars were 37px
+     long), the icon stands down and the swatch and the words stay: every column and its name are kept */
+  const RK_HEAD = { non: ["Non-residents"], res: ["Residents"], out: ["Working elsewhere", "Elsewhere"] }, RK_ICO = { non: "in", res: "both", out: "out" };
+  const RK_NAME = { non: "Boston non-residents", res: "Boston residents in the city", out: "Boston residents working elsewhere", rest: "people who neither live nor work in Boston" };
+  const rkName = k => k === "non" && M4() ? NON_M4 : RK_NAME[k];
+  /* a list in words: "a", "a and b", "a, b, c and d" */
+  const andList = l => l.length > 1 ? l.slice(0, -1).join(", ") + " and " + l[l.length - 1] : l.join("");
+  function viewSync(){
+    const rank = tView === "rank";
+    gTree.style("display", rank ? "none" : null); gRank.style("display", rank ? null : "none");
+    svgT.attr("data-view", tView); vSels.forEach(v => { v.value = tViewTree; });
+    if (!rank){ panSync(false); if (tLay) svgT.attr("viewBox", "0 0 " + tLay.W + " " + tLay.H).attr("width", tLay.W).attr("height", tLay.H); }
+  }
+  function rankDraw(animate){
+    const TW = wrap ? wrap.clientWidth : 0; if (!TW || !view) return;
+    /* a new order moves the rows as opt-1's sort does (2026-10-28): 950ms, each row 18ms after the one over it */
+    const on = partsOn(), by = rankBy(on), lit = litSet(), dur = animate && !reduced() ? 950 : 0, ease = d3.easeCubicInOut;
+    const all = rankOrder(on, by), n = all.length, idx = {}; all.forEach((d, i) => { idx[d.code] = i; });
+    const delay = d => dur ? idx[d.code] * 18 : 0, tr = (sel, d) => dur ? sel.transition().duration(dur).ease(ease).delay(delay(d)) : sel;
+    /* beats 1 to 3's bars in px (2026-10-27): the frame's width, or 704px panned across in a narrower frame, with u the
+       drawing's unit (880 across); every row, 21u apart from 62u, a bar 14u thick, the head and the gutter as opt-1's */
+    const panned = panSync(true), RW = panned ? Math.round(PAN_MIN * typeK()) : TW, u = RW / W, H = Math.round(H0 * u), yEnd = (BMT + PITCH * n) * u;
+    const gut = Math.max(GUT_MIN * u, Math.min(GUT_MAX * u, Math.ceil(Math.max.apply(null, all.map(d => textPx(d.short, 700)))) + 12 * u));
+    const X0 = gut + 12 * u, K = typeK();
+    /* the columns (2026-10-28, Nil: "change the design of the bars so it looks like the previous bars like there are
+       columns showing the data"): one for each of the beat's groups, laid from 874u leftwards 16u apart as opt-1's, each
+       as wide as its head or its widest value; a group the toggles or an answer leave out keeps its column. Opt-2's
+       ranking alone has them (2026-10-28, Nil: "in sankey options: change the bar design so that we won't see the
+       column"): under opt-3 the groups' jobs are the card's rows, the key names the colours, and the plot ends 8u and
+       the widest total short of the right edge, as beats 1 to 3's bars without columns do */
+    const parts = M4() ? SK4 : T3() ? ALL3 : ["non", "res"], SW = 13 * K, GAP = 5, ICO_H = 18 * K, icoW = k => (k === "res" ? 15 : 26) * K, sec = SEC(), withCols = b4 !== "sankey" && !sec;
+    const colsAt = (vi, bare) => { let right = COL_R * u; const out = [];
+      for (let i = parts.length - 1; i >= 0; i--){ const k = parts[i], hs = RK_HEAD[k], head = hs[Math.min(vi, hs.length - 1)];
+        const w = Math.max(SW + GAP + (bare ? 0 : icoW(k) + GAP) + textPx(head, 600), Math.max.apply(null, all.map(d => textPx(fmt(partVal(d, k)), 500))));
+        out.unshift({ k, head, bare, right, left: right - w }); right -= w + 16 * u; }
+      return out; };
+    const plotShare = cs => (cs[0].left - 40 * u - X0) / (COL_R * u - X0);
+    /* the shorter words first, then the heads without their icons (the swatch and the words stay): where the plot would
+       be under a quarter of the room, and on a panned drawing under two fifths (2026-10-28), where beat 4's two heads,
+       which have no shorter words, left its plot 36% */
+    let cols = withCols ? colsAt(0) : [];
+    if (cols.length && plotShare(cols) < .4) cols = colsAt(1);
+    if (cols.length && plotShare(cols) < (panned ? .4 : .25)) cols = colsAt(1, true);
+    /* the plot ends 40u before them, or sooner where a total, 8u past its bar's end, would come within 16u of them. The
+       axis's end is the largest of what is shown in any year (2026-10-27), and the room is measured over every year, so
+       the axis holds still when the year changes. Without columns (2026-10-28) the totals end 8u short of the edge */
+    const dom = (d3.max(allYears, Y => d3.max(Y.rows, d => sumOn(d, on))) || 1) * 1.04, C = cols.length ? cols[0].left - 16 * u : COL_R * u;
+    let X1 = cols.length ? cols[0].left - 40 * u : C - 8 * u - Math.max.apply(null, allYears.map(Y => d3.max(Y.rows, d => textPx(sumLab(d, on), 600))));
+    allYears.forEach(Y => Y.rows.forEach(d => { const f = sumOn(d, on) / dom; if (f > 0) X1 = Math.min(X1, X0 + (C - 8 * u - textPx(sumLab(d, on), 600) - X0) / f); }));
+    const x = d3.scaleLinear().domain([0, dom]).range([X0, X1]);
+    svgT.attr("viewBox", "0 0 " + RW + " " + H).attr("width", RW).attr("height", H);
+    /* the head: its words on 16u, a rule on 26u under the plot and under each column, the ticks on 48u (every other one
+       where the plot is narrow, as opt-1's), the grid from 54u with the zero line dashed. The axis's title in full where
+       it ends short of the first column, else as opt-1's counts have it */
+    gRankAx.selectAll("*").remove();
+    const axt = (M4() ? "Jobs in Boston Metro, " : T3() ? "Jobs in Boston or held by its residents, " : sec && on.length === 1 ? (on[0] === "res" ? "Residents’ jobs in Boston, " : "Non-residents’ jobs in Boston, ") : "Jobs in Boston, ") + year;
+    gRankAx.append("text").attr("class", "wf-rk-axt").attr("x", X0).attr("y", HEAD_Y * u).text(textPx(axt, 600) <= C - X0 ? axt : "Jobs, " + year);
+    [[X0, X1]].concat(cols.map(c => [c.left, c.right])).forEach(([a, b]) => gRankAx.append("line").attr("class", "wf-rk-rule").attr("x1", a).attr("x2", b).attr("y1", RULE_Y * u).attr("y2", RULE_Y * u));
+    const tks = x.ticks(4), every = tks.length > 1 ? Math.max(1, Math.ceil(52 / (x(tks[1]) - x(tks[0])))) : 1;
+    tks.filter((v, i) => i % every === 0).forEach(v => { const xx = x(v);
+      gRankAx.append("line").attr("class", v ? "wf-rk-grid" : "wf-rk-base").attr("x1", xx).attr("x2", xx).attr("y1", GRID_TOP * u).attr("y2", yEnd);
+      gRankAx.append("text").attr("class", "wf-rk-tick").attr("x", xx).attr("y", TICK_Y * u).attr("text-anchor", "middle").text(fmt(v)); });
+    /* each column's head: its words at its right edge, the icon 5px before them and the swatch 5px before that, on the
+       words' middle. With them the legend under the chart, and a phone's foot words under the rows, stand down */
+    cols.forEach(c => { const g = gRankAx.append("g").attr("class", "wf-rk-colh" + (on.indexOf(c.k) < 0 ? " is-off" : ""));
+      const iw = c.bare ? -GAP : icoW(c.k), ix = c.right - textPx(c.head, 600) - GAP - iw, cy = HEAD_Y * u - 13 * K * .35;
+      g.append("text").attr("class", "wf-rk-head").attr("x", c.right).attr("y", HEAD_Y * u).attr("text-anchor", "end").text(c.head);
+      const s = c.bare ? null : ico(RK_ICO[c.k]); if (s){ s.setAttribute("width", iw); s.setAttribute("height", ICO_H); s.style.width = iw + "px"; s.style.height = ICO_H + "px";
+        s.setAttribute("x", ix); s.setAttribute("y", cy - ICO_H / 2); g.node().appendChild(s); }
+      /* the key's swatch: 13px with a 2px edge in its colour, filled while its group is shown */
+      g.append("rect").attr("class", "wf-rk-sw wf-rk-sw--" + c.k).attr("x", ix - GAP - SW + 1).attr("y", cy - SW / 2 + 1).attr("width", SW - 2).attr("height", SW - 2).attr("rx", 2); });
+    const colOf = {}; cols.forEach(c => { colOf[c.k] = c; });
+    const sel = gRankRows.selectAll("g.wf-rk-row").data(all, d => d.code);
+    sel.exit().remove();
+    const ent = sel.enter().append("g").attr("class", "wf-rk-row").attr("tabindex", 0).attr("role", "img").attr("data-row", d => d.code)
+      .attr("transform", d => "translate(0," + (BMT + PITCH * idx[d.code]) * u + ")");
+    ent.append("rect").attr("class", "wf-rk-hot");
+    ent.append("text").attr("class", "wf-rk-name");
+    SK4.forEach(k => ent.append("rect").attr("class", "wf-rk-seg wf-rk-seg--" + k).attr("x", X0).attr("width", 0));
+    ent.append("rect").attr("class", "wf-rk-hl").attr("x", X0).attr("width", 0);
+    ent.append("text").attr("class", "wf-rk-val");
+    ALL3.forEach(k => ent.append("text").attr("class", "wf-rk-col wf-rk-col--" + k).attr("text-anchor", "end"));
+    const rowsG = ent.merge(sel).order();
+    tipBind(rowsG, RANK);
+    rowsG.each(function(d){ tr(d3.select(this), d).attr("transform", "translate(0," + (BMT + PITCH * idx[d.code]) * u + ")"); });
+    rowsG.classed("is-dim", d => !!lit && !lit.has(d.code))
+      .attr("aria-label", d => d.short + ": " + (sumEst(on) ? "about " : "") + sumLab(d, on) + " jobs, " + (M4() ? andList : l => l.join(" and "))(on.map(rkName)) + (sumEst(on) ? ", estimated" : "") +
+        "; by estimate, " + parts.map(k => rkName(k) + " " + fmt(partVal(d, k))).join(", "));
+    rowsG.select(".wf-rk-hot").attr("x", 0).attr("y", 0).attr("width", RW).attr("height", PITCH * u);
+    const nameY = (PITCH / 2 + 4) * u, barY = (PITCH / 2 - BBAR / 2) * u, barH = BBAR * u;
+    rowsG.select(".wf-rk-name").attr("x", gut - 10 * u).attr("y", nameY).attr("text-anchor", "end").text(d => fitText(d.short, gut - 10 * u));
+    /* the parts stack from zero a unit apart, no edge drawn, so the bar keeps its thickness; 2u at least in all. In the
+       blocks' order, or with the group sorted by first */
+    const stack = by ? [by].concat(SK4.filter(k => k !== by)) : SK4;
+    rowsG.each(function(d){
+      const g = d3.select(this), tot = sumOn(d, on), L = tot > 0 ? Math.max(2 * u, x(tot) - X0) : 0, at = c => X0 + (tot > 0 ? c / tot * L : 0);
+      /* (no gap in a bar too short to hold one: it keeps its 2u) */
+      const last = stack.filter(k => on.indexOf(k) >= 0 && partVal(d, k) > 0).pop(), gap = L >= 6 * u ? u : 0;
+      let cum = 0;
+      /* beat 4's under opt-2 (2026-11-03): one bar in its sector's colour, the groups ticked together */
+      if (sec) SK4.forEach(k => { tr(g.select(".wf-rk-seg--" + k).style("fill", k === "non" ? colourOf(d.sector) : null), d).attr("y", barY).attr("height", barH).attr("x", X0).attr("width", k === "non" ? L : 0); });
+      else stack.forEach(k => { const v = on.indexOf(k) >= 0 ? partVal(d, k) : 0, x0 = at(cum), x1 = at(cum + v); cum += v;
+        tr(g.select(".wf-rk-seg--" + k).style("fill", null), d).attr("y", barY).attr("height", barH).attr("x", x0).attr("width", Math.max(0, x1 - x0 - (k === last ? 0 : gap))); });
+      tr(g.select(".wf-rk-hl"), d).attr("y", barY).attr("height", barH).attr("x", X0).attr("width", L);
+      tr(g.select(".wf-rk-val").text(sumLab(d, on)).attr("y", nameY).attr("text-anchor", "start"), d).attr("x", X0 + L + 8 * u);
+      /* the columns' values: each group's jobs in the sector, estimated; a group left out keeps its values, quieter */
+      ALL3.forEach(k => { const c = colOf[k];
+        g.select(".wf-rk-col--" + k).attr("x", c ? c.right : 0).attr("y", nameY).classed("is-off", on.indexOf(k) < 0).text(c ? fmt(partVal(d, k)) : ""); });
     });
   }
-  el.addEventListener("chartscale", declutter);
-  if (PHONE_MQ){ if (PHONE_MQ.addEventListener) PHONE_MQ.addEventListener("change", declutter); else if (PHONE_MQ.addListener) PHONE_MQ.addListener(declutter); }
+  /* the two sentences' blanks are one choice: a treemap plays its build as it comes back */
+  vSels.forEach(v => v.addEventListener("change", () => {
+    tViewTree = v.value === "rank" ? "rank" : "map"; viewEff(); fitHead(); tipHide(true); pinned = null; hot = null;
+    if (!isTree()) return;
+    if (tView === "map"){ viewSync(); treePaint(true); treeFill(false); rowsSync(); captionSync(); tableSync(); treeLive(); }
+    else paint(true);
+  }));
 
-  window.AMMAP = { draw: function(){
-    if (drawnExt === ext) return;
-    if (typeof XCH_GEO !== "undefined" && XCH_GEO.loaded) return draw(XCH_GEO.places);
-    if (window.XCH_GEO_RAW && XCH_GEO_RAW.places) return draw(XCH_GEO_RAW.places);
-    if (typeof loadXchGeo === "function") loadXchGeo(function(){ draw(XCH_GEO.places); });
-  }, setExtent: function(e){
-    e = e === "metro" ? "metro" : "city";
-    if (e === ext) return;
-    ext = e;
-    /* redraw only if the map is the figure on screen; otherwise the next
-       draw() picks the new window up */
-    if (el.style.display !== "none" && drawnExt) { drawnExt = null; window.AMMAP.draw(); }
-  } };
-})();
 
-/* ---------------------------------------------------------------------
-   Beat 9 — the dial: one number per sector, jobs here per resident's job
-
-   The sample's geometry to the unit: a half ring from 0.4× to 4× on a log
-   scale, four zones with their names along the outside, ticks inside,
-   a dashed ghost at the city's overall reading, and a needle turned by a
-   CSS rotation so it swings rather than jumps. Colour follows meaning:
-   orange where residents outnumber jobs, teal where jobs outnumber
-   residents, grey where the two are close.
---------------------------------------------------------------------- */
-(function(){
-  var svg = document.getElementById("amGaugeSvg"), chips = document.getElementById("amChips");
-  if (!svg || !chips) return;
-  var $ = function(id){ return document.getElementById(id); };
-  var fmtK = function(n){ return window.fmtCount(n); };
-  var fmtC = function(n){ return window.fmtCount(n); };
-  var NS = "http://www.w3.org/2000/svg";
-  var mk = function(n, a, txt){ var e = document.createElementNS(NS, n);
-    for (var k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
-  var tok = function(n, fb){ var v = getComputedStyle(document.documentElement)
-    .getPropertyValue(n).trim(); return v || fb; };
-  var C_IN = tok("--geo-city", "#255862"), C_OUT = tok("--orange", "#e76565");
-  var C_INL = "#8fb5bb", C_BAL = tok("--border-strong", "#c3ccce");
-  var MSA_JOBS = 2747304, LIVEWORK = 179122;
-
-  var ALL = { n:"Boston, all sectors", j:AM_TOT.jobs, r:AM_TOT.res, share:AM_TOT.jobs / MSA_JOBS, all:true };
-  var rows = AM_SECTORS.slice().sort(function(a, b){ return b.j - a.j; });
-  var ratioColor = function(r){ return r < 0.8 ? C_OUT : r <= 1.25 ? C_BAL : r < 2 ? C_INL : C_IN; };
-
-  /* the sector list, each with its reading and the colour of that reading */
-  [ALL].concat(rows).forEach(function(d){
-    var b = document.createElement("button");
-    b.type = "button"; b.className = "am-chip" + (d.all ? " is-all" : ""); b.dataset.n = d.n;
-    b.setAttribute("aria-pressed", "false");
-    var r = d.j / d.r;
-    b.innerHTML = "<span>" + d.n + "</span><span class=\"r\"><i style=\"background:" + ratioColor(r) +
-      "\"></i>" + r.toFixed(2) + "×</span>";
-    b.addEventListener("click", function(){ select(d); });
-    chips.appendChild(b);
-  });
-
-  var G = { cx:260, cy:250, r:190, rIn:150, min:0.4, max:4 };
-  var ang = function(v){ return Math.PI - (Math.log(v) - Math.log(G.min)) /
-    (Math.log(G.max) - Math.log(G.min)) * Math.PI; };
-  var pt = function(a, r){ return [G.cx + Math.cos(a) * r, G.cy - Math.sin(a) * r]; };
-  var arcPath = function(v0, v1, r0, r1){
-    var a0 = ang(v0), a1 = ang(v1);
-    var p0 = pt(a0, r1), p1 = pt(a1, r1), p2 = pt(a1, r0), p3 = pt(a0, r0);
-    return "M" + p0[0] + "," + p0[1] + " A" + r1 + "," + r1 + " 0 0 1 " + p1[0] + "," + p1[1] +
-           " L" + p2[0] + "," + p2[1] + " A" + r0 + "," + r0 + " 0 0 0 " + p3[0] + "," + p3[1] + "Z";
-  };
-  while (svg.firstChild) svg.removeChild(svg.firstChild);
-  var zones = [
-    { v0:0.4,  v1:0.8,  fill:C_OUT, label:"Dormitory" },
-    { v0:0.8,  v1:1.25, fill:C_BAL, label:"Balanced" },
-    { v0:1.25, v1:2,    fill:C_INL, label:"Importer" },
-    { v0:2,    v1:4,    fill:C_IN,  label:"Hub" }
-  ];
-  zones.forEach(function(z){ svg.appendChild(mk("path", { d:arcPath(z.v0, z.v1, G.rIn, G.r), fill:z.fill, "class":"zone" })); });
-  zones.forEach(function(z){
-    var mid = Math.exp((Math.log(z.v0) + Math.log(z.v1)) / 2), a = ang(mid), q = pt(a, G.r + 14);
-    var deg = -(a * 180 / Math.PI - 90);
-    svg.appendChild(mk("text", { x:q[0], y:q[1], "class":"zonelbl", "text-anchor":"middle",
-      transform:"rotate(" + deg.toFixed(1) + " " + q[0] + " " + q[1] + ")" }, z.label));
-  });
-  [0.5, 1, 2, 4].forEach(function(v){
-    var a = ang(v), q0 = pt(a, G.rIn - 2), q1 = pt(a, G.rIn - 9), qt = pt(a, G.rIn - 24);
-    svg.appendChild(mk("line", { x1:q0[0], y1:q0[1], x2:q1[0], y2:q1[1], "class":"tick" }));
-    svg.appendChild(mk("text", { x:qt[0], y:qt[1] + 4, "class":"ticklbl", "text-anchor":"middle" }, v + "×"));
-  });
-  var ga = ang(ALL.j / ALL.r), g0 = pt(ga, G.rIn - 4), g1 = pt(ga, G.r + 4);
-  svg.appendChild(mk("line", { x1:g0[0], y1:g0[1], x2:g1[0], y2:g1[1], "class":"ghost" }));
-  svg.appendChild(mk("text", { x:G.cx, y:G.cy + 88, "class":"ghostlbl", "text-anchor":"middle" },
-    "Dashed marker: Boston overall, " + (ALL.j / ALL.r).toFixed(2) + "×"));
-  var needle = mk("line", { x1:G.cx, y1:G.cy, x2:G.cx + G.rIn - 14, y2:G.cy, "class":"needle" });
-  svg.appendChild(needle);
-  svg.appendChild(mk("circle", { cx:G.cx, cy:G.cy, r:6, "class":"pivot" }));
-  var big = mk("text", { x:G.cx, y:G.cy + 40, "class":"big", "text-anchor":"middle" }, "");
-  svg.appendChild(big);
-  svg.appendChild(mk("text", { x:G.cx, y:G.cy + 70, "class":"biglbl", "text-anchor":"middle" },
-    "jobs in Boston per resident worker in the sector"));
-
-  function select(d){
-    var r = d.j / d.r, deg = -(ang(r) * 180 / Math.PI);
-    [].forEach.call(chips.querySelectorAll(".am-chip"), function(b){
-      b.setAttribute("aria-pressed", String(b.dataset.n === d.n)); });
-    needle.style.transform = "rotate(" + deg.toFixed(2) + "deg)";
-    needle.style.stroke = ratioColor(r);
-    big.textContent = r.toFixed(2) + "×";
-    var net = d.j - d.r;
-    var kind = r > 1.1 ? "in" : r < 0.9 ? "out" : "bal";
-    var nm = d.all ? "workers" : d.n.toLowerCase() + " workers";
-    $("amVerdict").innerHTML = kind === "in"
-      ? "<span class=\"pill is-in\">Net importer</span>Boston imports " + nm + "."
-      : kind === "out" ? "<span class=\"pill is-out\">Net exporter</span>Boston sends " + nm + " out."
-      : "<span class=\"pill is-bal\">Balanced</span>Boston roughly breaks even on " + nm + ".";
-    var zone = r < 0.8 ? "a dormitory" : r <= 1.25 ? "balanced" : r < 2 ? "an importer of workers" : "a hub";
-    $("amSentence").textContent = d.all
-      ? fmtC(d.j) + " jobs sit inside Boston and its residents hold " + fmtC(d.r) + ". Net of the " +
-        fmtC(AM_TOT.res - LIVEWORK) + " who commute out, " + fmtC(net) + " more people come in than go out. On this reading Boston as a whole is " + zone + "."
-      : fmtC(d.j) + " " + d.n.toLowerCase() + " jobs sit inside Boston; its residents hold " + fmtC(d.r) + " such jobs wherever they are. " +
-        (net >= 0 ? "At least " + fmtC(net) + " people commute in for this work on net." : "At least " + fmtC(-net) + " residents commute out for this work on net.") +
-        " For this sector Boston reads as " + zone + ".";
-    $("amTJobs").textContent = fmtK(d.j); $("amTRes").textContent = fmtK(d.r);
-    $("amTNet").textContent = (net >= 0 ? "+" : "−") + fmtK(Math.abs(net));
-    $("amTNetL").textContent = net >= 0 ? "net inflow of workers, at least" : "net outflow of workers, at least";
-    $("amTShare").textContent = Math.round((d.all ? d.share : d.sm) * 100) + "%";
-    var mx = Math.max(d.j, d.r) * 1.25;
-    $("amMini").innerHTML =
-      "<div class=\"mrow\"><span>Jobs in Boston</span><div class=\"mtrack\"><div class=\"mbar is-jobs\" style=\"width:" + (d.j / mx * 100).toFixed(1) + "%\"></div><span class=\"mv\" style=\"left:" + (d.j / mx * 100).toFixed(1) + "%\">" + fmtC(d.j) + "</span></div></div>" +
-      "<div class=\"mrow\"><span>Held by residents</span><div class=\"mtrack\"><div class=\"mbar is-res\" style=\"width:" + (d.r / mx * 100).toFixed(1) + "%\"></div><span class=\"mv\" style=\"left:" + (d.r / mx * 100).toFixed(1) + "%\">" + fmtC(d.r) + "</span></div></div>";
+  /* ---- beats 4 and 5 under opt-3 (2026-10-27, Nil: "work on sankey option; do the E but follow the same logic for the
+     4th, 5th and 6th beat, as turn them into sankey. Remove all ~ and data resources. Think what information to display and
+     what information can be in a tooltip"): the sketches' option E in the figure (Boston's jobs, then its ten largest
+     sectors and the other ten together, each split by estimate into the groups that hold them), in screen px, in the
+     treemaps' colours and order. Beat 4: the 719K jobs in Boston, through its ten largest sectors and the other ten, to
+     the two groups that hold them; beat 5: the 876K jobs in Boston or held by its residents, to the three groups. Beat 6's
+     flow, the people who commute in for each kind of work against the residents who leave the city for it, gave way to
+     the gain bars (2026-10-28, Nil: "6/7 make sure you focus on net sending and receiving with the needle, nothing
+     else"). The chart carries names, counts and the groups' shares; the split within a sector and the lists behind the
+     folded node are the card's. No approximate signs and no source line, and no word in the card that hedges a number
+     (2026-10-28). A phone keeps a 620px drawing and pans across it. ---- */
+  const skPan = document.getElementById("wfSkPan"), svgK = d3.select("#wfSankeySvg");
+  const isSk = () => fig.classList.contains("is-b4sk");
+  const SK_SHORT = { "62": "Health care", "54": "Professional services" };
+  const skName = d => SK_SHORT[d.code] || d.short;
+  /* the groups' words under their counts, as section 1's Venn says them (2026-11-03, Nil: "528K commute in, live
+     elsewhere", "190K live and work in Boston"); their shares are the cards' */
+  /* written as the Venn of "Who works here, who lives here" writes its parts (2026-11-03, Nil: "look how we are putting the
+     label at Who works here, who lives here - do the same in sankey for the first and last parts"): the icon, the count
+     and the words on one line, the count 18px and the words 13px semibold in the group's colour, what is left of the
+     words on a line under the count, as the Venn's "live elsewhere"; SK_SAY, the same words read out in one */
+  /* the residents' words on two lines (2026-11-04): at 15px the one line ran past the drawing's edge */
+  const SK_GROUP = { non: ["commute in", "live elsewhere"], res: ["live and work", "in Boston"], out: ["commute out", "work elsewhere"], rest: ["neither live nor work", "in Boston"] };
+  /* the read-outs say where in and out are from, which the icons tell the eye (2026-11-03 review) */
+  const SK_SAY = { non: "commute into Boston and live elsewhere", res: "live and work in Boston", out: "live in Boston and commute out to work elsewhere", rest: "neither live nor work in Boston" };
+  /* the Venn's icons: 24 by 17, the both icon 14 wide, the count 6px after it */
+  const SK_ICW = { non: 24, res: 14, out: 24 };
+  /* the room the total's one line takes over its node */
+  const SK_ABOVE = 28;
+  const SK_ICO = { non: "in", res: "both", out: "out" };
+  const SK_NW = 14;
+  /* beats 4 and 5's list (2026-10-28): a sector's line is 16px from the next at least, and the button's line under the
+     column takes 29 (an 8px gap and its 21px box) */
+  const SK_LINE = 16, SK_BTN = 29;
+  let sk = null, skW = 0, skS = 1, skR = 0, skMode = -1, skHot = null;
+  /* every sector, or the ten largest and the rest together: one state for beats 4 and 5 */
+  let skAll = false;
+  /* the presenter's scale for the flow (2026-10-28): --pv-sk, which its fit() sets on the frame, 1 on the page. The
+     drawing is laid out at the frame's width over it and shown that much larger, its type with it */
+  const skScale = () => parseFloat(getComputedStyle(fig).getPropertyValue("--pv-sk")) || 1;
+  /* the presenter's room for the flow, --pv-skroom (2026-10-28), 0 on the page */
+  const skPvRoom = () => parseFloat(getComputedStyle(fig).getPropertyValue("--pv-skroom")) || 0;
+  /* a transition still to run on the drawing: on the svg's own height or on any mark in it */
+  const skBusy = () => [svgK.node()].concat(svgK.selectAll("*").nodes()).some(n => !!n.__transition);
+  const skAgg = (list, label) => { const o = { code: null, short: label, codes: list.map(r => r.code), rest: list };
+    ["jobs", "residents", "estNon", "estRes", "estOut", "estRest", "msaJobs", "net"].forEach(k => { o[k] = d3.sum(list, r => r[k]); }); o.U = o.jobs + o.estOut; o.ratio = o.jobs / o.residents; return o; };
+  /* ---- beat 6's flow (2026-10-28, Nil: "6/7: also give options to sankey and bar like the other ones. But this time,
+     default to bar"): c01545c's, brought back, the people who commute in for each kind of work against the residents who
+     leave the city for it. In on the left, the sectors in the bars' order in the middle (the ten largest gains, the other
+     gains folded, the losses folded under the largest of them, named from the data), out on the right; a sector stands as
+     tall as the larger of its two flows, so its in less its out is what Boston gains, its node keeping a 16px line as
+     beats 4 and 5's do. Its name stands 8px left of its node and its gain 8px right of it, as the sketch's option B has
+     them (beat6-flow-bar-transition-sketches.html). It is laid out in the gain bars' room (skRoom), so the frame holds
+     still between the two views; in a frame narrower than the drawing (a phone's, which pans) its middle column stands on
+     the bars' zero line, so the move to the bars plays in the first view, and a name longer than its room is cut there as
+     the bars cut theirs. No legend: its groups are named over their nodes ---- */
+  const skFit = (t, room) => { if (skTextW(t) <= room) return t; let c = t;
+    while (c.length > 4 && skTextW(c + "…") > room) c = c.slice(0, -1).replace(/[\s,&]+$/, ""); return c + "…"; };
+  /* the needle's reading for a node of beat 6's flow: a sector's or a fold's, else Boston's own */
+  const skNeedleOf = n => n && n.col === 1 ? n.d : null;
+  /* beat 6's flow's middle column: the ten that gain most, then the rest that gain and those that lose, each folded;
+     the needle measures its words by it too */
+  function sk6List(){
+    const ord = rows.slice().sort((a, b) => SORTS.gain(a) - SORTS.gain(b) || b.jobs - a.jobs), gain = ord.filter(r => r.net >= 0), lose = ord.filter(r => r.net < 0);
+    /* a fold of one is that sector itself, and an empty one is not drawn */
+    const fold = (list, words) => list.length > 1 ? [skAgg(list, words)] : list;
+    return gain.slice(0, 10).concat(fold(gain.slice(10), gain.slice(10).length + " more sectors that receive"),
+      lose.length ? fold(lose, skName(lose[lose.length - 1]) + " and " + (lose.length - 1) + " more") : []);
   }
-  select(ALL);
-  window.AMGAUGE = { select:select, reset:function(){ select(ALL); } };
-})();
-
-/* ---------------------------------------------------------------------
-   opt-2's text column: the four commuting beats as a dot summary beside
-   the opening text, and the dial that a click on the comparison beat's
-   bars turns — the same reading the full dial gives, at the width of the
-   text column.
---------------------------------------------------------------------- */
-(function(){
-  var fmtC = function(n){ return window.fmtCount(n); };
-  var NS = "http://www.w3.org/2000/svg";
-  var mk = function(n, a, txt){ var e = document.createElementNS(NS, n);
-    for (var k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
-  var tok = function(n, fb){ var v = getComputedStyle(document.documentElement)
-    .getPropertyValue(n).trim(); return v || fb; };
-  var C_IN = tok("--geo-city", "#255862"), C_OUT = tok("--orange", "#e76565");
-  var C_INL = "#8fb5bb", C_BAL = tok("--border-strong", "#c3ccce");
-
-  var svg = document.getElementById("am2Dial");
-  if (!svg) return;
-  var $ = function(id){ return document.getElementById(id); };
-  var ALL = { n:"Boston, all sectors", j:AM_TOT.jobs, r:AM_TOT.res, all:true };
-  var byName = {}; AM_SECTORS.forEach(function(d){ byName[d.n] = d; });
-  var ratioColor = function(r){ return r < 0.8 ? C_OUT : r <= 1.25 ? C_BAL : r < 2 ? C_INL : C_IN; };
-
-  var G = { cx:130, cy:128, r:100, rIn:74, min:0.4, max:4 };
-  var ang = function(v){ return Math.PI - (Math.log(v) - Math.log(G.min)) /
-    (Math.log(G.max) - Math.log(G.min)) * Math.PI; };
-  var pt = function(a, r){ return [G.cx + Math.cos(a) * r, G.cy - Math.sin(a) * r]; };
-  var arcPath = function(v0, v1, r0, r1){
-    var a0 = ang(v0), a1 = ang(v1);
-    var p0 = pt(a0, r1), p1 = pt(a1, r1), p2 = pt(a1, r0), p3 = pt(a0, r0);
-    return "M" + p0[0] + "," + p0[1] + " A" + r1 + "," + r1 + " 0 0 1 " + p1[0] + "," + p1[1] +
-           " L" + p2[0] + "," + p2[1] + " A" + r0 + "," + r0 + " 0 0 0 " + p3[0] + "," + p3[1] + "Z";
-  };
-  while (svg.firstChild) svg.removeChild(svg.firstChild);
-  var zones = [
-    { v0:0.4,  v1:0.8,  fill:C_OUT, label:"Dormitory" },
-    { v0:0.8,  v1:1.25, fill:C_BAL, label:"Balanced" },
-    { v0:1.25, v1:2,    fill:C_INL, label:"Importer" },
-    { v0:2,    v1:4,    fill:C_IN,  label:"Hub" }
-  ];
-  zones.forEach(function(z){ svg.appendChild(mk("path", { d:arcPath(z.v0, z.v1, G.rIn, G.r), fill:z.fill, "class":"zone" })); });
-  zones.forEach(function(z){
-    var mid = Math.exp((Math.log(z.v0) + Math.log(z.v1)) / 2), a = ang(mid), q = pt(a, G.r + 9);
-    var deg = -(a * 180 / Math.PI - 90);
-    svg.appendChild(mk("text", { x:q[0], y:q[1], "class":"zonelbl", "text-anchor":"middle",
-      transform:"rotate(" + deg.toFixed(1) + " " + q[0] + " " + q[1] + ")" }, z.label));
-  });
-  [0.5, 1, 2, 4].forEach(function(v){
-    var a = ang(v), q0 = pt(a, G.rIn - 2), q1 = pt(a, G.rIn - 7), qt = pt(a, G.rIn - 17);
-    svg.appendChild(mk("line", { x1:q0[0], y1:q0[1], x2:q1[0], y2:q1[1], "class":"tick" }));
-    svg.appendChild(mk("text", { x:qt[0], y:qt[1] + 3, "class":"ticklbl", "text-anchor":"middle" }, v + "×"));
-  });
-  var ga = ang(ALL.j / ALL.r), g0 = pt(ga, G.rIn - 3), g1 = pt(ga, G.r + 3);
-  svg.appendChild(mk("line", { x1:g0[0], y1:g0[1], x2:g1[0], y2:g1[1], "class":"ghost" }));
-  var needle = mk("line", { x1:G.cx, y1:G.cy, x2:G.cx + G.rIn - 10, y2:G.cy, "class":"needle" });
-  svg.appendChild(needle);
-  svg.appendChild(mk("circle", { cx:G.cx, cy:G.cy, r:4.5, "class":"pivot" }));
-  var big = mk("text", { x:G.cx, y:G.cy + 28, "class":"big", "text-anchor":"middle" }, "");
-  svg.appendChild(big);
-  svg.appendChild(mk("text", { x:G.cx, y:G.cy + 49, "class":"biglbl", "text-anchor":"middle" },
-    "jobs here per resident job"));
-
-  function select(name){
-    var d = name && byName[name] ? byName[name] : ALL;
-    var r = d.j / d.r, deg = -(ang(r) * 180 / Math.PI);
-    needle.style.transform = "rotate(" + deg.toFixed(2) + "deg)";
-    needle.style.stroke = ratioColor(r);
-    big.textContent = r.toFixed(2) + "×";
-    var net = d.j - d.r;
-    var kind = r > 1.1 ? "in" : r < 0.9 ? "out" : "bal";
-    var nm = d.all ? "workers" : d.n.toLowerCase() + " workers";
-    $("am2Verdict").innerHTML = kind === "in"
-      ? "<span class=\"pill is-in\">Net importer</span>Boston imports " + nm + "."
-      : kind === "out" ? "<span class=\"pill is-out\">Net exporter</span>Boston sends " + nm + " out."
-      : "<span class=\"pill is-bal\">Balanced</span>Boston roughly breaks even on " + nm + ".";
-    /* the dial, its verdict and the two bars carry the reading; the
-       sentence that used to spell it out again is gone */
-    var mx = Math.max(d.j, d.r) * 1.25;
-    $("am2Mini").innerHTML =
-      "<div class=\"mrow\"><span>Jobs in Boston</span><div class=\"mtrack\"><div class=\"mbar is-jobs\" style=\"width:" + (d.j / mx * 100).toFixed(1) + "%\"></div><span class=\"mv\" style=\"left:" + (d.j / mx * 100).toFixed(1) + "%\">" + fmtC(d.j) + "</span></div></div>" +
-      "<div class=\"mrow\"><span>Held by residents</span><div class=\"mtrack\"><div class=\"mbar is-res\" style=\"width:" + (d.r / mx * 100).toFixed(1) + "%\"></div><span class=\"mv\" style=\"left:" + (d.r / mx * 100).toFixed(1) + "%\">" + fmtC(d.r) + "</span></div></div>";
-    if (window.AMBARS && window.AMBARS.pick) window.AMBARS.pick(d.all ? null : d.n);
-    var pick = $("am2Pick"); if (pick) pick.classList.toggle("is-off", !d.all);
+  function sk6Layout(TW){
+    const nar = TW < 620, W2 = Math.max(TW, 620), BOT = nar ? 10 : 14, pad = nar ? 11 : 10, slot = SK_LINE - pad;
+    const list = sk6List();
+    const gf = nar ? gainFrame() : null, cx = [24, nar ? Math.round(gf.zero * gf.k) : Math.round(W2 * .5) - SK_NW, W2 - 24 - SK_NW];
+    const cols = cx.map((x, i) => ({ x, pad: i === 1 ? pad : 0 }));
+    const nodes = [], links = [], byId = {}, node = o => { byId[o.id] = o; nodes.push(o); return o; };
+    const nameRoom = cx[1] - 8 - (cx[0] + SK_NW + 6), maxName = Math.max.apply(null, list.map(d => Math.min(nameRoom, skTextW(d.code ? skName(d) : d.short))));
+    /* the in group's words over its node, in two lines where one would run into the title over the middle column */
+    const inW = "Boston non-residents commute in", inLines = cx[0] + Math.max(skTextW(inW), skTextW(fmt(A.in), 700, 22)) + 12 > cx[1] ? ["Boston non-residents", "commute in"] : [inW];
+    node({ id: "in6", col: 0, kind: "non", part: "non", value: A.in, lab: "above6", lines: inLines });
+    list.forEach(d => { const id = "g" + (d.code || (d.net >= 0 ? "foldG" : "foldL"));
+      const nd = node({ id, col: 1, kind: d.code ? "sec" : "other", value: Math.max(d.estNon, d.estOut), d, codes: d.code ? [d.code] : d.codes,
+        lab: "line6", name: skFit(d.code ? skName(d) : d.short, nameRoom), net: d.net });
+      links.push({ key: "in6>" + id, s: "in6", t: id, value: d.estNon, cls: "non", part: "non", sec: nd });
+      links.push({ key: id + ">out6", s: id, t: "out6", value: d.estOut, cls: "out", part: "out", sec: nd }); });
+    node({ id: "out6", col: 2, kind: "out", part: "out", value: A.out, lab: "aboveEnd6", lines: ["Boston residents work elsewhere"] });
+    /* the scale: the largest that fits the middle column's lines in the room, the words over the columns 46px (62 for two
+       lines) over the top. The room is the bars' on the page, the bars' ratio at the drawing's width in the presenter */
+    const mids = nodes.filter(n => n.col === 1), TOP = inLines.length > 1 ? 62 : 46;
+    const colH = K => d3.sum(mids, n => Math.max(1.5, n.value * K, slot)) + (mids.length - 1) * pad;
+    const minH = TOP + colH(0) + BOT, want = Math.round(H0 * Math.max(TW, nar ? PAN_MIN * typeK() : 0) / W), pv = skPvRoom();
+    const H = Math.max(minH, skRoom(true) || (pv && pv < want ? pv : want));
+    let lo = 0, hi = (H - TOP - BOT) / A.in;
+    for (let i = 0; i < 40; i++){ const m = (lo + hi) / 2; if (TOP + colH(m) + BOT <= H) lo = m; else hi = m; }
+    const K = lo, ch = colH(K);
+    let y = TOP;
+    mids.forEach(n => { const h = Math.max(1.5, n.value * K), sl = Math.max(h, slot); n.x = cx[1]; n.y = y + (sl - h) / 2; n.h = h; n.slot = sl; n.out = 0; n.inn = 0; y += sl + pad; });
+    /* in and out stand at the middle column's middle; in at its top where its words would meet the names beside them */
+    const inTop = nar || cx[0] + skTextW(inW) + 8 > cx[1] - 8 - maxName;
+    [byId.in6, byId.out6].forEach((n, i) => { n.x = cx[i * 2]; n.h = n.value * K; n.y = TOP + (i === 0 && inTop ? 0 : (ch - n.h) / 2); n.out = 0; n.inn = 0; });
+    links.forEach(l => { l.S = byId[l.s]; l.T = byId[l.t]; l.h = l.value * K; });
+    links.slice().sort((a, b) => a.S.col - b.S.col || a.T.y - b.T.y).forEach(l => { l.sy = l.S.y + l.S.out; l.S.out += l.h; });
+    links.slice().sort((a, b) => a.T.col - b.T.col || a.S.y - b.S.y).forEach(l => { l.ty = l.T.y + l.T.inn; l.T.inn += l.h; });
+    links.forEach(l => { l.g = { x0: l.S.x + SK_NW, x1: l.T.x, sy: l.sy, ty: l.ty, h: l.h }; });
+    nodes.forEach(n => { n.ax = n.lab === "line6" ? n.x - 8 : n.lab === "aboveEnd6" ? n.x + SK_NW : n.x; n.ay = n.lab === "line6" ? n.y + n.h / 2 : n.y; });
+    const net = A.jobs - A.residents;
+    return { mode: 2, TW, W: W2, H, cols, nodes, links, byId, K, TOP, more: null, all: false,
+      title: { x: cx[1], y: TOP, big: signed(net), line: net >= 0 ? "Boston, net receiver" : "Boston, net sender" } };
   }
-  select(null);
-  window.AM2 = { select: select, reset: function(){ select(null); } };
-})();
-
-/* the section's figures under one controller: dots for the first four
-   beats, rows for the next three, then the map and the dial */
-(function(){
-  var fig = document.getElementById("amFigure");
-  var dots = document.getElementById("amDotsSvg"), bars = document.getElementById("amBarsSvg");
-  if (!fig || !dots || !bars) return;
-  var map = document.getElementById("amMapSvg");
-  var gauge = document.getElementById("amGaugeWrap");
-  /* states 0-8 are opt-1's nine beats; 9 and 10 are opt-2's two chart
-     beats, the bars one count at a time and the same bars against the
-     metro. opt-2's opening beat is state 7, the map, drawn to the metro. */
-  window.AM = { setStep: function(i){
-    i = Math.max(0, Math.min(10, i | 0));
-    fig.dataset.step = String(i);
-    var key = document.getElementById("amKey");
-    if (key) key.dataset.step = String(i);
-    var which = i < 4 ? "dots" : i < 7 ? "bars" : i === 7 ? "map" : i === 8 ? "gauge" : "bars";
-    dots.style.display  = which === "dots"  ? "" : "none";
-    bars.style.display  = which === "bars"  ? "" : "none";
-    if (map)   map.style.display   = which === "map"   ? "" : "none";
-    if (gauge) gauge.style.display = which === "gauge" ? "" : "none";
-    if (which === "dots" && window.AMDOTS) window.AMDOTS.setStep(i);
-    if (which === "bars" && window.AMBARS){
-      if (i >= 9) window.AMBARS.setMode(i === 9 ? "count" : "ratio");
-      else window.AMBARS.setStep(i - 4);
+  /* the layout of a beat's Sankey: nodes and bands in px, keyed so one beat's drawing can turn into the next */
+  function skLayout(mode, TW){
+    if (mode === 2) return sk6Layout(TW);
+    /* a phone's drawing stands no taller than the treemap's, so the band holds still when the reader picks it mid-beat;
+       F, the folded drawing's columns in the presenter, 125 tall at most (2026-10-28, was 110), as the treemap grew to
+       the bars' band */
+    const ph = phone(), W = Math.max(TW, 620), BOT = ph ? 10 : 14, F = ph ? 125 : 380, P1 = ph ? 11 : 10;
+    const nodes = [], links = [], byId = {}, node = o => { byId[o.id] = o; nodes.push(o); return o; };
+    const t3 = mode === 1, parts = t3 ? SK4 : ["non", "res"], val = d => t3 ? d.msaJobs : d.jobs, total = t3 ? M.jobs : A.jobs;
+    const order = rows.slice().sort((a, b) => val(b) - val(a)), top = order.slice(0, 10), R = skAgg(order.slice(10), (order.length - 10) + " other sectors");
+    /* opened, the rest stand as sectors of their own, in size order, their lines closer together */
+    /* beat 5's four groups stand 16px apart on a phone (2026-11-03): at 40, four slots and their gaps left a short
+       phone's drawing (375x667) no room for its bands. The groups' column stands 222px from the right edge (was 212),
+       so "190K live and work in Boston", the widest of the Venn-style labels (216px with its node and gap), keeps to
+       one line */
+    const cols = [{ x: 24, pad: 0 }, { x: Math.round(W * .46), pad: skAll ? (ph ? 4 : 6) : P1 }, { x: W - 222, pad: ph ? (t3 ? 16 : 30) : t3 ? 30 : 34 }];
+    node({ id: "total", col: 0, kind: "total", value: total, lab: "above", lines: [t3 ? (ph ? "jobs in the metro" : "jobs in Boston Metro") : "jobs in Boston"] });
+    (skAll ? order : top.concat([R])).forEach(d => node({ id: "s" + (d.code || "other"), col: 1, kind: d.code ? "sec" : "other", value: val(d), d, codes: d.code ? [d.code] : d.codes,
+      lab: "line", name: d.code ? skName(d) : d.short }));
+    const more = { all: skAll, n: order.length, top: top.length, xr: cols[1].x - 8 };
+    parts.forEach(k => { const n = k === "non" ? A.in : k === "res" ? A.liveWork : k === "out" ? A.out : skRest();
+      node({ id: k, col: 2, kind: k, part: k, value: n, lab: "big", lines: SK_GROUP[k], share: n / total, of: t3 ? "of the " + fmt(total) + " jobs in Boston Metro" : "of the jobs in Boston" }); });
+    nodes.filter(n => n.col === 1).forEach(n => { links.push({ key: "total>" + n.id, s: "total", t: n.id, value: n.value, cls: "sec", sec: n });
+      parts.forEach(k => links.push({ key: n.id + ">" + k, s: n.id, t: k, value: partVal(n.d, k), cls: k, part: k, sec: n })); });
+    /* beats 4 and 5 (2026-10-28, Nil: "Sankey: 4th and 5th beats: You don't need the legends since we're doing direct
+       labeling. Revise the use of vertical space. Also add "Show All" button which will show all the industries"): the
+       drawing fills the room it stands in (skRoom), the button's line under the sector column with it. Every node keeps
+       a slot at least as tall as its words (a sector's line, 16px from the next; a group's block of number, words and
+       share), so twenty names at 13px never meet, agriculture's 101 jobs and mining's 13 among them; the bands keep their
+       true widths, and the scale is the largest that fits the slots and the button in the room. The top is 7px, so the
+       drawing stands as far under the sentence as beats 1 to 3's do */
+    const TOP0 = 7;
+    let lift = false;
+    /* a group's slot: its first line, the 18px count's, and 16px for each line under it (2026-11-03, the Venn's labels) */
+    const slot = n => n.col === 1 ? SK_LINE - cols[1].pad : n.lab === "big" ? 28 + 18 * (n.lines.length - 1) : 0;
+    const at = K => { const colH = cols.map((c, ci) => { const ns = nodes.filter(n => n.col === ci); return d3.sum(ns, n => Math.max(1.5, n.value * K, slot(n))) + (ns.length - 1) * c.pad; });
+      /* the top margin is what the words over a column need: 46px over the column's own top, which sits lower the shorter
+         it is; a lifted total stands at the top, its words in the 50px over the columns, so its count stands as far
+         under the sentence as an unlifted drawing's first words (2026-10-28: in 40px it stood 8px under the sentence's
+         last line, at 900 and 1024, and read as part of it) */
+      const maxH = Math.max(...colH); let TOP = TOP0;
+      /* (2026-11-03) the total's words are one line now, the Venn's: SK_ABOVE over its node, and a lifted total 32px
+         under the top, as far as the 50 kept its two lines */
+      if (lift) TOP = TOP0 + SK_ABOVE + 4;
+      else cols.forEach((c, ci) => { if (nodes.some(n => n.col === ci && n.lab === "above")) TOP = Math.max(TOP, SK_ABOVE - (maxH - colH[ci]) / 2); });
+      const foot = TOP + (maxH + colH[1]) / 2;
+      return { K, colH, maxH, TOP, foot, H: Math.max(TOP + maxH, foot + SK_BTN) + BOT }; };
+    /* a node stands at the middle of its slot */
+    const place = P => cols.forEach((c, ci) => { let y = lift && ci === 0 ? P.TOP : P.TOP + (P.maxH - P.colH[ci]) / 2;
+      nodes.filter(n => n.col === ci).forEach(n => { const h = Math.max(1.5, n.value * P.K), s = Math.max(h, slot(n));
+        n.x = c.x; n.y = y + (s - h) / 2; n.h = h; n.slot = s; n.out = 0; n.inn = 0; y += s + c.pad; }); });
+    /* in the presenter, which fits the frame to the screen, the room is the folded drawing's at F, or what the open
+       list's lines need with as much again for its bands, whichever is more: the same for both states. Where the
+       presenter has less room than that at the page's size (2026-10-28: a phone's, an answer open under it, which ran
+       the answer and its Back off the screen), the room it has, as short as the drawing's slots let it be */
+    const want = Math.max(TOP0 + F + 10 * P1, TOP0 + 1.3 * more.n * SK_LINE) + SK_BTN + BOT, pv = skPvRoom();
+    const room = skRoom() || (pv && pv < want ? Math.max(at(0).H, pv) : want);
+    const solve = () => { let lo = 0, hi = room / total;
+      if (at(hi).H <= room) lo = hi;
+      else for (let i = 0; i < 40; i++){ const m = (lo + hi) / 2; if (at(m).H <= room) lo = m; else hi = m; }
+      const p = at(lo); p.H = Math.max(p.H, room); place(p); return p; };
+    let P = solve();
+    /* where the drawing is narrow, beat 5's words under its total ("jobs in Boston or held by its residents") reach the
+       sector names beside them: the total then stands at the top, its words over the sector column's first line */
+    if (skMeets(nodes)){ lift = true; P = solve(); }
+    const { K, H } = P;
+    more.y = P.foot + SK_BTN - 21;
+    links.forEach(l => { l.S = byId[l.s]; l.T = byId[l.t]; l.h = l.value * K; });
+    links.slice().sort((a, b) => a.S.col - b.S.col || a.T.y - b.T.y).forEach(l => { l.sy = l.S.y + l.S.out; l.S.out += l.h; });
+    links.slice().sort((a, b) => a.T.col - b.T.col || a.S.y - b.S.y).forEach(l => { l.ty = l.T.y + l.T.inn; l.T.inn += l.h; });
+    links.forEach(l => { l.g = { x0: l.S.x + SK_NW, x1: l.T.x, sy: l.sy, ty: l.ty, h: l.h }; });
+    /* each label's anchor: totals over their node, groups beside theirs, sectors on the node's line */
+    nodes.forEach(n => { const cy = n.y + n.h / 2;
+      n.ax = n.lab === "above" ? n.x : n.lab === "big" ? n.x + SK_NW + 8 : n.x - 8;
+      n.ay = n.lab === "above" ? n.y : cy; });
+    return { mode, TW, W, H, cols, nodes, links, byId, more, all: more.all };
+  }
+  /* the type's measure in the flow's own face and px (13, or the counts' 22) */
+  const skTextW = (t, wt, z) => { t = String(t); if (!mCtx) return t.length * (z || 13) * .55;
+    mCtx.font = (wt || 400) + " " + (z || 13) + "px " + (getComputedStyle(svgK.node()).fontFamily || "sans-serif"); return mCtx.measureText(t).width; };
+  /* whether the words over the total (its count and what it counts, one line over its node since 2026-11-03) meet a
+     sector's line beside them */
+  const skMeets = nodes => { const t = nodes.find(n => n.col === 0 && n.lab === "above"); if (!t) return false;
+    /* (2026-11-03) its count and words on one line, the Venn's */
+    /* clear by more than a word's gap, or the two read as one line (2026-11-03 review) */
+    const x1 = t.x + skTextW(fmt(t.value), 700, 18) + 5 + skTextW(t.lines.join(" "), 600) + 36;
+    return nodes.some(n => { if (n.col !== 1) return false; const cy = n.y + n.h / 2;
+      return cy + 8 > t.y - SK_ABOVE + 4 && cy - 6 < t.y - 4 && n.x - 8 - skTextW(n.name + " ") - skTextW(fmt(n.value), 700) < x1; }); };
+  /* the room the flow stands in on beats 4 and 5, on the page (2026-10-28): the ranking's frame, so the frame holds still
+     between the two views and when the list opens. The ranking is rankDraw's height, with its drawing's margin and the
+     12px a panned one keeps for its scrollbar (wf-pan[data-pan]). The key's strip under it is folded here (data-skfold)
+     and given to the drawing, measured as the figure's height with the strip less its height without, as treemap.js
+     syncRankRoom measures beat 3's; a phone's ranking pans and folds the strip itself (the max-width:899px rule over a
+     panned admin chart), so there it folds alone and the margin under the drawing stays, as under the ranking. 0 in the
+     presenter, which fits the frame to the screen. Beat 6's flow (six) takes the gain bars' room the same way (2026-10-28),
+     their sentence's blank set to "ranking", and keeps it in a short band too, as the bars do */
+  function skRoom(six){
+    if (fig.closest(".is-presenting")){ fig.dataset.skfold = "strip"; return 0; }
+    const fw = wrap ? wrap.clientWidth : 0; if (!fw) return 0;
+    const k = typeK(), panned = fw < PAN_MIN * k, rk = Math.round(H0 * (panned ? Math.round(PAN_MIN * k) : fw) / W);
+    const hd = fig.querySelector(".mi-head"), mt = treeEl ? parseFloat(getComputedStyle(treeEl).marginTop) || 0 : 0, hb = hd ? parseFloat(getComputedStyle(hd).marginBottom) || 0 : 0;
+    let strip = 0, head = 0;
+    if (panned && matchMedia("(max-width:899px)").matches) fig.dataset.skfold = "key";
+    else { delete fig.dataset.skfold; const h0 = fig.getBoundingClientRect().height; fig.dataset.skfold = "strip"; strip = Math.max(0, h0 - fig.getBoundingClientRect().height); }
+    /* and the sentence: "ranking" is a shorter word than "flow diagram", so where the sentence wraps the ranking's
+       stands a line shorter (beat 4 at 900px); measured with the blank set to it and back */
+    /* (2026-10-28) the ranking's sentence also asks its order, "sorted by [...]", which can take the sentence a line further */
+    const pick = skSels.concat(sk6Sel ? [sk6Sel] : []).find(s => s.offsetWidth);
+    if (pick && pick.value !== "rank"){ const h1 = fig.getBoundingClientRect().height, v = pick.value;
+      pick.value = "rank"; fig.dataset.skview = "rank"; fitPick(pick); rkSels.forEach(s => { if (s && s.offsetWidth) fitPick(s); });
+      head = fig.getBoundingClientRect().height - h1; pick.value = v; fig.dataset.skview = skView; fitPick(pick); }
+    /* panned, the drawing's margin is inside the frame; else it meets the head's and the larger stands */
+    const r = rk + (panned ? mt + 12 : Math.max(0, mt - hb)) + strip + head;
+    return six ? r : Math.min(r, skStackRoom());
+  }
+  /* stacked (2026-10-28), the band is held with its foot two thirds down the screen (the .ct-stage rule, max(66svh,
+     100svh - 260px)), and a band taller than the room over that line slides its top under the section bar. On a short
+     phone (360x740, 375x667) the ranking's room took the flow's sentence and its blanks under the bar; there the flow
+     takes the room that keeps its sentence in sight, as short as its lines let it (the ranking, whose rows hold their
+     type, keeps its own). The band's room round the figure, the figure's round the drawing and the sentence's place
+     under the band's top are measured as they stand, none of them the drawing's */
+  let svhProbe = null;
+  function skStackRoom(){
+    const st = fig.closest(".ct-stage"), sent = [...document.querySelectorAll("#wfHead .wf-sentence")].find(e => e.offsetHeight);
+    if (!st || !sent || !matchMedia("(max-width:899px)").matches || getComputedStyle(st).position !== "sticky") return Infinity;
+    if (!svhProbe){ svhProbe = document.createElement("div"); svhProbe.setAttribute("aria-hidden", "true");
+      svhProbe.style.cssText = "position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none;"; document.body.appendChild(svhProbe); }
+    const svh = svhProbe.getBoundingClientRect().height, foot = Math.max(.66 * svh, svh - 260), bar = parseFloat(getComputedStyle(st).getPropertyValue("--secbar-h")) || 0;
+    const sr = st.getBoundingClientRect(), fr = fig.getBoundingClientRect(), dr = svgK.node().getBoundingClientRect();
+    const off = Math.min.apply(null, [sent].concat([].slice.call(sent.querySelectorAll("select"))).filter(e => e.offsetHeight).map(e => e.getBoundingClientRect().top)) - sr.top;
+    return Math.floor(foot - bar + off - (sr.height - fr.height) - (fr.height - dr.height));
+  }
+  const skBand = g => { const xm = (g.x0 + g.x1) / 2, a = g.sy, b = g.ty, h = g.h;
+    return "M" + g.x0 + "," + a + "C" + xm + "," + a + " " + xm + "," + b + " " + g.x1 + "," + b + "L" + g.x1 + "," + (b + h) + "C" + xm + "," + (b + h) + " " + xm + "," + (a + h) + " " + g.x0 + "," + (a + h) + "Z"; };
+  /* a band folded into its source: the shape a band grows from, and goes back to */
+  const skFold = g => ({ x0: g.x0, x1: g.x0, sy: g.sy, ty: g.sy, h: g.h });
+  const skLerp = (a, b) => t => ({ x0: a.x0 + (b.x0 - a.x0) * t, x1: a.x1 + (b.x1 - a.x1) * t, sy: a.sy + (b.sy - a.sy) * t, ty: a.ty + (b.ty - a.ty) * t, h: a.h + (b.h - a.h) * t });
+  const skShare = n => Math.round(n.share * 100);
+  /* a label's words, drawn about its anchor */
+  function skLabel(g, n){
+    g.selectAll("*").remove();
+    /* beat 6's flow (2026-10-28): a sector's name 8px left of its node and its gain 8px right of it; in's and out's count
+       and words over their nodes, out's ending at its node's right edge */
+    if (n.lab === "line6"){
+      g.append("text").attr("class", "sk-halo").attr("y", 4.5).attr("text-anchor", "end").text(n.name);
+      g.append("text").attr("class", "sk-halo sk-num").attr("x", 8 + SK_NW + 8).attr("y", 4.5).text(signed(n.net));
+      return;
     }
-    if (which === "map" && window.AMMAP) window.AMMAP.draw();
-    /* leaving the comparison beat lets go of the picked sector */
-    if (i !== 10 && window.AM2) window.AM2.reset();
-  }, setOpt: function(o){
-    fig.dataset.opt = String(o);
-    if (window.AMMAP && window.AMMAP.setExtent) window.AMMAP.setExtent(String(o) === "2" ? "metro" : "city");
-  } };
-  /* this controller is defined after the section is mounted, so the beat
-     the mount settled on is waiting on the figure */
-  if (fig.dataset.opt == null && document.getElementById("amLayoutSeg")){
-    var b = document.querySelector("#amLayoutSeg .jp-opt-btn.is-active");
-    if (b) window.AM.setOpt(b.dataset.ct === "3" ? "2" : "1");
+    if (n.lab === "above6" || n.lab === "aboveEnd6"){ const an = n.lab === "above6" ? "start" : "end", L = n.lines.length;
+      g.append("text").attr("class", "sk-big sk-halo").attr("y", -26 - (L - 1) * 16).attr("text-anchor", an).text(fmt(n.value));
+      n.lines.forEach((t, i) => g.append("text").attr("class", "sk-halo").attr("y", -9 - (L - 1 - i) * 16).attr("text-anchor", an).text(t));
+      return;
+    }
+    /* beats 4 and 5's total and groups (2026-11-03, Nil: "look how we are putting the label at Who works here, who lives
+       here - do the same in sankey for the first and last parts"): the Venn's labels. The total as its sets' are, "719K
+       jobs in Boston", the count 18px bold and the words 13px semibold on one line in ink, over its node; a group as
+       its parts' are, the icon, then the count and the words in the group's colour, the rest of the words on a line
+       under the count, the block on its node's middle */
+    if (n.lab === "above"){
+      const t = g.append("text").attr("class", "sk-halo").attr("y", -9).attr("text-anchor", "start");
+      t.append("tspan").attr("class", "sk-n18 sk-v").property("__v", n.value).text(fmt(n.value));
+      t.append("tspan").attr("class", "sk-w13 sk-cap").attr("dx", 5).text(n.lines.join(" "));
+    } else if (n.lab === "big"){ const L = n.lines.length, y0 = 6 - (L - 1) * 9, iw = SK_ICW[n.kind] || 0, ic = iw ? ico(SK_ICO[n.kind]) : null, x1 = ic ? iw + 6 : 0;
+      /* the Venn's row centres its parts (2026-11-03 review): the words 2px over the count's baseline, the icon on the
+         row's middle, the next line 18px down */
+      if (ic){ ic.setAttribute("width", iw); ic.setAttribute("height", 17); ic.style.width = iw + "px"; ic.style.height = "17px";
+        ic.setAttribute("x", 0); ic.setAttribute("y", y0 - 14); g.node().appendChild(ic); }
+      const t = g.append("text").attr("class", "sk-halo sk-g--" + n.kind).attr("x", x1).attr("y", y0);
+      t.append("tspan").attr("class", "sk-n18 sk-v").property("__v", n.value).text(fmt(n.value));
+      t.append("tspan").attr("class", "sk-w13").attr("dx", 5).attr("dy", -2).text(n.lines[0]);
+      n.lines.slice(1).forEach((w, i) => g.append("text").attr("class", "sk-halo sk-w13 sk-g--" + n.kind).attr("x", x1).attr("y", y0 + 18 * (i + 1)).text(w));
+    } else { const t = g.append("text").attr("class", "sk-halo").attr("y", 4.5).attr("text-anchor", "end");
+      t.append("tspan").text(n.name + " ");
+      t.append("tspan").attr("class", "sk-num sk-v").property("__v", n.value).text(fmt(n.value)); }
   }
-  window.AM.setStep(fig.dataset.wantStep != null ? +fig.dataset.wantStep : 0);
+  /* the drawing: "build" draws the bands out from the left; "morph" turns one beat's drawing into the next (beat 4 to 5,
+     since 2026-11-03: the sectors that leave the ten largest fold away, the whole re-scales to the metro, each sector
+     grows to the metro's jobs in it and the counts run up, then the orange and the rest of the metro's nodes grow in, a
+     band reaching each from every sector, top to bottom, and their words come last; back, they go first); "static"
+     puts it in place */
+  function skRender(L, how){
+    /* a beat taken before the last drawing had finished (2026-10-28): the interrupt below cut its fades and its morph
+       where they stood, and the morph that followed never set them back, so the flow could stay half built for good.
+       A morph now starts from the last drawing put in place whole; a build or a static drawing starts afresh anyway */
+    if (how === "morph" && sk && skBusy()) skRender(sk, "static");
+    const prev = sk, anim = how !== "static" && !reduced(), morph = anim && how === "morph" && prev, s = L.s || 1;
+    sk = L; skMode = L.mode; skW = L.TW; skS = s; skR = skPvRoom();
+    /* a new drawing is read from its start (2026-10-28): on a phone it kept the last one's pan, and beat 6 opened at
+       its right end; a morph keeps it */
+    if (how === "build" && skPan) skPan.scrollLeft = 0;
+    if (!svgK.select("g.sk-l").node()){
+      svgK.append("defs").append("clipPath").attr("id", "wfSkClip").append("rect");
+      svgK.append("g").attr("class", "sk-l").attr("clip-path", "url(#wfSkClip)"); svgK.append("g").attr("class", "sk-n"); svgK.append("g").attr("class", "sk-t");
+      svgK.append("g").attr("class", "sk-h"); }
+    /* beat 6's title over its middle column (2026-10-28) */
+    if (!svgK.select("g.sk-x").node()) svgK.insert("g", "g.sk-h").attr("class", "sk-x");
+    const gL = svgK.select("g.sk-l"), gN = svgK.select("g.sk-n"), gT = svgK.select("g.sk-t"), gH = svgK.select("g.sk-h"), gX = svgK.select("g.sk-x"), clip = svgK.select("#wfSkClip rect");
+    /* the svg's own pending height too (2026-10-28): left to run, a cut morph's settle later gave the next drawing the
+       height it was leaving */
+    svgK.interrupt(); svgK.selectAll("*").interrupt();
+    if (!morph){ gL.selectAll("*").remove(); gN.selectAll("*").remove(); gT.selectAll("*").remove(); }
+    const H = morph ? Math.max(prev.H, L.H) : L.H;
+    svgK.attr("viewBox", "0 0 " + L.W + " " + H).attr("width", L.W * s).attr("height", H * s).style("width", L.W * s + "px")
+      .attr("aria-label", L.mode === 2 ? "Workers Boston receives or sends by sector, as a flow diagram, " + year : L.mode === 1 ? "The " + fmt(M.jobs) + " jobs in Boston Metro, by sector and by who holds them, " + year : "The " + fmt(A.jobs) + " jobs in Boston, by sector and by who holds them, " + year);
+    clip.attr("x", -10).attr("y", -10).attr("width", L.W + 20).attr("height", H + 20);
+    const ease = d3.easeCubicInOut, oldKeys = new Set(morph ? gL.selectAll("path.sk-lk").data().map(l => l.key) : []);
+    const exits = morph && gL.selectAll("path.sk-lk").data().some(l => !L.links.some(m => m.key === l.key));
+    /* the timing: what leaves goes first, then the whole re-scales, then what is new comes in */
+    const EX = exits ? 450 : 0, UD = exits ? 300 : 0, UP = 700, EN = UD + 480, ENDUR = 650, STAG = 28;
+    const secIdx = {}; L.nodes.filter(n => n.col === 1).forEach((n, i) => { secIdx[n.id] = i; });
+    /* bands */
+    const lk = gL.selectAll("path.sk-lk").data(L.links, l => l.key);
+    if (morph) lk.exit().each(function(l){ const n = this.__g || l.g; d3.select(this).transition().duration(EX).delay((secIdx[l.s] != null ? Math.max(0, 10 - secIdx[l.s]) : 0) * 18).ease(ease)
+      .attrTween("d", () => { const f = skLerp(n, skFold(n)); return t => skBand(f(t)); }).remove(); });
+    else lk.exit().remove();
+    const lkE = lk.enter().append("path");
+    lkE.merge(lk).attr("class", l => "sk-lk sk-lk--" + l.cls).call(tipBind, SKH, true);
+    if (morph){
+      lk.transition().delay(UD).duration(UP).ease(ease).attrTween("d", function(l){ const f = skLerp(this.__g || l.g, l.g), el = this; return t => { el.__g = f(t); return skBand(el.__g); }; });
+      lkE.attr("d", l => skBand(skFold(l.g))).transition().delay(l => EN + (secIdx[l.s] || 0) * STAG).duration(ENDUR).ease(ease)
+        .attrTween("d", function(l){ const f = skLerp(skFold(l.g), l.g), el = this; return t => { el.__g = f(t); return skBand(el.__g); }; });
+    } else lkE.merge(lk).attr("d", l => skBand(l.g)).each(function(l){ this.__g = l.g; });
+    /* nodes */
+    const nd = gN.selectAll("rect.sk-nd").data(L.nodes, n => n.id);
+    if (morph) nd.exit().transition().duration(EX).ease(ease).attr("height", 0).remove(); else nd.exit().remove();
+    const ndE = nd.enter().append("rect").attr("width", SK_NW).attr("rx", 1);
+    ndE.merge(nd).attr("class", n => "sk-nd sk-nd--" + n.kind).attr("x", n => n.x);
+    if (morph){
+      nd.transition().delay(UD).duration(UP).ease(ease).attr("y", n => n.y).attr("height", n => n.h);
+      ndE.attr("y", n => n.y).attr("height", 0).transition().delay(EN).duration(ENDUR).ease(ease).attr("height", n => n.h);
+    } else ndE.merge(nd).attr("y", n => n.y).attr("height", n => n.h);
+    /* words: they move with their nodes, and the counts run from the old number to the new one */
+    const lb = gT.selectAll("g.sk-lab").data(L.nodes, n => n.id);
+    if (morph) lb.exit().transition().duration(Math.min(EX, 200)).style("opacity", 0).remove(); else lb.exit().remove();
+    const lbE = lb.enter().append("g").attr("class", "sk-lab").attr("transform", n => "translate(" + n.ax + "," + n.ay + ")").each(function(n){ skLabel(d3.select(this), n); });
+    if (morph){
+      lbE.style("opacity", 0).transition().delay(EN + ENDUR - 150).duration(300).style("opacity", null);
+      lb.transition().delay(UD).duration(UP).ease(ease).attr("transform", n => "translate(" + n.ax + "," + n.ay + ")");
+      lb.each(function(n){ const g = d3.select(this);
+        g.selectAll("tspan.sk-v").transition().delay(UD).duration(UP).ease(ease).tween("text", function(){ const el = this, i = d3.interpolateNumber(el.__v || n.value, n.value); return t => { el.__v = i(t); el.textContent = fmt(el.__v); }; });
+        /* the words that change, changed out of sight */
+        /* the total's words are a tspan after its count since 2026-11-03, which takes no opacity: its fill and halo fade */
+        [[".sk-cap", n.lines ? n.lines.join(" ") : null]].forEach(([sel, txt]) => { const e = g.select(sel); if (!e.node() || txt == null || e.text() === txt) return;
+          e.transition().delay(UD).duration(UP / 2).style("fill-opacity", 0).style("stroke-opacity", 0)
+            .on("end", () => { e.text(txt); e.transition().duration(UP / 2).style("fill-opacity", 1).style("stroke-opacity", 1)
+              .on("end", () => { e.style("fill-opacity", null).style("stroke-opacity", null); }); }); });
+      });
+      /* the drawing settles to its own height once the old one has gone */
+      if (prev.H !== L.H) svgK.transition().delay(EN + ENDUR + 11 * STAG).duration(0).attr("height", L.H * s).attr("viewBox", "0 0 " + L.W + " " + L.H);
+    }
+    gX.selectAll("*").remove();
+    if (L.title){ gX.append("text").attr("class", "sk-big sk-halo").attr("x", L.title.x).attr("y", L.title.y - 26).text(L.title.big);
+      gX.append("text").attr("class", "sk-halo").attr("x", L.title.x).attr("y", L.title.y - 9).text(L.title.line); }
+    /* the hands' targets: a node with its words, wide enough to find; a sector's no taller than its line's pitch, so
+       twenty lines' targets never overlap. Beat 6's (2026-10-28): a sector's from its name to its gain; in's and out's
+       their words and their node's top, and their node's length for the pointer alone */
+    /* a group's target takes its words' slot (2026-11-03): on beat 5's metro scale its node can be shorter than its words */
+    const six = L.mode === 2, hitH = n => Math.max(n.h, n.col === 1 ? Math.min(18, n.slot + L.cols[1].pad) : n.lab === "big" ? n.slot : 18), wordsH = n => 46 + ((n.lines || []).length - 1) * 16;
+    gH.selectAll("*").remove();
+    gH.selectAll("rect").data(L.nodes, n => n.id).join("rect").attr("class", "sk-hit").attr("tabindex", 0).attr("role", "img")
+      .attr("x", n => six ? (n.col === 1 ? n.x - 230 : n.col === 2 ? n.x + SK_NW - 220 : n.x) : n.lab === "line" ? n.x - 230 : n.x)
+      .attr("y", n => six ? (n.col === 1 ? n.y + n.h / 2 - hitH(n) / 2 : n.y - wordsH(n)) : n.lab === "above" ? n.y - SK_ABOVE : n.y + n.h / 2 - hitH(n) / 2)
+      .attr("width", n => six ? (n.col === 1 ? 230 + SK_NW + 8 + 60 : 220) : n.lab === "line" ? 230 + SK_NW : n.lab === "big" ? 220 : 240)
+      .attr("height", n => six ? (n.col === 1 ? hitH(n) : wordsH(n) + 14) : (n.lab === "above" ? SK_ABOVE : 0) + hitH(n))
+      .attr("aria-label", n => skSay(n))
+      .call(tipBind, SKH);
+    if (six) gH.selectAll("rect.sk-hit--node").data(L.nodes.filter(n => n.col !== 1).map(n => ({ sec: n, id: n.id + ":node" })), x => x.id).join("rect")
+      .attr("class", "sk-hit sk-hit--node").attr("aria-hidden", "true").attr("x", x => x.sec.x - 4).attr("y", x => x.sec.y + 14).attr("width", SK_NW + 8).attr("height", x => Math.max(0, x.sec.h - 14))
+      .call(tipBind, SKH, true);
+    /* the total's words (2026-11-03 review): one line since the Venn's labels, they reach under the first sectors'
+       targets, so they take a target of their own over those, for the pointer; the keys keep the node's */
+    const tot = six ? null : L.nodes.find(n => n.lab === "above");
+    if (tot) gH.append("rect").datum({ sec: tot, id: tot.id + ":words" }).attr("class", "sk-hit sk-hit--words").attr("aria-hidden", "true")
+      .attr("x", tot.x).attr("y", tot.y - SK_ABOVE).attr("height", SK_ABOVE)
+      .attr("width", skTextW(fmt(tot.value), 700, 18) + 5 + skTextW(tot.lines.join(" "), 600) + 4)
+      .call(tipBind, SKH, true);
+    /* the build: the bands run out from the left, each column's nodes and words as the bands reach them, the button
+       with its column */
+    const colAt = (ci, dur) => dur * (L.cols[ci].x - L.cols[0].x) / (L.W - L.cols[0].x) * .9;
+    if (anim && !morph){ const dur = 1300, cols = L.cols;
+      clip.attr("width", cols[0].x + SK_NW + 10).transition().duration(dur).ease(ease).attr("width", L.W + 20);
+      [gN.selectAll("rect.sk-nd"), gT.selectAll("g.sk-lab")].forEach(sel => sel.filter(n => n.col > 0).style("opacity", 0)
+        .transition().delay(n => colAt(n.col, dur)).duration(260).style("opacity", null));
+      gX.selectAll("text").style("opacity", 0).transition().delay(colAt(1, dur)).duration(260).style("opacity", null);
+    }
+    skMore(L, anim && !morph ? colAt(1, 1300) : null, morph ? { delay: UD, dur: UP } : null);
+  }
+  /* "Show all 20" under the sector column on beats 4 and 5 (2026-10-28, Nil: "Also add "Show All" button which will show
+     all the industries"): beats 1 to 3's box (treemap.js moreBtn and layoutMore), its words, caret and corner, in the
+     flow's px, its right edge on the names'. Opened, it reads "Show the top 10" and its caret turns up. It is kept from
+     one drawing to the next, so the keyboard stays on it */
+  function skMore(L, fade, move){
+    let g = svgK.select("g.mi-more");
+    /* beat 6's flow has no button (2026-10-28): its folds stand for the rest */
+    if (!L.more){ if (g.node()) g.style("display", "none"); return; }
+    if (g.node()) g.style("display", null);
+    if (!g.node()){
+      g = svgK.append("g").attr("class", "mi-more mi-more--foot").attr("role", "button").attr("tabindex", 0);
+      g.append("rect").attr("class", "mi-more-box"); g.append("text").attr("class", "mi-colhead mi-more-txt"); g.append("path").attr("class", "mi-tradmenu-caret mi-more-caret");
+      /* a pointer's press does not take the focus, as beat 1's: on a phone a focused control brings the band forward */
+      g.on("mousedown", ev => ev.preventDefault()).on("click", skToggle)
+        .on("keydown", ev => { if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); skToggle(); } });
+    }
+    const m = L.more, label = m.all ? "Show the top " + m.top : "Show all " + m.n;
+    g.attr("aria-label", label + " sectors");
+    /* the box sized from the type it holds (13px in the drawing), the house's 4px corner on screen at the presenter's scale */
+    const fs = 13, t = g.select("text.mi-more-txt").text(label), tw = t.node().getComputedTextLength() || label.length * 6.6;
+    const padX = .7 * fs, gapC = .45 * fs, h = 1.6 * fs, w = padX + tw + gapC + 7 + padX, yc = h / 2, cx = -w + padX + tw + gapC;
+    g.select("rect.mi-more-box").attr("x", -w).attr("y", 0).attr("width", w).attr("height", h).attr("rx", 4 / (L.s || 1));
+    t.attr("x", -w + padX).attr("y", yc + .35 * fs);
+    g.select("path.mi-more-caret").attr("d", m.all ? "M" + cx + "," + (yc + 1.75) + " l3.5,-3.5 l3.5,3.5" : "M" + cx + "," + (yc - 1.75) + " l3.5,3.5 l3.5,-3.5");
+    const to = "translate(" + m.xr + "," + m.y + ")";
+    if (move) g.transition().delay(move.delay).duration(move.dur).ease(d3.easeCubicInOut).attr("transform", to); else g.attr("transform", to);
+    if (fade != null) g.style("opacity", 0).transition().delay(fade).duration(260).style("opacity", null); else g.style("opacity", null);
+  }
+  /* the button: the list opens or folds, the drawing turning into the other as beat 4 turns into beat 5 */
+  function skToggle(){
+    if (!sk || !isSk()) return;
+    skAll = !skAll; tipHide(true); skHot = null;
+    const L = skLayout(sk.mode, sk.TW); L.s = skS; skRender(L, "morph"); skFill();
+  }
+  /* the state over the drawing: the groups the sentence turns off, the sectors named or asked about, the one in hand */
+  function skFill(){
+    if (!sk) return;
+    const six = sk.mode === 2, on = six ? ALL3 : partsOn(), lit = litSet(), hotN = skHot ? sk.byId[skHot] : null;
+    const litN = n => !lit || !n.codes || n.codes.some(c => lit.has(c));
+    svgK.selectAll(".sk-lk").classed("is-off", l => !!l.part && on.indexOf(l.part) < 0)
+      .classed("is-dim", l => (!!lit && !litN(l.sec)) || (!!hotN && l.S !== hotN && l.T !== hotN && l.sec !== hotN))
+      .classed("is-hot", l => !!hotN && (l.S === hotN || l.T === hotN));
+    const nodeDim = n => (!!lit && n.col === 1 && !litN(n)) || (!!hotN && n !== hotN && n.col === 1 && hotN.col === 1);
+    svgK.selectAll(".sk-nd").classed("is-off", n => !!n.part && on.indexOf(n.part) < 0).classed("is-dim", nodeDim);
+    svgK.selectAll(".sk-lab").classed("is-off", n => !!n.part && on.indexOf(n.part) < 0).classed("is-dim", nodeDim);
+    /* beat 6's flow (2026-10-28): the node of the sector the needle reads takes the bars' ink outline, the node under the
+       pointer while there is one, else the pinned sector's (its fold's, where it is folded) */
+    const ring = !six ? null : hotN && hotN.col === 1 ? hotN : pinned ? sk.nodes.find(n => n.col === 1 && n.codes.indexOf(pinned) >= 0) : null;
+    svgK.selectAll(".sk-nd").classed("is-ring", n => n === ring);
+  }
+  /* a list of sectors and their counts, in words: the first word capitalised by its place, the rest lower case */
+  const skList = (list, k, f) => list.slice().sort((a, b) => f(b) - f(a)).slice(0, k).map(r => esc(r.short.charAt(0).toLowerCase() + r.short.slice(1)) + " " + fmt(f(r)));
+  function skSay(n){
+    const d = n.d;
+    if (sk.mode === 2) return n.col === 0 ? fmt(A.in) + " Boston non-residents commute in." : n.col === 2 ? fmt(A.out) + " Boston residents work elsewhere." :
+      n.name + ": Boston " + (d.net >= 0 ? "receives " + fmt(d.net) + " more workers than it sends" : "sends " + fmt(-d.net) + " more workers than it receives") + "; " + fmt(d.estNon) + " commute in, " + fmt(d.estOut) + " commute out.";
+    if (n.kind === "total") return fmt(n.value) + " " + n.lines[0] + ".";
+    if (n.col !== 1) return fmt(n.value) + " " + SK_SAY[n.kind] + ", " + skShare(n) + "% " + n.of + ".";
+    return n.name + ": " + fmt(n.value) + " jobs" + (sk.mode === 1 ? " in Boston Metro" : "") + "; " + fmt(d.estNon) + " held by " + (sk.mode === 1 ? NON_M4 : "Boston non-residents") + ", " + fmt(d.estRes) + " by Boston residents" +
+      (sk.mode === 1 ? ", " + fmt(d.estOut) + " by Boston residents working elsewhere, " + fmt(d.estRest) + " by people who neither live nor work in Boston." : ".");
+  }
+  /* the flow's cards (2026-10-28): a sector's node and its bands take the split's card under beat 1's head, its full name
+     as every other view gives it; the other ten together are titled by the node's words, what they are made of under
+     the title; a group by the key's name, its swatch, icon and words under it; the total by its words */
+  const GROUP_NAME = { non: "Boston non-residents", res: "Boston residents", out: "Boston residents working elsewhere", rest: "The rest of the metro" };
+  const GROUP_VERB = { non: "Commute in", res: "Live and work here", out: "Commute out", rest: "Neither live nor work in Boston" };
+  /* the cards of beats 4 to 6 (2026-11-03, Nil, beat 4's: "First part: remove the tooltip. Second part: Have Jobs in
+     Boston:, Share: then have a horizontal line and show two info, have the number, share same styling. third part:
+     title of the tool is Boston non-resident, commute in. their value, their share in Boston jobs, horizontal line and
+     top 3 industries they work at"; then "have the same tooltip applied to 5/7 and 6/7"): a mark's count and its share
+     of its whole, a hairline, its parts, each count with its share in the count's own type. Beats 4 and 5's total has no
+     card (SKH.ok). A group's title is its name and verb behind its mark, its parts its three largest sectors, in bold
+     under the line ("top 3 should also be bolder") */
+  const GROUP_TITLE = { non: "Boston non-residents, commute in", res: "Boston residents, live and work here", out: "Boston residents, commute out", rest: "The rest of the metro, neither live nor work in Boston" };
+  /* a group's jobs and the whole they are a share of: Boston's jobs on beat 4 and for beat 6's people who commute in; on
+     beat 5 the metro's, which the four groups make up, so they count as the metro's jobs there; on beat 6 the people who
+     commute out hold jobs elsewhere, a share of the residents' jobs, and the row says so */
+  function groupCard(n){
+    const k = n.kind, f = r => partVal(r, k), b5 = sk.mode === 1, away = !b5 && k === "out";
+    const whole = b5 ? M.jobs : away ? A.residents : A.jobs;
+    return '<div class="tip-head"><strong class="tip-gname">' + tMark(k) + '<span>' + GROUP_TITLE[k] + '</span></strong></div>' +
+      tGrid([tRow(b5 ? "Jobs in Boston Metro" : away ? "Jobs elsewhere" : "Jobs in Boston", fmt(n.value)), tRow(away ? "Share of residents’ jobs" : "Share", share(n.value / whole))]) +
+      tGrid(['<dt class="tip-subhead">Top 3 sectors they work in</dt>'].concat(rows.slice().sort((a, b) => f(b) - f(a)).slice(0, 3).map(r => tRow(esc(r.short), fmt(f(r))))), true);
+  }
+  function skCardHTML(n, held){
+    if (sk.mode === 2) return sk6Card(n, held);
+    const d = n.d, t3 = sk.mode === 1;
+    if (n.col !== 1) return groupCard(n);
+    if (!d.code){ const list = skList(d.rest, d.rest.length, r => t3 ? r.msaJobs : r.jobs).join(", ");
+      return tHead(esc(d.short), list.charAt(0).toUpperCase() + list.slice(1)) + splitHtml(d); }
+    return treeHtml(d, held);
+  }
+  /* beat 6's sector, its flow's and its bars' alike (2026-11-03, Nil: "6/7 tooltip looks weird. do not have the share.
+     Put make sure to put how much boston gains"): how much Boston gains in it, large, between the card's lines, then
+     the two flows whose difference it is, in the needle's words, counts only */
+  function gainHtml(d){
+    return '<div class="tip-lead tip-lead--gain"><span>Boston, net ' + (d.net >= 0 ? "receiver" : "sender") + '</span><b>' + fmt(Math.abs(d.net)) + '</b></div>' +
+      (splitOk ? tGrid([tRow("Commute in", fmt(d.estNon), tMark("non")), tRow("Commute out", fmt(d.estOut), tMark("out"))]) : "");
+  }
+  /* beat 6's bars' card (2026-11-15): the net first, named as the chart's words name it, then the two counts it comes
+     from in the heads' words; sw, each with its thin bar's swatch, where the thin bars are drawn (the tick on) */
+  function cancelHtml(d, sw){
+    const recv = d.net >= 0;
+    return '<div class="tip-lead tip-lead--gain tip-lead--net"><span>Net: Boston ' + (recv ? "receives" : "sends") + '</span><b>' + fmt(Math.abs(d.net)) + '</b></div>' +
+      tGrid([tRow("Jobs located in Boston", fmt(d.jobs), sw ? '<i class="tip-sw tip-sw--cin"></i>' : ""), tRow("Jobs Boston’s residents hold", fmt(d.residents), sw ? '<i class="tip-sw tip-sw--cout"></i>' : "")]);
+  }
+  /* beat 6's flow's cards: a fold's titled by its words, its sectors and their gains under the title */
+  function sk6Card(n, held){
+    const d = n.d;
+    if (n.col !== 1) return groupCard(n);
+    if (!d.code){ const list = d.rest.map(r => esc(r.short.charAt(0).toLowerCase() + r.short.slice(1)) + " " + signed(r.net)).join(", ");
+      return tHead(esc(d.short), list.charAt(0).toUpperCase() + list.slice(1)) + gainHtml(d); }
+    return tSecHead(d, held) + gainHtml(d);
+  }
+  /* a node's hands, and its bands', the node's: the key is the node's, its card is the node's, it lights the node and
+     its bands. On beat 6's flow (2026-10-28) the needle follows them, a press pins a sector's node and the needle with it
+     as a press pins the bars' row, and Escape puts the pin back on the beat's own sector */
+  const skNodeOf = x => x && x.sec ? sk && sk.byId[x.sec.id] : x;
+  /* beats 4 and 5's total has no card (2026-11-03, Nil: "First part: remove the tooltip"); its words still say it to a reader */
+  const SKH = { ok: x => { const n = skNodeOf(x); return !!n && !(sk && sk.mode !== 2 && n.kind === "total"); }, key: x => "sk:" + skNodeOf(x).id, html: (x, held) => skCardHTML(skNodeOf(x), held), map: x => { const n = skNodeOf(x); return n.col === 1 && !!n.d.code; },
+    on: x => { const n = skNodeOf(x); skHot = n.id; skFill(); if (sk.mode === 2) needleDraw(skNeedleOf(n)); },
+    at: (el, x) => atMid(svgK.selectAll("rect.sk-nd").filter(m => m.id === skNodeOf(x).id).node()),
+    act: x => { const n = skNodeOf(x); if (!sk || sk.mode !== 2 || state !== 2 || !n || n.col !== 1 || !n.d.code) return;
+      pinned = pinned === n.d.code ? null : n.d.code; skFill(); needleDraw(pinned ? byCode[pinned] : null); },
+    esc: () => { if (!sk || sk.mode !== 2 || state !== 2 || !pinned) return false; skHot = null; pinned = homePin(); skFill(); needleDraw(pinned ? byCode[pinned] : null); return true; } };
+  function skLive(){
+    const live = document.getElementById("miLive"); if (!live || !sk) return;
+    live.textContent = sk.mode === 2 ? "Workers Boston receives or sends by sector, as a flow diagram, " + year + ": " + fmt(A.in) + " Boston non-residents commute in, " + fmt(A.out) + " Boston residents work elsewhere; Boston " + (A.jobs >= A.residents ? "receives " + fmt(A.jobs - A.residents) + " more workers than it sends" : "sends " + fmt(A.residents - A.jobs) + " more workers than it receives") + "."
+      : sk.mode === 1 ? "The " + fmt(M.jobs) + " jobs in Boston Metro by sector, as a flow diagram, " + year + ": commuting in " + fmt(A.in) + ", Boston residents " + fmt(A.liveWork) + ", working elsewhere " + fmt(A.out) + ", the rest of the metro " + fmt(skRest()) + "."
+      : "The " + fmt(A.jobs) + " jobs in Boston by sector, as a flow diagram, " + year + ": Boston non-residents hold " + fmt(A.in) + ", Boston residents " + fmt(A.liveWork) + ".";
+  }
+  function skDraw(animate, was){
+    const s = skScale(), TW = skPan ? Math.floor(skPan.clientWidth / s) : 0;
+    /* beat 6's key is its bars' (2026-10-28): its room is measured with it standing, as the bars have it */
+    if (state === 2) captionSync();
+    if (!was || skMode !== state || skW !== TW || skS !== s || skR !== skPvRoom() || !sk){
+      /* between beats 4 and 5 the drawing turns into the other; an arrival draws it anew, and beat 6's flow always does
+         (2026-10-28: it shares no marks with beats 4 and 5's) */
+      const how = !animate ? "static" : was && sk && skW === TW && skS === s && skMode !== state && state <= 1 && skMode <= 1 ? "morph" : "build";
+      skHot = null; if (TW){ const L = skLayout(state, TW); L.s = s; skRender(L, how); }
+    }
+    skFill();
+    rowsSync(); captionSync(); tableSync(); skLive();
+    fig.dataset.adminReading = view.reading; fig.dataset.adminSort = view.sort;
+  }
+
+  /* beats 4 and 5's blanks; beat 6's has its own (sk6Sel, below), since its flow came back as a choice (2026-10-28) */
+  const skSels = ["wfSkView", "wfSkView3"].map(id => document.getElementById(id)).filter(Boolean);
+  /* data-skview: the ranking's sentence asks its order, the flow's does not (2026-10-28) */
+  const skViewSync = () => { skSels.forEach(v => { v.value = skView; }); fig.dataset.skview = skView; };
+  skViewSync();
+  skSels.forEach(v => v.addEventListener("change", () => {
+    skView = v.value === "rank" ? "rank" : "sankey"; skViewSync(); tipHide(true); pinned = null; hot = null;
+    /* an answer closed here gives its order back with its chart */
+    if (asked) askOff(false);
+    headSync();
+    /* the treemap engine's ranking, or the Sankey, drawn as on arrival */
+    if (skView === "rank"){ fig.classList.remove("is-b4sk"); viewEff(); }
+    paint(true);
+  }));
+
+  /* beat 6's blank (2026-10-28): the gain bars, "ranking", the default, or the flow, "flow diagram", under opt-3. A pick
+     plays B's move between the two (below); picked again mid-move, the move runs back from where it stands */
+  const sk6Sel = document.getElementById("wfSkView6");
+  if (sk6Sel){ sk6Sel.value = b6View;
+    sk6Sel.addEventListener("change", () => {
+      const v = sk6Sel.value === "sankey" ? "sankey" : "rank"; fitPick(sk6Sel);
+      if (v === b6View) return;
+      b6View = v;
+      if (state === 2 && b4 === "sankey" && view){ mvSwitch(); hintSoon(600); }
+    }); }
+
+  /* ---- beat 6's moves (2026-10-28, Nil: "1. transition all the industry bars with their labels to their appropriate
+     location like where they are going to be. 2. draw the length"): two stages. First, to place: the bands and the
+     groups' words go, and every sector glides at once, with its name and its gain where the flow writes one, straight
+     from where it stands in the flow to where it will be in the bars, its node to a stub at the zero line (a loss's to
+     the left of it), turning to its colour on the way; a fold splits into its members at the start, each to its own row;
+     the axis comes in under them as they land. Then the length: each stub grows from the zero to its gain, top row first,
+     and the foot words, the key, the values' colours and the pin's tint come last. Back, the same the other way: the
+     bars shrink to stubs, everything glides back, the bands come in. Two moves on this clock: beat 6's blank, the flow
+     to the ranking (1.6s) and back, and beat 5's flow to beat 6's bars on the scroll (about 2s) and back. Each is drawn
+     frame by frame in a layer over the frame (wfMove) from the two drawings as the page lays them out: the drawing a
+     move goes to is drawn at once under the layer, hidden, and stands when the layer goes. Words are only moved, never
+     scaled, and in the bars' face from the first frame; what keeps its place (the groups' words, the axis, the foot
+     words, the key) is the drawing's own, copied into the layer and faded. A move takes no pointer and shows no card;
+     the needle holds its pin. Any other repaint (a beat, the year, a new width) cuts it to the drawing it was going to.
+     Reduced motion, and the presenter, which fits its frame to each drawing, cross-fade the two drawings in 200ms ---- */
+  const mvHost = document.getElementById("wfMove");
+  const mvStaggerCache = {};
+  let mvSvg = null;
+  const mvLerp = (a, b, t) => a + (b - a) * t, mvC01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const mvLin = (t, a, b) => mvC01((t - a) / (b - a)), mvCio = (t, a, b) => d3.easeCubicInOut(mvLin(t, a, b)), mvCout = (t, a, b) => d3.easeCubicOut(mvLin(t, a, b));
+  /* the tokens' values, read as a move starts, for the colours a mark passes through */
+  function mvTok(){ const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+    return { ink: v("--ink"), inkSoft: v("--ink-soft"), white: v("--white"), edge: v("--control-edge"), tealDark: v("--teal-dark"),
+      flowIn: v("--flow-in"), flowOut: v("--flow-out"), flowOutText: v("--flow-out-text"), flowBoth: v("--flow-both"), flowRest: v("--flow-rest"), borderStrong: v("--border-strong") }; }
+  const mvRgb = c => { c = String(c).trim(); if (c[0] === "#"){ if (c.length === 4) c = "#" + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]; return [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); }
+    const m = c.match(/[\d.]+/g); return m ? m.slice(0, 3).map(Number) : [0, 0, 0]; };
+  const mvMix = (a, b, t) => { if (t <= 0) return a; if (t >= 1) return b; const A1 = mvRgb(a), B1 = mvRgb(b); return "rgb(" + A1.map((v, i) => Math.round(v + (B1[i] - v) * t)).join(",") + ")"; };
+  /* a drawing's part copied with its look written on it, so it reads the same in the layer as in its own svg */
+  const MV_CSS = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "paint-order",
+    "font-family", "font-size", "font-weight", "font-variant-numeric", "text-decoration", "opacity", "visibility"];
+  function mvCopy(el){
+    const c = el.cloneNode(true), a = [el].concat([].slice.call(el.querySelectorAll("*"))), b = [c].concat([].slice.call(c.querySelectorAll("*")));
+    a.forEach((o, i) => { const cs = getComputedStyle(o), n = b[i];
+      ["id", "tabindex", "role", "aria-label"].forEach(at => n.removeAttribute(at));
+      MV_CSS.forEach(p => { if (!(i === 0 && p === "opacity")) n.style.setProperty(p, cs.getPropertyValue(p)); }); });
+    c.style.opacity = ""; c.style.transition = "none";
+    return c;
+  }
+  /* the words a flow keeps in place: beat 6's in and out and their title, its folds' words; beat 5's total, groups and
+     button */
+  function mvFlowCopies(L){
+    const out = {}, add = (name, el) => { (out[name] = out[name] || []).push(mvCopy(el)); };
+    svgK.selectAll("g.sk-t g.sk-lab").each(function(n){
+      if (L.mode === 2){ if (n.col !== 1) add("groups", this); }
+      else if (n.col !== 1) add("words", this); });
+    if (L.mode === 2){ const x = svgK.select("g.sk-x").node(); if (x) add("title", x); }
+    else { const b = svgK.select("g.mi-more").node(); if (b && b.style.display !== "none") add("words", b); }
+    return out;
+  }
+  /* what the frame shows, taken for a move: its drawing's layout and place in the frame, and copies of what keeps its
+     place. A flow's place is taken as if it were read from its start; its pan, pan0 */
+  function mvTake(){
+    if (!wrap || !view) return null;
+    if (skHot || hot){ skHot = null; hot = null; if (isSk()) skFill(); else rowsSync(); }
+    const fr = wrap.getBoundingClientRect();
+    /* a flow still building or turning (beat 4 to 5) is put in place whole first, so its words are copied as they end */
+    if (isSk() && sk && skBusy()) skRender(sk, "static");
+    if (isSk() && sk){ const r = svgK.node().getBoundingClientRect(); if (!r.width) return null;
+      const pan0 = skPan ? skPan.scrollLeft : 0;
+      return { flow: true, L: sk, ox: r.left - fr.left + pan0, oy: r.top - fr.top, pan0, copies: mvFlowCopies(sk) };
+    }
+    if (isTree() || !lastGain || view.reading !== "gain") return null;
+    const r = svgEl.getBoundingClientRect(); if (!r.width) return null;
+    const G = lastGain, k = r.width / G.VW, ox = r.left - fr.left, oy = r.top - fr.top, X = u => ox + u * k, Y = u => oy + u * k;
+    const copies = { axis: [], foot: [] };
+    gGrid.selectAll("line:not(.is-base)").each(function(){ copies.axis.push(mvCopy(this)); });
+    gHead.selectAll(":scope > *").each(function(){ copies.axis.push(mvCopy(this)); });
+    gFoot.selectAll(":scope > *").each(function(){ copies.foot.push(mvCopy(this)); });
+    const nm = gRows.select(".ad-name").node(), zU = nm ? parseFloat(getComputedStyle(nm).fontSize) : 0;
+    let key = null;
+    if (keyEl && keyEl.offsetHeight){ const kr = keyEl.getBoundingClientRect(); key = keyEl.cloneNode(true); key.removeAttribute("id");
+      key.style.left = (kr.left - fr.left) + "px"; key.style.top = (kr.top - fr.top) + "px"; key.style.width = kr.width + "px"; }
+    return { bars: true, G, k, ox, oy, X, Y, copies, key, z: 13 * typeK(), zU, Z: X(G.zero), nameX: X(G.gut - 10), off8: 8 * k,
+      rowTop: i => Y(BMT + PITCH * i), barTop: i => Y(BMT + PITCH * i + PITCH / 2 - BBAR / 2), base: i => Y(BMT + PITCH * i + PITCH / 2 + 4),
+      barH: BBAR * k, rowH: PITCH * k, rowW: G.VW * k, gridTop: Y(GRID_TOP), yEnd: Y(BMT + PITCH * G.n), idx: G.idx, names: G.names,
+      barW: d => barLen(Math.abs(d.net) / GAIN_MAX * (G.x1 - G.zero)) * k, H: H0 * k };
+  }
+  /* ---- what a move reads off the flow (2026-10-28): each sector as the flow stands it, its node, its name's right end
+     and its net where the flow writes one (beat 6's), and the row it goes to in the bars; a fold's members start as
+     slices of its node, tiling it by their gains, each going to its own row; the folds' own words; the bands and the
+     group nodes, which only fade; beat 5's counts, which fade with its words ---- */
+  const MV_FILL = { total: "ink", non: "flowIn", res: "flowBoth", out: "flowOut", rest: "flowRest", sec: "borderStrong" };
+  const MV_BAND = { sec: ["borderStrong", .55], non: ["flowIn", .3], res: ["flowBoth", .5], out: ["flowOut", .38], rest: ["flowRest", .45] };
+  function mvItems(F, B){
+    const L = F.L, six = L.mode === 2, items = [], folds = [];
+    L.nodes.filter(n => n.col === 1).forEach(n => {
+      const d = n.d, fold = !d.code, list = fold ? d.rest.slice().sort((a, b) => B.idx[a.code] - B.idx[b.code]) : [d], ly = n.y + n.h / 2 + 4.5;
+      /* the name's right end: beat 6's 8px left of the node, beat 5's before its count */
+      const count = six ? null : fmt(n.value), nx = six ? n.x - 8 : n.ax - skTextW(count, 700) - skTextW(" ");
+      if (fold) folds.push({ id: n.id, nx, vx: n.x + SK_NW + 8, cx: n.ax, ly, name: n.name, net: six ? d.net : null, count });
+      const tot = d3.sum(list, r => Math.abs(r.net)) || 1; let acc = 0;
+      list.forEach(r => { const sh = fold ? Math.abs(r.net) / tot : 1, sy = n.y + n.h * acc, h = n.h * sh; acc += sh;
+        items.push({ code: r.code, r, fold, sx: n.x, sy, sh: h, nx, cx: n.ax, ny: fold ? sy + h / 2 + 4.5 : ly, name0: fold ? skName(r) : n.name,
+          hasV: six && (!fold || r.net >= 0), count: fold ? null : count, i: B.idx[r.code], d: 0 }); });
+    });
+    const bands = L.links.map(l => ({ k: l.key, g: l.g, fill: MV_BAND[l.cls][0], fo: MV_BAND[l.cls][1] }));
+    const gnodes = L.nodes.filter(n => n.col !== 1).map(n => ({ k: n.id, x: n.x, y: n.y, h: n.h, fill: MV_FILL[n.kind] || "inkSoft" }));
+    return { items, folds, bands, gnodes };
+  }
+  /* the starts (2026-10-28): every sector glides at once, GD ms from G0, on a straight line. Where two names would
+     overlap on the way (beat 5's size order into the gain order: a name passing another in the one column), one of the
+     two starts later, by the least that keeps them apart in every frame, up to MAXD; the shorter where it can be, since
+     the later one's width is what the earlier must have cleared. Checked as the scan checks it, the names' boxes, 16px
+     tall, meeting by more than 2px, every 20ms; the pairs whose paths never come within a line of each other are not
+     looked at. A fold's member is in the check from its name's fade-in, late in its glide */
+  function mvStagger(items, B, F, G0, GD, MAXD){
+    items.forEach(it => { it.d = 0; });
+    if (!MAXD) return 0;
+    /* found once for a drawing (the year, the list's state, the frame's width) and kept */
+    const key = [year, F.L.mode, F.L.all, F.L.W, B.VW, B.k, items.map(it => it.code).join()].join("|"), had = mvStaggerCache[key];
+    if (had){ items.forEach((it, i) => { it.d = had.d[i]; }); return had.maxd; }
+    const STEP = 25, ox = F.ox, oy = F.oy;
+    items.forEach(it => { it.w = Math.max(textPx(it.name0, 400), textPx(B.names[it.code] || it.r.short, 400)); it.x0 = ox + it.nx; it.y0 = oy + it.ny; it.x1 = B.nameX; it.y1 = B.base(it.i); });
+    const pairs = [];
+    for (let a = 0; a < items.length; a++) for (let b = a + 1; b < items.length; b++){ const A = items[a], Bi = items[b];
+      if (Math.min(A.y0, A.y1) > Math.max(Bi.y0, Bi.y1) + 15 || Math.min(Bi.y0, Bi.y1) > Math.max(A.y0, A.y1) + 15) continue; pairs.push([A, Bi]); }
+    const at = (it, t) => { const s0 = G0 + it.d, g = t <= s0 ? 0 : t >= s0 + GD ? 1 : d3.easeCubicInOut((t - s0) / GD);
+      return { x: mvLerp(it.x0, it.x1, g), y: mvLerp(it.y0, it.y1, g), on: !it.fold || g >= .8 }; };
+    const hits = () => { const by = new Map(); let total = 0; const T1 = G0 + GD + MAXD;
+      for (let t = G0; t <= T1; t += 20) pairs.forEach(([A, Bi], k) => { const a = at(A, t), b = at(Bi, t); if (!a.on || !b.on) return;
+        const iw = Math.min(a.x, b.x) - Math.max(a.x - A.w, b.x - Bi.w), ih = 16 - Math.abs(a.y - b.y);
+        if (iw > 1 && ih > 2){ by.set(k, (by.get(k) || 0) + 1); total++; } });
+      return { by, total }; };
+    /* from every name at once, the step that leaves the fewest meetings in all: either name of the four pairs that meet
+       most, later by 25, 50 or 100; a step that leaves no fewer is not taken, so the starts are never worse than all
+       together, and when none helps the search ends */
+    for (let n = 0; n < 40; n++){
+      const h = hits(); if (!h.total) break;
+      const top = [...h.by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(e => pairs[e[0]]);
+      let best = null;
+      top.forEach(pr => pr.forEach(it => [STEP, 2 * STEP, 4 * STEP].forEach(st => { if (it.d + st > MAXD) return; it.d += st; const v = hits().total; it.d -= st;
+        if (v < h.total && (!best || v < best.v || (v === best.v && st < best.st))) best = { it, st, v }; })));
+      if (!best) break;
+      best.it.d += best.st;
+    }
+    const maxd = Math.max.apply(null, items.map(it => it.d).concat([0]));
+    mvStaggerCache[key] = { d: items.map(it => it.d), maxd };
+    return maxd;
+  }
+
+  /* ---- the marks: a scene is a list of plain marks, drawn by one keyed join a layer; the copies stand in their own
+     layers, under the marks (the axis) and over them (the words) ---- */
+  const MV_LAYERS = [["under", "g"], ["grid", "line"], ["tint", "rect"], ["band", "path"], ["node", "rect"], ["outline", "rect"], ["over", "g"], ["text", "text"]];
+  const mvMark = (S, m) => { if (m.op > .002) S.push(m); };
+  const mvBand = (S, k, g, fill, fo, op) => { if (Math.abs(g.x1 - g.x0) < .01 || g.h < .01) return; mvMark(S, { L: "band", k: "b:" + k, g, fill, fo, op: op == null ? 1 : op }); };
+  const mvRect = (S, k, x, y, w, h, o) => mvMark(S, Object.assign({ L: "node", k: "r:" + k, x, y, w, h, op: 1 }, o));
+  const mvOutline = (S, x, y, w, h, op, rx) => mvMark(S, { L: "outline", k: "r:pin", x, y, w, h, stroke: "var(--ink)", sw: 2.5, rx: rx || 0, op });
+  const mvText = (S, k, x, y, t, o) => mvMark(S, Object.assign({ L: "text", k: "t:" + k, x, y, t, anchor: "start", face: "f", wt: 400, z: 13, fill: "var(--ink)", op: 1, halo: 0 }, o));
+  function mvApply(el, d){
+    const s = el.style;
+    s.opacity = d.op < .999 ? d.op.toFixed(3) : "";
+    if (d.L === "band"){ el.setAttribute("d", skBand(d.g)); s.fill = d.fill; s.fillOpacity = d.fo; return; }
+    if (d.L === "grid"){ el.setAttribute("x1", d.x1); el.setAttribute("y1", d.y1); el.setAttribute("x2", d.x2); el.setAttribute("y2", d.y2);
+      s.stroke = d.stroke; s.strokeWidth = d.sw; s.strokeDasharray = d.dash || ""; return; }
+    if (d.L === "text"){
+      /* the bars' words are drawn as the bars draw them, their 13px in units at the bars' own scale, which never changes
+         during a move, so their letters fall where the bars' fall */
+      const B = mv && mv.B, bk = d.face === "b" && B && B.zU ? B.k : 0;
+      if (bk){ el.setAttribute("x", 0); el.setAttribute("y", 0); el.setAttribute("transform", "translate(" + d.x + "," + d.y + ") scale(" + bk + ")"); s.fontSize = B.zU + "px"; }
+      else { el.setAttribute("x", d.x); el.setAttribute("y", d.y); el.removeAttribute("transform"); s.fontSize = d.z + "px"; }
+      el.setAttribute("text-anchor", d.anchor);
+      const cls = d.face === "b" ? "mv-b" : "mv-f"; if (el.getAttribute("class") !== cls) el.setAttribute("class", cls);
+      s.fontWeight = d.wt; s.fontVariantNumeric = d.num ? "tabular-nums" : ""; s.fill = d.fill;
+      s.strokeWidth = d.halo > .001 ? (4 * d.halo / (bk || 1)).toFixed(2) + "px" : "0";
+      if (el.textContent !== d.t) el.textContent = d.t;
+      return;
+    }
+    el.setAttribute("x", d.x); el.setAttribute("y", d.y); el.setAttribute("width", Math.max(0, d.w)); el.setAttribute("height", Math.max(0, d.h)); el.setAttribute("rx", d.rx || 0);
+    s.fill = d.fill || "none"; s.stroke = d.stroke || "none"; s.strokeWidth = d.sw || 0; s.strokeOpacity = d.so == null ? "" : d.so;
+  }
+  function mvRender(S){
+    if (!mvSvg) return;
+    MV_LAYERS.forEach(([L, tag]) => { if (tag === "g") return;
+      d3.select(mvSvg.querySelector("g.mv-" + L)).selectChildren(tag).data(S.filter(m => m.L === L), d => d.k).join(tag).each(function(d){ mvApply(this, d); }); });
+    const ops = S.ops || {};
+    Object.keys(mv.cp).forEach(k => { const o = ops[k] || 0; mv.cp[k].forEach(g => { g.style.opacity = o < .999 ? o.toFixed(3) : ""; g.style.display = o > .002 ? "" : "none"; }); });
+    /* the flow's copies ride its pan home */
+    if (S.fo) mv.cpF.forEach(g => g.setAttribute("transform", "translate(" + S.fo[0] + "," + S.fo[1] + ")"));
+    if (mv.key){ const o = ops.key || 0; mv.key.style.opacity = o < .999 ? o.toFixed(3) : ""; mv.key.style.visibility = o > .002 ? "" : "hidden"; }
+  }
+
+  /* ---- the words that move: a row's name and its value. Never two copies of a word at once (2026-10-28, the review of
+     the sketch's cross-fade, where the two faces overprinted, "HHealth care"): they stand in the flow's face only as the
+     still flow has them, at a move's flow end, and in the bars' face from the move's first frame on, at the same right
+     end. A name the flow writes one way and the bars another ("Health care", "Health care & social assistance") keeps the
+     words both share solid and anchored at its right end; only the words between them change, the flow's going
+     (tOld) before the bars' come in (tNew), as the shared start makes room. At either end it is one text, as the
+     drawings have it ---- */
+  /* the words two names share at their start and at their end, and each one's middle */
+  const mvSplit = (a, b) => { const A1 = a.split(" "), B1 = b.split(" "); let i = 0, j = 0;
+    while (i < A1.length && i < B1.length && A1[i] === B1[i]) i++;
+    while (j < A1.length - i && j < B1.length - i && A1[A1.length - 1 - j] === B1[B1.length - 1 - j]) j++;
+    const pre = A1.slice(0, i).join(" "), suf = j ? (i ? " " : "") + A1.slice(A1.length - j).join(" ") : "";
+    return { pre, fm: a.slice(pre.length, a.length - suf.length), bm: b.slice(pre.length, b.length - suf.length), suf }; };
+  function mvNames(S, r, fn, x, y, o){
+    if (o.op <= .002) return;
+    const C = mv.C, B = mv.B, bn = B.names[r.code] || r.short, c = r.code, fill = mvMix(C.ink, C.tealDark, c === pinned ? o.pin || 0 : 0);
+    const T = (k, xx, t, face, fl, op, anchor) => mvText(S, k + ":" + c, xx, y, t, { face, z: face === "b" ? B.z : 13, fill: fl, op, halo: o.halo, anchor });
+    if (o.ff){ T("nf", x, fn, "f", C.ink, o.op, "end"); return; }
+    const tOld = fn === bn ? 1 : o.tOld, tNew = fn === bn ? 1 : o.tNew;
+    if (tOld <= 0 && tNew <= 0){ T("nb", x, fn, "b", fill, o.op, "end"); return; }
+    if (tOld >= 1 && tNew >= 1){ T("nb", x, bn, "b", fill, o.op, "end"); return; }
+    const sp = mvSplit(fn, bn), Wd = t => t ? textPx(t, 400) : 0, e = d3.easeCubicInOut((tOld + tNew) / 2), mw = mvLerp(Wd(sp.fm), Wd(sp.bm), e);
+    const left = x - Wd(sp.pre) - mw - Wd(sp.suf), xm = left + Wd(sp.pre);
+    if (sp.pre) T("np", left, sp.pre, "b", fill, o.op, "start");
+    if (sp.fm) T("nm", xm, sp.fm, "b", fill, o.op * (1 - tOld), "start");
+    if (sp.bm) T("nn", xm, sp.bm, "b", fill, o.op * tNew, "start");
+    if (sp.suf) T("ns", xm + mw, sp.suf, "b", fill, o.op, "start");
+  }
+  /* a row's value: the flow's gain (700, ink) as the still flow has it, the bars' (600, turning to its bar's colour) on
+     every frame of a move */
+  function mvValue(S, r, x, y, o){
+    if (o.op <= .002) return;
+    const C = mv.C, sg = signed(r.net), kc = r.net >= 0 ? C.flowIn : C.flowOutText, id = r.code + (o.end ? ":e" : ""), an = o.end ? "end" : "start";
+    if (o.ff) mvText(S, "vf:" + id, x, y, sg, { anchor: an, face: "f", wt: 700, num: true, op: o.op, halo: o.halo });
+    else mvText(S, "vb:" + id, x, y, sg, { anchor: an, face: "b", wt: 400, z: mv.B.z, fill: mvMix(C.ink, kc, o.col), op: o.op, halo: o.halo });
+  }
+  /* the bars' frame: the dashed zero line drawing down, and the pinned row's tint */
+  function mvFrame(S, p){
+    const B = mv.B, C = mv.C;
+    mvMark(S, { L: "grid", k: "l:zero", x1: B.Z, y1: B.gridTop, x2: B.Z, y2: mvLerp(B.gridTop, B.yEnd + 4 * B.k, p.zDraw), stroke: C.edge, sw: B.k, dash: 3 * B.k + " " + 3 * B.k, op: p.oAxis });
+    const pi = pinned != null ? B.idx[pinned] : null;
+    if (pi != null) mvMark(S, { L: "tint", k: "r:tint", x: B.ox, y: B.rowTop(pi), w: B.rowW, h: B.rowH, fill: "var(--teal-tint)", op: p.oPin });
+  }
+  const mvShift = (g, ox, oy) => ({ x0: g.x0 + ox, x1: g.x1 + ox, sy: g.sy + oy, ty: g.ty + oy, h: g.h });
+
+  /* ---- the scene at t ms of the move's clock: 0 the flow, D the bars (the reverse runs the clock back) ---- */
+  function mvScene(p){
+    const S = [], C = mv.C, F = mv.F, B = mv.B, ox = F.ox - F.pan0 * (1 - p.pan), oy = F.oy, t = p.t, G1 = mv.T.G1;
+    mvFrame(S, p);
+    S.ops = { words: p.oBands, groups: p.oBands, title: p.oBands, axis: p.oAxis, foot: p.oFoot, key: p.oFoot }; S.fo = [ox, oy];
+    /* the bands and the group nodes only fade, first */
+    if (p.oBands > .002){
+      mv.bands.forEach(b => mvBand(S, b.k, mvShift(b.g, ox, oy), C[b.fill], b.fo, p.oBands));
+      mv.gnodes.forEach(n => mvRect(S, "g:" + n.k, ox + n.x, oy + n.y, SK_NW, n.h, { fill: C[n.fill], rx: 1, op: p.oBands }));
+    }
+    /* the folds' own words go as the glide starts, before their members' come in */
+    mv.folds.forEach(f => { const y = oy + f.ly;
+      mvText(S, "fname:" + f.id, ox + f.nx, y, f.name, p.ff ? { anchor: "end", halo: 1, op: p.oFoldLab } : { anchor: "end", face: "b", z: B.z, halo: 1, op: p.oFoldLab });
+      if (f.net != null) mvText(S, "fnet:" + f.id, ox + f.vx, y, signed(f.net), p.ff ? { wt: 700, num: true, halo: 1, op: p.oFoldLab } : { face: "b", wt: 400, z: B.z, halo: 1, op: p.oFoldLab });
+      if (f.count) mvText(S, "fcnt:" + f.id, ox + f.cx, y, f.count, { anchor: "end", wt: 700, num: true, halo: 1, op: p.oBands }); });
+    mv.items.forEach(it => {
+      const r = it.r, i = it.i, g = p.g(it), L = p.len(i), own = r.net >= 0 ? C.flowIn : C.flowOut;
+      /* the node: from where it stands to a stub at the zero, 14 wide, the bar's thickness, in its colour; then its length */
+      const wd = mvLerp(SK_NW, B.barW(r), L), tx = r.net >= 0 ? B.Z : B.Z - wd;
+      const x = mvLerp(ox + it.sx, tx, g), y = mvLerp(oy + it.sy, B.barTop(i), g), h = mvLerp(it.sh, B.barH, g), rx = mvLerp(1, 0, g);
+      mvRect(S, "nd:" + it.code, x, y, wd, h, it.fold ? { fill: mvMix(C.white, own, g), stroke: C.inkSoft, sw: 1.5, so: 1 - g, rx } : { fill: mvMix(C.inkSoft, own, g), rx });
+      if (it.code === pinned) mvOutline(S, x, y, wd, h, 1, rx);
+      /* beat 5's count goes with its words, where it stood */
+      if (it.count) mvText(S, "cnt:" + it.code, ox + it.cx, oy + it.ny, it.count, { anchor: "end", wt: 700, num: true, halo: 1, op: p.oBands });
+      /* the name glides with its node, its right end from the flow's column to the bars' gutter; a member's comes in over
+         the last fifth of its way, once the members have spread to a line apart (2026-10-28: earlier, they overlapped
+         each other, bunched at the fold) */
+      const mem = it.fold ? mvLin(g, .8, .95) : 1, nx = mvLerp(ox + it.nx, B.nameX, g), ny = mvLerp(oy + it.ny, B.base(i), g);
+      mvNames(S, r, it.name0, nx, ny, { op: mem, ff: p.ff, tOld: mvLin(g, .15, .4), tNew: mvLin(g, .4, .7), halo: 1 - g, pin: p.oPin });
+      /* the value: beat 6's rides its node's right end the whole way; a loss's, and beat 5's, come in on the bar's end as
+         it grows (a loss's stands left of its bar, where a name stood in the flow) */
+      if (it.hasV && r.net >= 0) mvValue(S, r, x + wd + mvLerp(8, B.off8, g), ny, { op: mem, ff: p.ff, col: p.valCol, halo: 1 - g });
+      else if (it.hasV && t < G1) mvValue(S, r, x + wd + mvLerp(8, B.off8, g), ny, { op: 1, ff: p.ff, col: 0, halo: 1 - g });
+      else if (r.net >= 0) mvValue(S, r, x + wd + B.off8, ny, { op: p.oVal, col: p.valCol, halo: 0 });
+      else mvValue(S, r, x - B.off8, ny, { op: it.hasV ? 1 : p.oVal, col: p.valCol, halo: 0, end: true });
+    });
+    return S;
+  }
+  /* the clock (ms): 0-250 the bands, the groups and their words; G0 the glide, GD long, a sector's own start later by
+     its d (mvStagger), the folds' words going as it starts and their members' names coming in late in their glides;
+     the axis in over the last 300 before G1, where every stub stands on the zero; from G1 the lengths, ST a row from the
+     top, LD each, the values coming in on them; the foot words, the key, the values' colours and the pin's tint over the
+     last of it, to D. ff: the still flow's own frame */
+  function mvParams(t){
+    const T = mv.T, lin = mvLin, cio = mvCio, cout = mvCout, G1 = T.G1, D = mv.D;
+    return { t, ff: t <= 0, pan: cio(t, 0, 250), oBands: 1 - lin(t, 0, 250), oFoldLab: 1 - lin(t, T.G0, T.G0 + 150),
+      g: it => cio(t, T.G0 + it.d, T.G0 + it.d + T.GD),
+      oAxis: lin(t, G1 - 300, G1), zDraw: 1, len: i => cout(t, G1 + T.ST * i, G1 + T.LD + T.ST * i), oVal: lin(t, G1 + 40, G1 + 220),
+      oFoot: lin(t, G1 + T.LD - 50, D), valCol: lin(t, G1 + T.LD - 50, D), oPin: lin(t, G1 + T.LD - 50, D) };
+  }
+
+  /* ---- the clock ---- */
+  function mvLayer(F, B){
+    mvHost.innerHTML = "";
+    const w = wrap.clientWidth, h = Math.ceil(Math.max(F.oy + F.L.H * (F.L.s || 1), B.oy + B.H)) + 4;
+    mvSvg = document.createElementNS(NS, "svg"); mvSvg.setAttribute("id", "wfMoveSvg"); mvSvg.setAttribute("aria-hidden", "true");
+    mvSvg.setAttribute("width", w); mvSvg.setAttribute("height", h); mvSvg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    MV_LAYERS.forEach(([L]) => { const g = document.createElementNS(NS, "g"); g.setAttribute("class", "mv-" + L); mvSvg.appendChild(g); });
+    mvHost.style.height = h + "px"; mvHost.appendChild(mvSvg);
+    return w;
+  }
+  function mvStart(kind, F, B, vel){
+    if (!F || !B || !mvHost) return;
+    mv = { kind, vel, F, B, C: mvTok(), cp: {}, cpF: [], key: B.key, timer: null };
+    mv.w = mvLayer(F, B);
+    Object.assign(mv, mvItems(F, B));
+    /* the switch glides 850ms, its order the same in both drawings; beat 5 to 6 glides 750ms, its names staggered up to
+       250 where they would meet, and takes 750 for its lengths and foot, so the whole is about 2s */
+    const six = kind === "b6", G0 = 150, GD = six ? 850 : 750, maxd = mvStagger(mv.items, B, F, G0, GD, six ? 0 : 250), G1 = G0 + GD + maxd;
+    mv.T = { G0, GD, G1, ST: six ? 9 : 8, LD: six ? 400 : 350 }; mv.D = G1 + (six ? 600 : 750);
+    mv.t = vel > 0 ? 0 : mv.D;
+    /* the copies: the flow's words at its place (moved with its pan), the bars' axis and foot words at their scale */
+    const put = (name, list, layer, tf, flow) => { if (!list || !list.length) return; const g = document.createElementNS(NS, "g"); g.setAttribute("transform", tf);
+      list.forEach(c => g.appendChild(c)); mvSvg.querySelector("g.mv-" + layer).appendChild(g); (mv.cp[name] = mv.cp[name] || []).push(g); if (flow) mv.cpF.push(g); };
+    Object.keys(F.copies).forEach(name => put(name, F.copies[name], "over", "translate(" + F.ox + "," + F.oy + ")", true));
+    const bt = "translate(" + B.ox + "," + B.oy + ") scale(" + B.k + ")";
+    put("axis", B.copies.axis, "under", bt); put("foot", B.copies.foot, "over", bt);
+    if (mv.key) mvHost.appendChild(mv.key);
+    fig.classList.add("is-wfmv");
+    mvDraw(); mvRun();
+  }
+  function mvDraw(){ if (!mv || mv.kind === "fade") return; mvRender(mvScene(mvParams(mv.t))); }
+  function mvRun(){
+    if (!mv || mv.kind === "fade") return;
+    if (mv.timer) mv.timer.stop();
+    let last = null;
+    mv.timer = d3.timer(el => { if (!mv) return; const dt = last == null ? 0 : el - last; last = el;
+      mv.t = Math.max(0, Math.min(mv.D, mv.t + mv.vel * dt)); mvDraw();
+      if ((mv.vel > 0 && mv.t >= mv.D) || (mv.vel < 0 && mv.t <= 0)) mvEnd(); });
+  }
+  /* the end, or a cut: the layer goes and the drawing under it stands. A move run back to a flow the reader had panned
+     gives it its pan back */
+  function mvEnd(){
+    if (!mv) return;
+    const m = mv; mv = null; if (m.timer) m.timer.stop();
+    fig.classList.remove("is-wfmv", "is-wfxf");
+    if (mvHost){ mvHost.innerHTML = ""; mvHost.style.height = ""; } mvSvg = null;
+    [pan, skPan].forEach(p => { if (p) p.style.opacity = ""; });
+    const atFlow = m.t <= 0;
+    if (atFlow && m.F && m.F.pan0 && skPan && isSk()) skPan.scrollLeft = m.F.pan0;
+  }
+  const mvCut = () => mvEnd();
+  /* the cross-fade: the drawing going out copied over the frame, then the one coming in drawn under it, the one going as
+     the other comes */
+  function mvFadeTake(){
+    if (!wrap || !mvHost) return null;
+    const el = isSk() ? svgK.node() : isTree() ? treeEl : svgEl, r = el.getBoundingClientRect(), fr = wrap.getBoundingClientRect(); if (!r.width) return null;
+    const c = mvCopy(el); c.style.position = "absolute"; c.style.left = (r.left - fr.left) + "px"; c.style.top = (r.top - fr.top) + "px";
+    c.style.width = r.width + "px"; c.style.height = r.height + "px"; c.style.margin = "0"; c.style.overflow = "visible";
+    return { c, h: r.top - fr.top + r.height };
+  }
+  function mvFadeRun(src){
+    if (!src) return;
+    mvHost.innerHTML = ""; mvHost.style.height = Math.ceil(src.h) + "px"; mvHost.appendChild(src.c);
+    const paneIn = isSk() ? skPan : pan; fig.classList.add("is-wfxf");
+    if (paneIn) paneIn.style.opacity = 0;
+    mv = { kind: "fade", timer: null };
+    mv.timer = d3.timer(el => { const e = Math.min(1, el / 200); src.c.style.opacity = 1 - e; if (paneIn) paneIn.style.opacity = e; if (e >= 1) mvEnd(); });
+  }
+  /* beat 6's switch: the move to the bars, or the clock run back to the flow; mid-move, it turns back from where it
+     stands, the drawing it now goes to drawn under the layer */
+  function mvSwitch(){
+    tipHide(true);
+    const toBars = b6View === "rank";
+    if (mv && mv.kind === "b6"){ mvOwn = true; paint(false); mvOwn = false; mv.vel = toBars ? 1 : -1; if (!mv.timer) mvRun(); return; }
+    if (mv) mvCut();
+    const soft = reduced() || !!fig.closest(".is-presenting"), src = soft ? mvFadeTake() : mvTake();
+    mvOwn = true; paint(false); mvOwn = false;
+    if (soft){ mvFadeRun(src); if (fig.closest(".is-presenting")) window.dispatchEvent(new Event("resize")); return; }
+    if (!toBars && skPan) skPan.scrollLeft = 0;
+    const dst = mvTake();
+    if (src && dst) mvStart("b6", toBars ? src : dst, toBars ? dst : src, toBars ? 1 : -1);
+  }
+
+  /* ---- the caption under the chart ---- */
+  const keyEl = document.getElementById("wfKey");
+  function captionSync(){
+    if (!keyEl || !view) return;
+    const I = window.FLOW_ICO ? window.FLOW_ICO.in : "", O = window.FLOW_ICO ? window.FLOW_ICO.out : "", src = "";   /* no source line under the chart (2026-10-27, Nil) */
+    /* opt-2's key states the totals, counted; the sentence shows the state, so the key never changes with it. opt-3's
+       sentence names no groups, so its key is the legend for the flow and the ranking both, and says which are shown.
+       The flow stands it down for its nodes' words and opt-2's ranking for its column heads (2026-10-28); opt-2's
+       treemap keeps it, and opt-3's ranking, which lost its columns (2026-10-28, later), keeps it too */
+    /* beat 6's flow keeps its bars' key, folded under it (2026-10-28): the gain's words, measured for its room */
+    keyEl.classList.toggle("wf-key--sk", b4 === "sankey" && (isSk() || isTree()) && state !== 2);
+    /* beat 4 under opt-2 (2026-11-03): the sectors' colours, largest first, those drawn alone */
+    if (isTree() && SEC()){
+      const on = partsOn(), drawn = new Set((tView === "rank" || !tLay ? rows.filter(d => sumOn(d, on) > 0) : tLay.cells).map(d => d.sector));
+      keyEl.innerHTML = d3.rollups(rows, v => d3.sum(v, d => d.jobs), d => d.sector).sort((a, b) => b[1] - a[1]).filter(([sc]) => drawn.has(sc))
+        .map(([sc]) => '<span><i class="wf-k-sw" style="--sw:' + colourOf(sc) + '" aria-hidden="true"></i><span>' + esc(sc) + '</span></span>').join("");
+      return;
+    }
+    if ((isSk() || isTree()) && state !== 2){
+      const Bo = window.FLOW_ICO ? window.FLOW_ICO.both : "";
+      const on = b4 !== "sankey" ? null : T3() ? (M4() && (view.on3 || ALL3).length === ALL3.length ? SK4 : (view.on3 || ALL3)) : (!view.who || view.who === "both") ? ["non", "res"] : [view.who];
+      /* opt-3's legend names the groups without their counts (2026-10-28, Nil: "sankey: remove numbers from the below
+         legend"): the flow writes them on its nodes and the ledes give them; opt-2's key keeps them */
+      const num = n => b4 === "sankey" ? "" : '<b>' + fmt(n) + '</b> ';
+      const item = (k, ic, n, words, long) => '<span' + (on && on.indexOf(k) < 0 ? ' class="is-off"' : '') + '><i class="wf-k-sw wf-k-sw--' + k + '" aria-hidden="true"></i>' + ic + '<span>' + num(n) + words + '<span class="wf-k-long">, ' + long + '</span></span></span>';
+      const NON = M4() ? item("non", I, A.in, 'commuters into <span class="city-short">Boston</span>', "who live elsewhere")
+        : item("non", I, A.in, '<span class="city-short">Boston</span> non-residents', "who commute in"),
+        RES = item("res", Bo, A.liveWork, '<span class="city-short">Boston</span> residents', "who live and work here"),
+        OUT = item("out", O, A.out, '<span class="city-short">Boston</span> residents working elsewhere', "who commute out");
+      /* opt-3's beat 5 (2026-11-03): the rest of the metro, swatch alone, as it has no flow icon */
+      const REST = M4() ? item("rest", "", skRest(), 'the rest of the metro', 'who neither live nor work in <span class="city-short">Boston</span>') : "";
+      keyEl.innerHTML = T3() ? NON + RES + OUT + REST : NON + RES;
+      return;
+    }
+    const r = view.reading;
+    keyEl.innerHTML = r === "mix" ? '<span>' + I + 'each sector’s share of the jobs in <span class="city-short">Boston</span></span><span>' + O + 'its share of the jobs <span class="city-short">Boston</span>’s residents hold</span><span>dark tick: the metro’s own share of that work</span>' + src
+      : r === "shares" ? '<span>shares of the metro’s jobs and of its working residents, by sector</span><span>dashed lines: <span class="city-short">Boston</span> across every sector, ' + pc(SH_J) + ' and ' + pc(SH_R) + '</span>' + src
+      /* the net over its two counts (2026-11-15): the solid bars named as the net and what a net is, then the two thin
+         bars by their side. Worded to stand in one line with the tick off and two with it on in a frame 650px wide (the
+         longer wording ran to three lines and under the frame's edge at 1024) */
+      : r === "cancel" ? '<span><i class="wf-k-sw wf-k-sw--in" aria-hidden="true"></i><b>Net: <span class="city-short">Boston</span> receives</b>, jobs located here minus the jobs its residents hold</span><span><i class="wf-k-sw wf-k-sw--out-solid" aria-hidden="true"></i><b>Net: <span class="city-short">Boston</span> sends</b></span><span><i class="wf-k-sw wf-k-sw--cin" aria-hidden="true"></i>thin bar to the right: jobs located in <span class="city-short">Boston</span></span><span><i class="wf-k-sw wf-k-sw--cout" aria-hidden="true"></i>thin bar to the left: jobs <span class="city-short">Boston</span>’s residents hold</span>' + src
+      /* the net bars alone (2026-11-15): the same two items, the bars named as the net and what a net is */
+      : r === "gain" ? '<span><i class="wf-k-sw wf-k-sw--in" aria-hidden="true"></i><b>Net: <span class="city-short">Boston</span> receives</b>, jobs located here minus the jobs its residents hold</span><span><i class="wf-k-sw wf-k-sw--out-solid" aria-hidden="true"></i><b>Net: <span class="city-short">Boston</span> sends</b></span>' + src
+      /* the two ways (2026-11-04): each way's pale bar, and the solid part as the difference */
+      : r === "both" ? '<span><i class="wf-k-sw wf-k-sw--in-soft" aria-hidden="true"></i>' + I + 'commute into <span class="city-short">Boston</span>, to the right</span><span><i class="wf-k-sw wf-k-sw--out-soft" aria-hidden="true"></i>' + O + 'commute out, to the left</span><span><i class="wf-k-sw wf-k-sw--in" aria-hidden="true"></i><i class="wf-k-sw wf-k-sw--out" aria-hidden="true"></i>solid: the difference, what <span class="city-short">Boston</span> <b>receives</b> or <b>sends</b>, net</span><span>each sector’s split is estimated</span>' + src
+      : r === "jobs" ? '<span>' + I + 'jobs in <span class="city-short">Boston</span>, whoever holds them</span>' + src
+      : r === "residents" ? '<span>' + O + 'jobs <span class="city-short">Boston</span>’s residents hold, wherever those are</span>' + src
+      /* beat 7's (2026-10-29): the three marks of the metro bar and the share plot's line, and the residents' column */
+      : r === "report" ? '<span><i class="wf-k-sw wf-k-sw--non" aria-hidden="true"></i>jobs in <span class="city-short">Boston</span></span><span><i class="wf-k-sw wf-k-sw--metro" aria-hidden="true"></i>jobs elsewhere in <span class="city-short">Boston</span> Metro</span><span><i class="wf-k-dash" aria-hidden="true"></i>' + pc(SH_J) + ', <span class="city-short">Boston</span>’s share<span class="wf-k-long"> of all the metro’s jobs</span></span><span>' + O + 'jobs <span class="city-short">Boston</span>’s residents hold<span class="wf-k-long">, wherever those are</span></span>'
+      : '<span>' + I + 'jobs in <span class="city-short">Boston</span>, whoever holds them</span><span>' + O + 'jobs <span class="city-short">Boston</span>’s residents hold, wherever those are</span>' + src;
+  }
+
+  /* ---- the head's sentence: the reading and the order as blanks ---- */
+  const sRead = document.getElementById("wfSRead"), sSort = document.getElementById("wfSSort");
+  /* in ems, as Who am I?'s blank is (2026-10-28): the presenter's larger type then widens it too, where a width in px left
+     its caret over the year's last digit */
+  function fitPick(sel){ const m = sel.parentNode && sel.parentNode.querySelector(".mi-measure"), o = sel.options[sel.selectedIndex]; if (!m || !o) return; m.textContent = o.text; if (m.offsetWidth) sel.style.width = "calc(" + (m.offsetWidth / parseFloat(getComputedStyle(m).fontSize)).toFixed(3) + "em + 24px)"; }
+  /* every blank the shown sentence holds, cut to its word (2026-10-28): a sentence that shows only once the section has
+     set the beat (beat 7's, after beat 6's flow) was measured hidden, and its reading kept the last width it was cut to,
+     "every reading" in a blank as wide as "jobs in Boston and its residents' jobs". A hidden blank keeps its width */
+  function fitHead(){ document.querySelectorAll("#wfHead .mi-pick select").forEach(fitPick); }
+  /* the orders a reading offers (2026-10-29): beat 7's are what its chart shows (the metro's jobs, Boston's share, jobs in
+     Boston, the residents' jobs, the gain); the others keep theirs, without the metro's. An order a reading does not
+     offer falls back to its first */
+  function sortSync(){ if (!sSort || !view) return; const rep = view.reading === "report";
+    [].forEach.call(sSort.options, o => { const off = rep ? o.value === "shareResidents" : o.value === "msaJobs"; o.hidden = off; o.disabled = off; });
+    if (rep ? view.sort === "shareResidents" : view.sort === "msaJobs") view.sort = rep ? "msaJobs" : "jobs";
+    sSort.value = view.sort; }
+  function headSync(){ if (sRead) sRead.value = view.reading; sortSync(); rkSync(); fitHead(); whoSync(); }
+  /* opt-3's ranking's order (2026-10-28): one blank in each beat's sentence, the beat's own choice or its answer's. A
+     choice closes an open answer, as the bars' order does, and the rows move to it */
+  const rkSels = ["wfRkSort", "wfRkSort3"].map(id => document.getElementById(id));
+  function rkSync(){ rkSels.forEach((s, i) => { if (s) s.value = view && state === i ? view.rkSort : rkSorts[i]; }); }
+  rkSels.forEach((s, i) => s && s.addEventListener("change", () => {
+    if (state !== i) return;
+    const v = s.value;
+    if (asked){ askOff(false); headSync(); }
+    rkSorts[i] = view.rkSort = s.value = v; fitPick(s); tipHide(true); pinned = null; hot = null;
+    paint(true);
+  }));
+  /* opt-2's two blanks: each says whether its group is shown; the one still shown alone is held */
+  const WHO_WORDS = { res: "Boston residents", non: "Boston non-residents" };
+  /* beat 4's two ticks under opt-2 (2026-11-03), and the jobs they count */
+  const checks = [].slice.call(document.querySelectorAll("#wfChecks input[data-who]"));
+  const secN = () => { const w = view && view.who || "both"; return w === "res" ? A.liveWork : w === "non" ? A.in : A.jobs; };
+  if (window.FLOW_ICO) document.querySelectorAll("#wfChecks .wf-check-ico").forEach(e => { e.outerHTML = window.FLOW_ICO[e.dataset.ico]; });
+  function whoSync(){
+    if (whoEl3 && view){ const on = view.on3 || ALL3;
+      whoEl3.querySelectorAll(".wf-who-btn").forEach(b => { const is = on.indexOf(b.dataset.who) >= 0, lock = is && on.length === 1;
+        b.setAttribute("aria-pressed", String(is));
+        if (lock){ b.setAttribute("aria-disabled", "true"); b.title = "At least one group stays shown"; } else { b.removeAttribute("aria-disabled"); b.removeAttribute("title"); } }); }
+    if (!whoEl || !view) return; const w = view.who || "both";
+    checks.forEach(c => { const lab = c.closest("label"), last = w === c.dataset.who; c.checked = w === "both" || last;
+      lab.classList.toggle("is-last", last); if (last) lab.title = "One group always stays shown"; else lab.removeAttribute("title"); });
+    document.querySelectorAll('#wfHead .wf-n[data-n="sec"]').forEach(e => { e.textContent = fmt(secN()); });
+    document.querySelectorAll("#wfChecks .wf-check-n").forEach(e => { e.textContent = fmt(e.dataset.n === "res" ? A.liveWork : A.in); });
+    whoEl.querySelectorAll(".wf-who-btn").forEach(b => { const k = b.dataset.who, lock = w === k;
+      b.setAttribute("aria-pressed", String(w === "both" || lock));
+      if (lock){ b.setAttribute("aria-disabled", "true"); b.title = "At least one group stays shown"; } else { b.removeAttribute("aria-disabled"); b.removeAttribute("title"); } });
+  }
+  /* from both, a press turns its group off; with one on, the other's press brings it back; the held one says why */
+  const nextWho = (cur, k) => cur === "both" ? (k === "res" ? "non" : "res") : cur === k ? cur : "both";
+  const liveSay = t => { const live = document.getElementById("miLive"); if (live) live.textContent = live.textContent === t ? t + "\u00a0" : t; };
+  if (whoEl){
+    if (window.FLOW_ICO){ const ic = whoEl.querySelector(".wf-who-btn--res .wf-who-ico"), ic2 = whoEl.querySelector(".wf-who-btn--non .wf-who-ico");
+      if (ic) ic.outerHTML = window.FLOW_ICO.both; if (ic2) ic2.outerHTML = window.FLOW_ICO.in; }
+    whoEl.addEventListener("click", ev => {
+      const b = ev.target.closest(".wf-who-btn"); if (!b || !view) return;
+      /* the next state is taken from what is on screen, before an open answer gives the view back */
+      const k = b.dataset.who, cur = view.who || "both", nxt = nextWho(cur, k);
+      if (nxt === cur){ liveSay(WHO_WORDS[k] + " stay shown: one group is always shown."); return; }
+      if (asked) askOff(false);
+      view.who = nxt; headSync(); paint(true);
+    });
+  }
+  /* a tick counts its group's jobs in or out; the last one ticked stays, and says why */
+  checks.forEach(c => c.addEventListener("change", () => {
+    if (!view) return;
+    const on = checks.filter(x => x.checked).map(x => x.dataset.who);
+    if (!on.length){ c.checked = true; liveSay("One group always stays shown."); return; }
+    if (asked) askOff(false);
+    view.who = on.length === 2 ? "both" : on[0]; headSync(); paint(true);
+  }));
+  /* opt-3's three blanks: a press turns its part on or off; the last one shown is held */
+  const WHO3_WORDS = { non: "Boston non-residents", res: "Boston residents", out: "Boston residents working elsewhere" };
+  if (whoEl3){
+    if (window.FLOW_ICO) [["non", "in"], ["res", "both"], ["out", "out"]].forEach(([k, ic]) => { const e = whoEl3.querySelector(".wf-who-btn--" + k + " .wf-who-ico"); if (e) e.outerHTML = window.FLOW_ICO[ic]; });
+    whoEl3.addEventListener("click", ev => {
+      const b = ev.target.closest(".wf-who-btn"); if (!b || !view) return;
+      const k = b.dataset.who, cur = view.on3 || ALL3, is = cur.indexOf(k) >= 0;
+      if (is && cur.length === 1){ liveSay(WHO3_WORDS[k] + " stay shown: one group is always shown."); return; }
+      const nxt = is ? cur.filter(x => x !== k) : ALL3.filter(x => x === k || cur.indexOf(x) >= 0);
+      if (asked) askOff(false);
+      view.on3 = nxt; headSync(); paint(true);
+    });
+  }
+  /* the two studies: the chart (opt-1 bars, opt-2 treemap, opt-3 with the residents working elsewhere) and, under a treemap, the blanks' look */
+  if (b4Sel) b4Sel.addEventListener("change", () => {
+    b4 = b4Sel.value === "tree" || b4Sel.value === "sankey" ? b4Sel.value : "bars"; fig.dataset.b4 = b4; if (page) page.dataset.b4 = b4; railSync();
+    if (asked) askOff(false);
+    /* beat 6 keeps its pin and the needle on it (2026-10-28): its bars stand under every option, and the needle stayed
+       on the row the pin had left */
+    if (state <= 2){ tipHide(true); view = beatView(state); hlTemp = null; previewWho = null; pinned = homePin(); hot = null;
+      whoUnlit(); paint(true); headSync(); needleDraw(pinned ? byCode[pinned] : null); }
+  });
+  if (lookSel) lookSel.addEventListener("change", lookSync);
+  const rail5 = [].slice.call(document.querySelectorAll('li[data-step="adminSharesSection"] button')), rail5Words = rail5.map(b => b.textContent);
+  function railSync(){ rail5.forEach((b, i) => { b.textContent = b4 === "sankey" ? "Who holds the jobs in Boston Metro?" : b4 === "tree" ? "Where do Boston’s residents work?" : rail5Words[i]; }); termSync(); }
+  /* beat 5's lede was opt-2's and opt-3's both: its "estimate" opens the treemap's term or the flow's (2026-10-28). Since
+     opt-3's beat 5 reads the metro (2026-11-03) each has its own lede, and this only keeps the flow's on its key */
+  const splitTerms = [].slice.call(document.querySelectorAll("#page-export-basket .lede.wf-b4-sk button.term[data-term^='split']"));
+  function termSync(){ splitTerms.forEach(t => { t.dataset.term = b4 === "sankey" ? "splitSk" : "split"; }); }
+  railSync();
+  addEventListener("resize", lookSync);
+  /* a pick cuts its blank to its new words (2026-10-28), as an arrival does: beat 7's, cut to "every reading", kept that
+     width and wrapped a longer reading on three lines */
+  if (sRead) sRead.addEventListener("change", () => { if (asked) askOff(false); view.reading = sRead.value; fitPick(sRead); sortSync(); if (sSort) fitPick(sSort); paint(true); });
+  if (sSort) sSort.addEventListener("change", () => { if (asked) askOff(false); view.sort = sSort.value; fitPick(sSort); paint(true); });
+
+  /* ---- the chart as a table ---- */
+  const tBtn = document.getElementById("wfTableBtn"), tWrap = document.getElementById("wfTableWrap");
+  let tableOpen = false;
+  function tableSync(){
+    if (!tWrap || !tableOpen) return;
+    const cell = (v, cls) => '<td class="' + (cls || "num") + '">' + v + '</td>';
+    /* under the flow diagram, beats 4 and 5 take their ranking's table (2026-10-28): the groups the flow shows, where
+       the bars' table it gave had none of them */
+    /* beat 6's flow takes its bars' table (2026-10-28) */
+    const groups = (isTree() || isSk()) && state !== 2;
+    /* opt-3's beat 5 (2026-11-03): the metro's jobs and the jobs in Boston, then the four parts, estimated */
+    if (groups && M4()){
+      tWrap.innerHTML = '<table class="mi-tbl"><caption class="wf-tbl-cap">The metro’s 20 sectors, largest first, ' + year + '. The jobs in Boston Metro, in Boston and held by Boston’s residents are counted; their split into the four groups is an estimate.' + '</caption>' +
+        '<thead><tr><th scope="col">Sector</th><th scope="col" class="num">Jobs in Boston Metro</th><th scope="col" class="num">Jobs in Boston</th>' + (splitOk ? '<th scope="col" class="num">Commuting in</th><th scope="col" class="num">Boston residents, in Boston</th><th scope="col" class="num">Working elsewhere</th><th scope="col" class="num">The rest of the metro</th>' : '') + '</tr></thead><tbody>' +
+        rows.slice().sort((a, b) => b.msaJobs - a.msaJobs).map(r => '<tr><th scope="row">' + esc(r.short) + '</th>' + cell(fmt(r.msaJobs)) + cell(fmt(r.jobs)) +
+          (splitOk ? cell(fmt(r.estNon)) + cell(fmt(r.estRes)) + cell(fmt(r.estOut)) + cell(fmt(r.estRest)) : '') + '</tr>').join("") +
+        '</tbody><tfoot><tr><th scope="row">All sectors</th>' + cell(fmt(M.jobs)) + cell(fmt(A.jobs)) + (splitOk ? cell(fmt(A.in)) + cell(fmt(A.liveWork)) + cell(fmt(A.out)) + cell(fmt(skRest())) : '') + '</tr></tfoot></table>';
+      return;
+    }
+    /* opt-3's: the two counts, then the three parts, estimated */
+    if (groups && T3()){
+      const E = "";
+      tWrap.innerHTML = '<table class="mi-tbl"><caption class="wf-tbl-cap">Boston’s 20 sectors, largest first, ' + year + '. The jobs in Boston and the jobs Boston’s residents hold are counted; their split into the three groups is an estimate.' + '</caption>' +
+        '<thead><tr><th scope="col">Sector</th><th scope="col" class="num">Jobs in Boston</th><th scope="col" class="num">Held by Boston residents</th>' + (splitOk ? '<th scope="col" class="num">' + E + 'Boston non-residents</th><th scope="col" class="num">' + E + ' Boston residents, in Boston</th><th scope="col" class="num">' + E + ' Working elsewhere</th>' : '') + '</tr></thead><tbody>' +
+        rows.slice().sort((a, b) => b.U - a.U).map(r => '<tr><th scope="row">' + esc(r.short) + '</th>' + cell(fmt(r.jobs)) + cell(fmt(r.residents)) +
+          (splitOk ? cell(E + fmt(r.estNon)) + cell(E + fmt(r.estRes)) + cell(E + fmt(r.estOut)) : '') + '</tr>').join("") +
+        '</tbody><tfoot><tr><th scope="row">All sectors</th>' + cell(fmt(A.jobs)) + cell(fmt(A.residents)) + (splitOk ? cell(fmt(A.in)) + cell(fmt(A.liveWork)) + cell(fmt(A.out)) : '') + '</tr></tfoot></table>';
+      return;
+    }
+    /* opt-2's: both groups always, largest first; what is counted and what is estimated, said over it */
+    if (groups){
+      const E = "";
+      tWrap.innerHTML = '<table class="mi-tbl"><caption class="wf-tbl-cap">Boston’s 20 sectors, largest first, ' + year + '. Jobs are counted.' + (splitOk ? ' The split between Boston residents and non-residents is an estimate; the last column is what is certain.' : '') + '</caption>' +
+        '<thead><tr><th scope="col">Sector</th><th scope="col" class="num">Jobs in Boston</th>' + (splitOk ? '<th scope="col" class="num">' + E + 'Boston non-residents</th><th scope="col" class="num">' + E + ' Boston residents</th><th scope="col" class="num">' + E + ' Residents’ share</th><th scope="col" class="num">Non-residents, at least</th>' : '') + '</tr></thead><tbody>' +
+        rows.slice().sort((a, b) => b.jobs - a.jobs).map(r => '<tr><th scope="row">' + esc(r.short) + '</th>' + cell(fmt(r.jobs)) +
+          (splitOk ? cell(E + fmt(r.estNon)) + cell(E + fmt(r.estRes)) + cell(E + pc(r.pRes)) + cell(r.nonFloor > 0 ? floorFmt(r.nonFloor) : "0") : '') + '</tr>').join("") +
+        '</tbody><tfoot><tr><th scope="row">All sectors</th>' + cell(fmt(A.jobs)) + (splitOk ? cell(fmt(A.in)) + cell(fmt(A.liveWork)) + cell(pc(A.liveWork / A.jobs)) + cell(fmt(A.in)) : '') + '</tr></tfoot></table>';
+      return;
+    }
+    /* beat 7's table (2026-10-29, sketch C of beat7-every-reading-sketches.html): every reading in three named groups, the
+       totals first, in the chart's order */
+    if (view.reading === "report"){
+      const th = (t, n) => '<th scope="col" class="num"' + (n ? ' colspan="' + n + '"' : '') + '>' + t + '</th>';
+      const line = (name, v, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th scope="row">' + name + '</th>' + v.map(x => cell(x)).join("") + '</tr>';
+      const vals = r => [fmt(r.jobs), shr(r.jobs / A.jobs), fmt(r.residents), (r.net >= 0 ? "+" : "−") + fmt(Math.abs(r.net)), fmt(r.msaJobs), shr(r.msaJobs / M.jobs), pc(r.shJ)].concat(splitOk ? [fmt(r.estNon), fmt(r.estRes), fmt(r.estOut)] : []);
+      tWrap.innerHTML = '<table class="mi-tbl wf-tbl-b7"><caption class="mi-sr">Boston’s 20 sectors and the metro’s, sorted by ' + SORT_WORDS[view.sort] + ', ' + year + '</caption>' +
+        '<thead><tr class="wf-tbl-grp"><th></th>' + th("Boston", 4) + th("Boston Metro", 3) + (splitOk ? th("The commute, estimated", 3) : "") + '</tr>' +
+        '<tr><th scope="col">Sector</th>' + th("Jobs") + th("Of its jobs") + th("Residents’ jobs") + th("Received, net") + th("Jobs") + th("Of its jobs") + th("In Boston") + (splitOk ? th("In") + th("Live and work") + th("Out") : "") + '</tr></thead><tbody>' +
+        line("All 20 sectors", [fmt(A.jobs), "100%", fmt(A.residents), "+" + fmt(A.jobs - A.residents), fmt(M.jobs), "100%", pc(SH_J)].concat(splitOk ? [fmt(A.in), fmt(A.liveWork), fmt(A.out)] : []), "wf-tbl-tot") +
+        order().map(r => line(esc(r.short), vals(r))).join("") + '</tbody></table>';
+      return;
+    }
+    /* the two ways (2026-11-04): the commuters in and out of each sector, estimated, and the difference */
+    if (view.reading === "both" && splitOk){
+      tWrap.innerHTML = '<table class="mi-tbl"><caption class="wf-tbl-cap">Boston’s 20 sectors, sorted by ' + SORT_WORDS[view.sort] + ', ' + year + '. The difference is counted; each sector’s commuters in and out are an estimate.</caption>' +
+        '<thead><tr><th scope="col">Sector</th><th scope="col" class="num">Commute into Boston</th><th scope="col" class="num">Commute out of Boston</th><th scope="col" class="num">Boston receives or sends, net</th></tr></thead><tbody>' +
+        order().map(r => '<tr><th scope="row">' + esc(r.short) + '</th>' + cell(fmt(r.estNon)) + cell(fmt(r.estOut)) + cell((r.net >= 0 ? "+" : "−") + fmt(Math.abs(r.net))) + '</tr>').join("") +
+        '</tbody><tfoot><tr><th scope="row">All sectors</th>' + cell(fmt(A.in)) + cell(fmt(A.out)) + cell("+" + fmt(A.jobs - A.residents)) + '</tr></tfoot></table>';
+      return;
+    }
+    tWrap.innerHTML = '<table class="mi-tbl"><caption class="mi-sr">Boston’s 20 sectors, sorted by ' + SORT_WORDS[view.sort] + ', ' + year + '</caption><thead><tr><th scope="col">Sector</th><th scope="col" class="num">Jobs located in Boston</th><th scope="col" class="num">Jobs Boston’s residents hold</th><th scope="col" class="num">Boston receives or sends, net</th><th scope="col" class="num">Jobs per resident worker</th><th scope="col" class="num">Of the metro’s jobs</th><th scope="col" class="num">Of its working residents</th></tr></thead><tbody>' +
+      order().map(r => '<tr><th scope="row">' + esc(r.short) + '</th>' + cell(fmt(r.jobs)) + cell(fmt(r.residents)) + cell((r.net >= 0 ? "+" : "−") + fmt(Math.abs(r.net))) + cell(rx(r.ratio)) + cell(pc(r.shJ)) + cell(pc(r.shR)) + '</tr>').join("") + '</tbody></table>';
+  }
+  if (tBtn) tBtn.addEventListener("click", () => { tableOpen = !tableOpen; tBtn.setAttribute("aria-expanded", String(tableOpen)); tBtn.querySelector(".mi-table-btn-txt").textContent = tableOpen ? "Hide the table" : "Show as table"; if (tWrap) tWrap.hidden = !tableOpen; tableSync(); });
+
+  /* ---- the needle beside the gain-and-loss beat: section 1's component, read per sector ---- */
+  const gauge = document.getElementById("miGauge");
+  let needle, ghost, gBig, gWho, gVerdict, gFlows, gGhost, gsvg;
+  const GG = { cx: 160, cy: 168, r: 150, rIn: 122, min: .25, max: 4 };
+  const gAng = v => Math.PI - (Math.log(v) - Math.log(GG.min)) / (Math.log(GG.max) - Math.log(GG.min)) * Math.PI;
+  const gPt = (a, r) => [GG.cx + Math.cos(a) * r, GG.cy - Math.sin(a) * r];
+  const gArc = (v0, v1, r0, r1) => { const a0 = gAng(v0), a1 = gAng(v1), p0 = gPt(a0, r1), p1 = gPt(a1, r1), p2 = gPt(a1, r0), p3 = gPt(a0, r0);
+    return "M" + p0[0] + "," + p0[1] + " A" + r1 + "," + r1 + " 0 0 1 " + p1[0] + "," + p1[1] + " L" + p2[0] + "," + p2[1] + " A" + r0 + "," + r0 + " 0 0 0 " + p3[0] + "," + p3[1] + "Z"; };
+  const gEl = (n, a, txt) => { const e = document.createElementNS(NS, n); Object.entries(a).forEach(([k, v]) => e.setAttribute(k, v)); if (txt != null) e.textContent = txt; return e; };
+  const ZONES = [{ v0: .25, v1: .8, k: "res", label: "Residential" }, { v0: .8, v1: 1.25, k: "bal", label: "Balanced" }, { v0: 1.25, v1: 4, k: "bus", label: "Business" }];
+  const zoneOf = r => r < .8 ? "res" : r <= 1.25 ? "bal" : "bus";
+  const HAND = '<svg class="xp-ico" viewBox="0 0 44 44" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 20V8a3 3 0 0 1 6 0v9"/><path d="M24 17a3 3 0 0 1 6 0v3a3 3 0 0 1 6 0v4c0 7-3 12-10 12h-2c-4 0-6-1.6-8.5-5.5L11 24a2.8 2.8 0 0 1 4.8-2.8L18 24"/><path d="M10 8 6 4M14 5.5 13 1.5M6.5 12 2.5 11"/></svg>';
+  let ghostHalo;
+  function gaugeBuild(){
+    if (!gauge) return;
+    /* no sector menu (2026-10-27, Nil: "remove the industry dropdown from the needle"): the chart's sectors are the way in.
+       The hint went onto the chart (2026-11-03, Nil: "put the hand indicator with its label onto the chart"); the dashed
+       line's words took its place on top ("put dash line:... explanation to the top") */
+    /* its key stands upright, a short dashed tick (2026-11-03, Nil: "make the dash line vertical") */
+    gauge.innerHTML = '<p class="wg-ghostlab"><svg class="wg-ghostkey" viewBox="0 0 10 20" aria-hidden="true"><line x1="5" y1="1" x2="5" y2="19"/></svg><span></span></p>';
+    gsvg = gEl("svg", { class: "wg-svg", viewBox: "0 0 320 200", role: "img" });
+    { const defs = gEl("defs", {}), x0 = gPt(gAng(.8), GG.r)[0], x1 = gPt(gAng(1.25), GG.r)[0];
+      const grad = gEl("linearGradient", { id: "wfBal", gradientUnits: "userSpaceOnUse", x1: x0.toFixed(1), y1: 0, x2: x1.toFixed(1), y2: 0 });
+      grad.appendChild(gEl("stop", { offset: "0", class: "wg-stop--res" })); grad.appendChild(gEl("stop", { offset: "1", class: "wg-stop--bus" }));
+      defs.appendChild(grad); gsvg.appendChild(defs); }
+    ZONES.forEach(z => gsvg.appendChild(gEl("path", { d: gArc(z.v0, z.v1, GG.rIn, GG.r), class: "wg-zone wg-zone--" + z.k })));
+    ZONES.forEach(z => { const mid = Math.exp((Math.log(z.v0) + Math.log(z.v1)) / 2), a = gAng(mid), q = gPt(a, GG.r + 13), deg = -(a * 180 / Math.PI - 90);
+      gsvg.appendChild(gEl("text", { x: q[0], y: q[1], class: "wg-zlab", "text-anchor": "middle", transform: "rotate(" + deg.toFixed(1) + " " + q[0] + " " + q[1] + ")" }, z.label)); });
+    [.5, 1, 2].forEach(v => { const a = gAng(v), q0 = gPt(a, GG.rIn - 2), q1 = gPt(a, GG.rIn - 8), qt = gPt(a, GG.rIn - 24);
+      gsvg.appendChild(gEl("line", { x1: q0[0], y1: q0[1], x2: q1[0], y2: q1[1], class: "wg-tick" }));
+      gsvg.appendChild(gEl("text", { x: qt[0], y: qt[1] + 4, class: "wg-tlab", "text-anchor": "middle" }, v + "×")); });
+    /* the dashed line on a white edge, so it reads over the zone's colour (2026-11-03, Nil: "make the dash line more prominent") */
+    ghostHalo = gEl("line", { class: "wg-ghost-halo" }); gsvg.appendChild(ghostHalo);
+    ghost = gEl("line", { class: "wg-ghost" }); gsvg.appendChild(ghost); ghostSync();
+    needle = gEl("line", { x1: GG.cx, y1: GG.cy, x2: GG.cx + GG.rIn - 12, y2: GG.cy, class: "wg-needle" }); gsvg.appendChild(needle);
+    gsvg.appendChild(gEl("circle", { cx: GG.cx, cy: GG.cy, r: 4, class: "wg-pivot" }));
+    gBig = gEl("text", { x: GG.cx, y: GG.cy - 22, class: "wg-big", "text-anchor": "middle" }, ""); gsvg.appendChild(gBig);
+    gauge.appendChild(gsvg);
+    /* (2026-11-03, Nil) the bars say who commutes in and out, and the gain with the ratio is their third row */
+    gauge.insertAdjacentHTML("beforeend", '<p class="wg-who"></p><div class="wg-flows" aria-hidden="true"></div><p class="wg-net"></p>');
+    gWho = gauge.querySelector(".wg-who"); gVerdict = gauge.querySelector(".wg-net"); gFlows = gauge.querySelector(".wg-flows"); gGhost = gauge.querySelector(".wg-ghostlab");
+    needleDraw(null);
+  }
+  /* the dashed line at Boston across every sector, the year's own ratio */
+  function ghostSync(){ if (!ghost) return; const ga = gAng(R_ALL), g0 = gPt(ga, GG.rIn - 4), g1 = gPt(ga, GG.r + 4);
+    [ghost, ghostHalo].forEach(l => { if (!l) return; l.setAttribute("x1", g0[0]); l.setAttribute("y1", g0[1]); l.setAttribute("x2", g1[0]); l.setAttribute("y2", g1[1]); }); }
+  /* the needle's hint, on the chart (2026-11-03, Nil: "put the hand indicator with its label onto the chart and do not
+     show it [once] people hover"): beat 6's alone. Shown every time, for the demos (2026-11-03, Nil: "show the animated
+     hover hand every time in this proto for demo'ing purposes"; it was gone for the visit after the first hover): it
+     steps aside while a sector is in hand, under the pointer, a tap or the focus, and comes back on every arrival at the
+     beat and when the pointer or the focus leaves the chart, unless a card is held there; after a tap, on the next
+     arrival */
+  const hint = document.createElement("p"); hint.className = "wf-hint";
+  hint.innerHTML = HAND + '<span class="wf-hint-ptr">Hover or tap a sector</span><span class="wf-hint-tap">Tap a sector</span>';
+  if (wrap){ wrap.appendChild(hint);
+    const onMark = ev => !!(ev.target && ev.target.closest && ev.target.closest("g.ad-row, .sk-hit, .sk-lk"));
+    /* once a sector has been hovered, tapped or focused the hand stays away until the next arrival at the beat (2026-11-04,
+       Nil: "show it every time and lose it once user hovers"); it came back when the pointer left the chart */
+    const hintBusy = ev => { if (state !== 2 || !onMark(ev)) return; hint.classList.add("is-busy"); };
+    /* pointermove, not pointerover: Chrome sends pointerover when the bars land under a pointer that never moved (a
+       reader scrolling on with the mouse over the chart), and the hand went before anyone saw it */
+    ["pointermove", "pointerdown", "focusin"].forEach(t => wrap.addEventListener(t, hintBusy));
+    /* a finger that pans the flow or scrolls the page took no sector: the browser cancels its touch, and the hand stays */
+    wrap.addEventListener("pointercancel", ev => { if (ev.pointerType === "touch" && !tipHeld) hint.classList.remove("is-busy"); }); }
+  /* the hand on the marks (2026-11-03, Nil: "put the animated hand on the chart"): under the ranking its tip at the
+     first row with room, after that row's count and the next one's, for the hand and its words; under the flow on the
+     top sector's band where it runs in. Placed once the drawing stands (a move running waits for it), and again at a new
+     width; with no room, the plot's lower right as before */
+  let hintT = 0, hintW = 0;
+  function hintSoon(ms, keepBusy){ if (!wrap) return; clearTimeout(hintT); hint.classList.remove("is-set"); if (!keepBusy) hint.classList.remove("is-busy"); hintT = setTimeout(hintPlace, ms); }
+  function hintPlace(){
+    if (state !== 2) return;
+    if (mv || handEnd > performance.now()){ hintSoon(400); return; }
+    hint.classList.remove("is-bare");
+    const box = wrap.getBoundingClientRect(), hh = hint.offsetHeight, hw = hint.offsetWidth; if (!box.width || !hh) return;
+    /* the hand's fingertip, under the hint's top: the hand is 22px, centred, its tip 3px in (on a band, the hint is
+       centred on it instead) */
+    const ft = (hh - 22) / 2 + 3, ksvg = document.getElementById("wfSankeySvg"), kr = ksvg && ksvg.getBoundingClientRect();
+    let at = null;
+    if (isSk() && sk && sk.mode === 2 && kr && kr.width){
+      /* along the band from its middle toward the 528K, the first spot clear of the flow's words and nodes */
+      const s = kr.width / sk.W, l = sk.links.filter(l => l.cls === "non" && l.g).sort((a, b) => a.g.ty - b.g.ty)[0];
+      const busy = [].slice.call(ksvg.querySelectorAll("text, .sk-nd")).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height)
+        .map(r => [r.left - box.left, r.top - box.top, r.right - box.left, r.bottom - box.top]);
+      /* with its words, else (a phone's flow has no such room) the hand alone, its words kept for a screen reader */
+      if (l) [hw, 30].some(cw => [.5, .4, .3, .2, .12].some(t => { const g = l.g, xm = (g.x0 + g.x1) / 2, u = 1 - t;
+        const x = g.x0 * u * u * u + 3 * xm * u * t + g.x1 * t * t * t, y = g.sy + (g.ty - g.sy) * (3 * t * t - 2 * t * t * t) + g.h / 2;
+        const c = [kr.left - box.left + x * s - 14, kr.top - box.top + y * s - hh / 2];
+        if (c[0] < 4 || c[0] + cw > box.width - 8 || busy.some(r => r[2] > c[0] - 8 && r[0] < c[0] + cw + 8 && r[3] > c[1] && r[1] < c[1] + hh)) return false;
+        at = c; hint.classList.toggle("is-bare", cw !== hw); return true; }));
+    } else if (!isSk()){
+      /* on the longest bar itself (2026-11-04, Nil: "hover a sector should be on a bar ... make it visible ... and
+         prominent"): the chip, on its translucent ground, centred on the first row's bar 14px in from its start; where
+         the bar is too short for the chip, after the row's value as before */
+      const rs = [].slice.call(wrap.querySelectorAll("#miAdminSvg g.ad-row")).map(g => { let x0 = Infinity, x1 = -1; const h = g.querySelector(".ad-hot");
+        g.querySelectorAll(".ad-bar, .ad-val").forEach(e => { const r = e.getBoundingClientRect(); if (r.width && r.height && getComputedStyle(e).opacity !== "0"){ x1 = Math.max(x1, r.right - box.left); if (e.classList.contains("ad-bar")) x0 = Math.min(x0, r.left - box.left); } });
+        /* the two ways (2026-11-04): on the solid difference where it has the room, else from the zero line on the way in,
+           never on the pale way left of the zero */
+        const starts = [".ad-bar--net", ".ad-bar--in"].map(c => { const e = g.querySelector(c), r = e && e.getBoundingClientRect(); return r && r.width > 0 && getComputedStyle(e).opacity !== "0" ? r.left - box.left : null; }).filter(v => v != null);
+        const hr = h ? h.getBoundingClientRect() : null; return hr ? { x0, x1, starts, y: (hr.top + hr.bottom) / 2 - box.top, r: Math.min(hr.right - box.left, box.width) } : null; })
+        .filter(o => o && o.x1 >= 0).sort((a, b) => a.y - b.y);
+      const t = rs[0];
+      if (t && view && (view.reading === "gain" || view.reading === "cancel")){
+        /* beat 6's net bars, its tick on or off (2026-11-15, Nil: the hint always on the first bar, never in the room
+           beside the rows): the chip as it stands on a mark, centred on the top row's bar, at the first place from 14px
+           in from the bar's start that is clear of every number drawn (the net's value in white inside the bar, the row
+           under it); where its words find no such room on the bar (the tick on in a narrow frame, a phone), the hand
+           alone there, its words kept for a screen reader. Right of the zero only, never on the residents' pale bar */
+        hint.classList.add("is-on-mark"); const cw = hint.offsetWidth, ch = hint.offsetHeight; hint.classList.add("is-bare"); const bw = hint.offsetWidth; hint.classList.remove("is-bare");
+        const s0 = t.starts.length ? t.starts[0] : t.x0, tg = [].slice.call(wrap.querySelectorAll("#miAdminSvg g.ad-row")).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+        let e0 = -1; if (tg) tg.querySelectorAll(".ad-bar").forEach(e => { const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0 && getComputedStyle(e).opacity !== "0" && r.left - box.left >= s0 - 1) e0 = Math.max(e0, r.right - box.left); });
+        const nums = [].slice.call(wrap.querySelectorAll("#miAdminSvg text")).filter(e => e.textContent.trim() && getComputedStyle(e).opacity !== "0").map(e => e.getBoundingClientRect()).filter(r => r.width && r.height)
+          .map(r => [r.left - box.left, r.top - box.top, r.right - box.left, r.bottom - box.top]);
+        /* a number's box stands 3px taller than its figures either way */
+        const y = t.y - ch / 2, free = (list, x, w) => !list.some(r => r[2] > x - 3 && r[0] < x + w + 3 && r[3] - 3 > y && r[1] + 3 < y + ch);
+        /* failing a place clear of every number, the hand alone clear of the top row's own (2013's shorter bars on a phone) */
+        const own = nums.filter(r => Math.abs((r[1] + r[3]) / 2 - t.y) < 6);
+        let bare = false;
+        if (isFinite(s0) && s0 >= 0 && e0 > s0) [[cw, false, nums], [bw, true, nums], [bw, true, own]].some(c => { for (let x = s0 + 14; x + c[0] <= e0 - 4; x += 4) if (free(c[2], x, c[0])){ at = [x, y]; bare = c[1]; return true; } return false; });
+        /* a bar with no such place at all still carries the hand, at its start */
+        if (!at && isFinite(s0) && s0 >= 0){ at = [s0 + 4, y]; bare = true; }
+        hint.classList.toggle("is-bare", bare);
+      } else {
+        if (t){ const s0 = (t.starts.length ? t.starts : [t.x0]).find(v => isFinite(v) && v >= 0 && v + 14 + hw + 8 <= Math.min(t.x1, t.r - 8)); if (s0 != null) at = [s0 + 14, t.y - hh / 2]; }
+        for (let i = 0; i + 1 < rs.length && !at; i++){ const x = Math.max(rs[i].x1, rs[i + 1].x1) + 14; if (x + hw <= rs[i].r - 8) at = [x, rs[i].y - ft]; }
+      }
+    }
+    /* a flow panned off its top band shows no hand (the corner sits on its words on a phone) */
+    if (!at && isSk()) return;
+    hint.style.left = at ? at[0].toFixed(1) + "px" : ""; hint.style.top = at ? at[1].toFixed(1) + "px" : "";
+    hint.classList.toggle("is-on-mark", !!at); hint.classList.add("is-set");
+  }
+  if (wrap && window.ResizeObserver) new ResizeObserver(() => { const w = wrap.clientWidth; if (w === hintW) return; hintW = w; if (state === 2) hintSoon(250, true); }).observe(wrap);
+  { const p = document.getElementById("wfSkPan"); if (p) p.addEventListener("scroll", () => { if (state === 2 && isSk()) hintSoon(200, true); }, { passive: true }); }
+  /* the pin the gain-and-loss beat opens on: none, so the needle reads Boston across every sector until a sector is
+     hovered or tapped (2026-11-03, Nil: "make the chart default to Boston"; it opened on the ranking's first row) */
+  const homePin = () => null;
+  /* a bar's row (2026-11-03, Nil: "wrote xx commute in"): the icon, the count, who they are, the bar */
+  const gRow = (k, n, share, words) => (window.FLOW_ICO ? window.FLOW_ICO[k] : "") + '<b class="wg-n">' + fmt(n) + '</b><span class="wg-w">' + words + '</span><span class="wg-tr wg-tr--' + k + '"><i style="width:' + (share * 100).toFixed(1) + '%"></i></span>';
+  /* the needle's words for a sector, or for Boston across every sector */
+  function needleWords(d){
+    const own = !d, i = own ? A.jobs : d.jobs, o = own ? A.residents : d.residents;
+    /* jobs for every working resident, Boston's 2.1, a sector's its jobs in Boston over its residents' jobs (2026-11-09,
+       back from 11-04's commuters in over out, 3.4) */
+    const ratio = o > 0 ? i / o : GG.max, z = zoneOf(ratio);
+    const nm = own ? "" : d.short.charAt(0).toLowerCase() + d.short.slice(1);
+    const kind = z === "bus" ? "a business admin" : z === "res" ? "a residential admin" : "balanced";
+    const num = rx(ratio).replace("×", "");
+    /* "in the sector", not "in it": two rows under the sector's name, "it" read as Boston (2026-11-03 review) */
+    const per = own ? num + " jobs in Boston for every working resident" : (z === "bal" ? "about one job" : num + " jobs") + " in Boston for every resident who works in " + (d.code ? "the sector" : "these sectors");
+    const gain = i === o ? "Boston sends as many workers as it receives" : "Boston " + (i > o ? "receives " : "sends ") + fmt(Math.abs(i - o)) + (i > o ? " more workers than it sends" : " more workers than it receives");
+    return { own, ratio, z, nm, per, gain, who: own ? "Boston is " + kind : "For " + nm + ", Boston is " + kind, net: '<b>Net: ' + gain + '</b>, with ' + per };
+  }
+  function needleDraw(d){
+    if (!needle) return;
+    const w = needleWords(d), own = w.own, z = w.z, r = Math.max(GG.min, Math.min(GG.max, w.ratio));
+    needle.style.transform = "rotate(" + (-(gAng(r) * 180 / Math.PI)).toFixed(2) + "deg)"; needle.setAttribute("class", "wg-needle wg-needle--" + z);
+    gBig.textContent = rx(w.ratio); gBig.setAttribute("class", "wg-big wg-big--" + z);
+    ghost.classList.toggle("is-on", !own); ghostHalo.classList.toggle("is-on", !own); gGhost.classList.toggle("is-on", !own);
+    gGhost.querySelector("span").textContent = "Dashed line: Boston across every sector, " + rx(R_ALL);
+    gWho.className = "wg-who wg-who--" + z; gWho.textContent = w.who;
+    /* the bars are who commutes (2026-11-03): in, the jobs non-residents hold; out, the jobs residents hold elsewhere. Their
+       difference is the jobs less the residents, the gain; per sector the two are the split's estimate, as beat 6's flow's */
+    const ci = own ? A.in : d.estNon, co = own ? A.out : d.estOut, top = Math.max(ci, co, 1);
+    gFlows.innerHTML = gRow("in", ci, ci / top, "commute in") + gRow("out", co, co / top, "commute out");
+    gVerdict.innerHTML = w.net;
+    const sentence = own ? fmt(ci) + " people commute into Boston and " + fmt(co) + " of its residents commute out."
+      : fmt(ci) + " people commute into Boston to work in " + w.nm + " and " + fmt(co) + " of its residents commute out to work in it elsewhere.";
+    gsvg.setAttribute("aria-label", w.who + ". " + sentence + " Net: " + w.gain + ", with " + w.per + ".");
+    gFit();
+  }
+  /* the needle keeps one height whatever it shows (2026-11-03, Nil: "make sure the height of the needle feature doesn't
+     change"): the who and the third row hold the most lines any sector's words, or the flow's folds', take at this width
+     and year. Only the words are tried, never the needle, so it does not swing */
+  let gFitKey = "";
+  function gFit(){
+    if (!gWho || !gauge.offsetWidth) return;
+    const sw = gsvg.getBoundingClientRect().width; if (sw) gauge.style.setProperty("--gk", (sw / 320).toFixed(4));
+    const key = year + ":" + gauge.offsetWidth + ":" + getComputedStyle(gWho).fontSize; if (key === gFitKey) return;
+    gFitKey = key;
+    const keep = [gWho.textContent, gVerdict.innerHTML]; let hw = 0, hn = 0;
+    gWho.style.minHeight = gVerdict.style.minHeight = "";
+    [null].concat(rows, sk6List().filter(d => !d.code)).forEach(d => { const w = needleWords(d); gWho.textContent = w.who; gVerdict.innerHTML = w.net;
+      hw = Math.max(hw, gWho.getBoundingClientRect().height); hn = Math.max(hn, gVerdict.getBoundingClientRect().height); });
+    gWho.textContent = keep[0]; gVerdict.innerHTML = keep[1];
+    /* the sector's name keeps two lines at least, three where the longest takes them (2026-11-03, Nil: "have 2-3 row
+       space for the industry name so that as I hover on the bars the needle wouldn't keep jumping") */
+    hw = Math.max(hw, 2 * (parseFloat(getComputedStyle(gWho).lineHeight) || 0));
+    gWho.style.minHeight = hw + "px"; gVerdict.style.minHeight = hn + "px";
+  }
+  /* a new width (the window, the presenter's view) fits it again, and so do the fonts once they are in */
+  if (gauge && window.ResizeObserver) new ResizeObserver(() => gFit()).observe(gauge);
+  if (gauge && document.fonts) document.fonts.ready.then(() => { gFitKey = ""; gFit(); });
+
+  /* ---- Ask the chart: a row sets the view, and the tab on the frame is the way back ---- */
+  const askRows = [].slice.call(document.querySelectorAll('.ask-chart[data-fig="wf"] .ask-q[data-ask]'));
+  const askTab = document.createElement("div"); askTab.className = "mi-asktab"; askTab.hidden = true;
+  askTab.innerHTML = '<span class="mi-asktab-dot" aria-hidden="true"></span><span class="mi-asktab-txt">Showing an answer</span>' +
+    '<span class="mi-asktab-sep" aria-hidden="true"></span><button type="button" class="mi-asktab-back">' +
+    '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5h6a3.5 3.5 0 0 1 0 7H7"/><path d="M6 3.5 3 6.5l3 3"/></svg>' +
+    '<span class="mi-asktab-lab"></span></button>';
+  askTab.querySelector(".mi-asktab-back").addEventListener("click", () => { const q = askRows.find(b => b.dataset.ask === asked); askOff(true); if (q) q.focus({ preventScroll: true }); });
+  const askHost = () => fig.closest(".ct-panel") || fig;
+  function askSync(){
+    const host = askHost(), on = !!asked;
+    if (on && askTab.parentNode !== host) host.appendChild(askTab);
+    if (on) askTab.querySelector(".mi-asktab-lab").textContent = (b4 === "sankey" && ASKS[asked].backSk) || ASKS[asked].back;
+    askTab.hidden = !on; host.classList.toggle("is-asked", on);
+    askRows.forEach(b => { const is = b.dataset.ask === asked; b.setAttribute("aria-expanded", String(is)); const item = b.closest(".ask-item"); if (item) item.classList.toggle("is-on", is);
+      const ans = document.getElementById(b.getAttribute("aria-controls")); if (ans){ if (!is && !ans.hidden && window.closeTermCard && ans.querySelector(".term-card")) window.closeTermCard(false); ans.hidden = !is; } });
+  }
+  function askOn(key){
+    /* the answers are 2023's: under the other year the questions stand down (CSS hides them) */
+    const q = ASKS[key]; if (!q || year !== WORDS_YEAR) return;
+    asked = key; view = Object.assign(beatView(q.state), q.set);
+    if (q.set.lit) view.lit = q.set.lit.slice();
+    pinned = q.set.needle || null; headSync(); paint(true); askSync();
+    if (view.needle) needleDraw(byCode[view.needle]);
+  }
+  function askOff(repaint){ if (!asked) return; asked = null; view = beatView(state); pinned = homePin(); askSync(); if (repaint !== false){ headSync(); paint(true); needleDraw(pinned ? byCode[pinned] : null); } }
+  askRows.forEach(b => b.addEventListener("click", () => {
+    const key = b.dataset.ask, q = ASKS[key]; if (!q) return;
+    if (asked === key){ askOff(true); return; }
+    if (q.state !== state){ const st = b.closest(".ct-step"); if (st) st.dispatchEvent(new CustomEvent("ct:take", { bubbles: true })); }
+    askOn(key);
+  }));
+
+  /* ---- the phrases in the beats' words that light a row or a sector's rows ---- */
+  /* the beats' words have been lifted into the scrolly's steps by now, so the phrases are found by their own marks */
+  /* (data-wf-sector, not the treemap's data-sector: the treemap would give the phrase its sector's colour block) */
+  [].slice.call(document.querySelectorAll("#page-export-basket .mi-hl[data-row], #page-export-basket .mi-hl[data-wf-sector], #page-export-basket .mi-hl[data-who]")).forEach(span => {
+    /* opt-2's group phrases preview their group alone on the treemap, and light its blank; the toggles' state stays */
+    if (span.dataset.who){
+      const k = span.dataset.who, btnOf = () => { const host = T3() ? whoEl3 : whoEl; return host && host.querySelector('.wf-who-btn[data-who="' + k + '"]'); };
+      const refill = () => { if (isSk()) skFill(); else { treeFill(true); if (tView === "rank") rankDraw(true); } };
+      const lightWho = () => { if (!(isTree() || isSk()) || !splitOk || previewWho === k) return; previewWho = k; refill(); const btn = btnOf(); if (btn) btn.classList.add("is-lit"); span.classList.add("is-lit"); };
+      const clearWho = () => { if (previewWho !== k) return; previewWho = null; refill(); const btn = btnOf(); if (btn) btn.classList.remove("is-lit"); span.classList.remove("is-lit"); };
+      span.addEventListener("mouseenter", lightWho); span.addEventListener("focus", lightWho);
+      span.addEventListener("mouseleave", clearWho); span.addEventListener("blur", clearWho);
+      span.addEventListener("click", lightWho);
+      return;
+    }
+    const codes = () => span.dataset.row ? [span.dataset.row] : rows.filter(r => span.dataset.wfSector.split("|").indexOf(r.sector) >= 0).map(r => r.code);
+    /* the rows, or opt-2's blocks, whichever is drawn */
+    const marks = () => d3.select(wrap).selectAll("g.ad-row, g.wf-tr-cell, g.wf-rk-row");
+    const light = () => { if (!fig.classList.contains("is-admin")) return; hlTemp = new Set(codes()); marks().classed("is-dim", d => !hlTemp.has(d.code)); skFill(); span.classList.add("is-lit"); };
+    const clear = () => { if (!hlTemp) return; hlTemp = null; const lit = litSet(); marks().classed("is-dim", d => !!lit && !lit.has(d.code)); skFill(); span.classList.remove("is-lit"); };
+    span.addEventListener("mouseenter", light); span.addEventListener("focus", light);
+    span.addEventListener("mouseleave", clear); span.addEventListener("blur", clear);
+    span.addEventListener("click", () => { if (span.classList.contains("is-lit")) clear(); else light(); });
+  });
+
+  /* ---- the year (2026-10-27): one choice in every sentence, the chart redrawn in place ----
+     "in [2023]" in each of the four sentences; a change swaps the figures (loadData), drops what was laid out for the
+     other year (the tiling, the Sankey's layout, so a year change draws anew and never runs beat 4 to 5's morph), closes
+     an open answer and keeps the beat and its view: the reading, the order, the groups shown */
+  const ySels = [].slice.call(document.querySelectorAll("#wfHead select.wf-year"));
+  function yearSync(){
+    ySels.forEach(s => { s.value = year; });
+    fig.dataset.wfYear = year; if (page) page.dataset.wfYear = year;
+    /* the sentences' totals, and the treemap's name */
+    document.querySelectorAll("#wfHead .wf-n[data-n]").forEach(e => { e.textContent = fmt(e.dataset.n === "all" ? A.jobs + A.out : e.dataset.n === "metro" ? M.jobs : e.dataset.n === "sec" ? secN() : A.jobs); });
+    treeName();
+    /* the blanks that show are fitted to their words, and the hidden sentences' years take the shown year's width */
+    fitHead(); const on = ySels.find(s => s.offsetWidth);
+    if (on) ySels.forEach(s => { if (s !== on) s.style.width = on.style.width; });
+  }
+  function setYear(y){
+    if (!YD[y] || y === year){ yearSync(); return; }
+    /* an answer closed by the year takes its blanks and toggles back with the chart (2026-10-28) */
+    if (asked){ askOff(false); headSync(); }
+    year = y; loadData(y);
+    tipHide(true); tLay = null; sk = null; skMode = -1; skHot = null;
+    hlTemp = null; previewWho = null; whoUnlit(); hot = null;
+    pinned = homePin(); ghostSync(); yearSync();
+    if (view){ paint(true); needleDraw(pinned ? byCode[pinned] : null); }
+    if (state === 2) hintSoon(1200);
+    const u = new URL(location.href); if (y === WORDS_YEAR) u.searchParams.delete("wfyear"); else u.searchParams.set("wfyear", y);
+    history.replaceState(null, "", u.pathname + u.search + u.hash);
+  }
+  ySels.forEach(s => s.addEventListener("change", () => setYear(s.value)));
+
+  /* ---- the states, driven by the section's control ---- */
+  window.WF = {
+    /* hand: the previous beat's bars on screen, when the reader scrolls in from storyline 2 or 3's stacked bars (MI2) */
+    setState(s, hand){
+      s = Math.max(0, Math.min(BEATS.length - 1, s | 0));
+      const first = state < 0, from = state, hadAsk = !!asked;
+      if (asked && ASKS[asked].state !== s) askOff(false);
+      /* back from beats 1 to 3 to the beat it left (2026-10-28): stand() closed an answer and put the flow away on the
+         way out, and the beat came back with the answer's chart under a closed answer. It is drawn again at its own
+         view: the flow builds, as on any arrival; the rest is put in place */
+      const back = away && s === state && !first; away = false;
+      if (s === state && !first && !back) return;
+      /* beat 5's flow to beat 6's bars under opt-3 (2026-10-28, Nil: "Did you work on a transition from sankey to bar,
+         particularly from 5/7 to 6/7?"): the move in B's language as the reader scrolls on, and back as they scroll up;
+         a scroll back mid-move runs it back from where it stands. Beat 6 on its flow builds its flow as before; any other
+         beat cuts a move to its end. Under reduced motion, and in the presenter, the two drawings cross-fade */
+      const flip = !!mv && mv.kind === "56" && !first && !back && ((from === 2 && s === 1) || (from === 1 && s === 2));
+      /* no move to beat 6 since 2026-11-04: its two-way bars are not the gain bars the move was drawn for; it is painted */
+      const go = B6_MOVES && !mv && !first && !back && !hadAsk && b4 === "sankey" && skView === "sankey" && b6View === "rank" &&
+        ((from === 1 && s === 2 && isSk() && !!sk && sk.mode === 1) || (from === 2 && s === 1 && !isSk() && !!lastGain));
+      if (mv && !flip) mvCut();
+      const soft = go && (reduced() || !!fig.closest(".is-presenting")), src = go ? (soft ? mvFadeTake() : mvTake()) : null;
+      gTree.selectAll("*").interrupt();
+      tipHide(true); state = s; view = beatView(s); hlTemp = null; previewWho = null; whoUnlit(); hot = null;
+      pinned = homePin();
+      /* the first arrival builds opt-2's treemap (the bars come in still, as they did) */
+      headSync();
+      const handed = !!hand && s === 2 && (view.reading === "cancel" || view.reading === "gain") && !reduced() && !(b4 === "sankey" && b6View === "sankey") && !flip && !src && handOver(hand);
+      if (handed){ /* the hand-over has drawn the beat */ }
+      else if (flip || src){ mvOwn = true; paint(false); mvOwn = false; }
+      else paint(back ? b4 === "sankey" && skView === "sankey" && s <= 1 : !first || (b4 !== "bars" && s <= 1));
+      needleDraw(pinned ? byCode[pinned] : null);
+      if (s === 2) hintSoon(handed ? 1900 : 1200);
+      if (flip) mv.vel = s === 2 ? 1 : -1;
+      else if (src && soft) mvFadeRun(src);
+      else if (src){ if (s === 1 && skPan) skPan.scrollLeft = 0; const dst = mvTake(); if (dst) mvStart("56", s === 2 ? src : dst, s === 2 ? dst : src, s === 2 ? 1 : -1); }
+      /* the sentence that shows is measured again a frame on, once it stands */
+      requestAnimationFrame(yearSync);
+    },
+    stand(){ if (mv) mvCut(); if (asked) askOff(false); tipHide(true); hot = null; skHot = null; away = true;
+      /* the flow is put away with the admin beats (2026-10-28): the figure no longer says it shows one on beats 1 to 3,
+         and the way back draws it anew */
+      fig.classList.remove("is-b4sk"); delete fig.dataset.skfold;
+      /* leaving for the treemap's beats: opt-2's treemap is left whole and at its beat's view, for the way back */
+      gTree.selectAll("*").interrupt();
+      if (isTree()){ hlTemp = null; previewWho = null; whoUnlit(); headSync(); treePaint(false); treeFill(false); } },
+    get state(){ return state; },
+    /* for the checks (2026-11-15): whether the hand-over into beat 6 is running, and the ms it has left */
+    get hand(){ const left = handEnd ? handEnd - performance.now() : 0; return { running: left > 0, left: Math.max(0, Math.round(left)), counts: b6Counts }; },
+    /* beat 6's tick, as its box sets it (2026-11-15) */
+    setCounts(on){ b6Set(on); },
+    /* storyline 2's beat 4 (window.MC) reads the words' year: its rows carry the flow's split (estNon, estRes, estOut, estRest) */
+    get data(){ return YD[WORDS_YEAR]; },
+    /* for the checks (2026-10-28): the move running, and a hold of it at t ms of its own clock (resume lets it run on) */
+    get move(){ return mv && mv.kind !== "fade" ? { kind: mv.kind, dir: mv.vel > 0 ? "fwd" : "rev", t: mv.t, vel: mv.vel, D: mv.D, T: mv.T, delays: mv.items.filter(it => it.d).map(it => it.code + " " + it.d) } : null; },
+    seek(t){ if (!mv || mv.kind === "fade") return false; if (mv.timer){ mv.timer.stop(); mv.timer = null; } mv.t = Math.max(0, Math.min(mv.D, t)); mvDraw(); return true; },
+    resume(){ if (mv && mv.kind !== "fade" && !mv.timer) mvRun(); }
+  };
+  gaugeBuild(); yearSync();
+  let lastPhone = phone(), lw = 0;
+  addEventListener("resize", () => { const p = phone(); if (p !== lastPhone){ lastPhone = p; if (view) paint(false); }
+    /* the presenter's fit sets the flow's scale and says so with a resize (2026-10-28) */
+    else if (view && isSk() && (skS !== skScale() || skR !== skPvRoom())) paint(false); });
+  /* a new width repaints a frame later (2026-10-28): the flow lays itself out to the ranking's room, measured by setting
+     the frame's strip and blank and back (skRoom), and done inside the observer's own callback that made the observer
+     report a loop on every exit from the presenter on a phone */
+  let roRaf = 0;
+  if (window.ResizeObserver) new ResizeObserver(() => { const w = wrap ? wrap.clientWidth : 0; if (w && w !== lw){ lw = w;
+    if (!roRaf) roRaf = requestAnimationFrame(() => { roRaf = 0; if (view) paint(false); }); } }).observe(wrap || svgEl);
+})();
+
+/* ---- storyline 2's beats 4 and 5 (2026-11-09, Nil: "4th - showing 2-digit metro industries (that would transition from
+   the 3rd beat) and animate it to the 4 clusters of worker flow"; "put labels in tree map, and remove sankey or bars"; then
+   "4th and 5th should be bar representation. Also run the animations by default"): one bar chart carries both beats.
+   Beat 4 (state 12): the metro's jobs, LODES 2023 as the flow counts them, a bar for each of its 20 two-digit sectors in
+   the house sector colours. On arrival it plays, in two frames: the same bars take the colours of the four groups of the
+   flow (the split is the flow's estimate, WF.data), a 2px gap between the parts, the two that hold the jobs in the city
+   last in each bar after a wider gap, their heads under one bracket, Boston admin. Beat 5 (state 13): the other two columns leave and the two
+   come together as stacked bars, Boston admin's 719K jobs by sector, sorted by them. Replay is the house button
+   (.who-fl-replay).
+   Storyline 3 (states 14 and 15): beat 4 is a treemap instead, drawn as the section's first treemap (its frame, tiling, label fit and shares), the sectors' pieces named where the name fits; it plays
+   by itself too, each sector splitting into the four groups and the pieces gathering into four clusters, the column of
+   the people who neither live nor work in Boston and the three Boston groups beside it, the two that hold the city's
+   jobs outlined. Beat 5 is the same stacked bars: the outlined pieces leave the treemap and line up as the bars. ---- */
+(function(){
+  const fig = document.getElementById("miFigure"), host = document.getElementById("mcFig");
+  const svgEl = document.getElementById("mcSvg"), tip = document.getElementById("mcTip"), noteEl = host && host.querySelector(".mc-note");
+  const playBtn = document.getElementById("mcPlay"), titleEl = document.getElementById("mcTitle"), keyEl = document.getElementById("mcKey");
+  if (!fig || !host || !svgEl || typeof d3 === "undefined") return;
+  const fmt = window.fmtCount || (n => String(n));
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* ?held=two (2026-11-18, Nil: "merge Live in Boston, work elsewhere and Neither live nor work in Boston and label them xx
+     jobs outside of Boston Admin ... and change other label to xx jobs in Boston Admin"): three groups, the two outside
+     the city as one hatched part (estOutAll), named by its count; the bracket over the city's two says its count too */
+  /* the default since 2026-11-18 (Nil: "make the second option default"); ?held=four the four groups before it */
+  let MERGE = !/[?&]held=four\b/.test(location.search);
+  const G = MERGE ? ["rest", "non", "res"] : ["rest", "non", "res", "out"], ADM = ["non", "res"], RIGHT = MERGE ? ["non", "res"] : ["non", "res", "out"];
+  /* the locator (2026-11-15): section 1's outlines (data/geo/who_commute_geo.js) drawn flat, a degree of longitude
+     shortened by the latitude's cosine, fitted to 60 by 60; LOC_IN is the move in on the city for the Boston admin beat (six
+     times, the city in the middle, on the metro's ground); without the outlines it stays away */
+  const locEl = document.getElementById("mcLoc");
+  let locGeo = "", LOC_IN = "";
+  (function(){
+    const Q = window.WHO_COMMUTE_GEO; if (!locEl) return; if (!Q || !Q.msa || !Q.boston){ locEl.hidden = true; return; }
+    const rings = fc => { const out = []; (fc.features || []).forEach(f => { const g = f.geometry; if (!g) return;
+      (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []).forEach(poly => poly.forEach(r => out.push(r))); }); return out; };
+    const mr = rings(Q.msa), cr = rings(Q.boston); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    mr.forEach(r => r.forEach(c => { if (c[0] < x0) x0 = c[0]; if (c[0] > x1) x1 = c[0]; if (c[1] < y0) y0 = c[1]; if (c[1] > y1) y1 = c[1]; }));
+    const kx = Math.cos((y0 + y1) / 2 * Math.PI / 180), W = 60, H = 60, pad = 3, k = Math.min((W - 2 * pad) / ((x1 - x0) * kx), (H - 2 * pad) / (y1 - y0));
+    const ox = (W - (x1 - x0) * kx * k) / 2, oy = (H - (y1 - y0) * k) / 2, pt = c => [ox + (c[0] - x0) * kx * k, oy + (y1 - c[1]) * k];
+    const dOf = rs => rs.map(r => "M" + r.map(c => { const q = pt(c); return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("L") + "Z").join("");
+    locEl.querySelector(".mc-loc-metro").setAttribute("d", dOf(mr)); locEl.querySelector(".mc-loc-city").setAttribute("d", dOf(cr));
+    /* the ring leaves the middle of the city's largest piece */
+    let big = cr[0] || []; cr.forEach(r => { if (r.length > big.length) big = r; });
+    let cx = 0, cy = 0; big.forEach(c => { const q = pt(c); cx += q[0]; cy += q[1]; }); const n = big.length || 1, Z = 6;
+    LOC_IN = "translate(" + (W / 2 - cx / n * Z).toFixed(1) + "px," + (H / 2 - cy / n * Z).toFixed(1) + "px) scale(" + Z + ")";
+  })();
+  if (locEl) locEl.addEventListener("animationend", e => { if (e.target.classList.contains("mc-loc-ring")) locEl.classList.remove("is-arrive"); });
+  function locSet(adm){
+    if (!locEl || locEl.hidden) return; const g = adm ? "admin" : "metro", was = locGeo; if (g === was) return;
+    locGeo = g; locEl.dataset.geo = g;
+    locEl.querySelector(".mc-loc-g").style.transform = adm ? LOC_IN : "";
+    locEl.classList.remove("is-arrive");
+    if (adm && was === "metro"){ void locEl.offsetWidth; locEl.classList.add("is-arrive"); }
+  }
+  const isT = m => m === "tsec" || m === "tgrp", isSec = m => m === "sec" || m === "tsec", isGrp = m => m === "grp" || m === "tgrp";
+  const GN = { rest: MERGE ? "Outside Boston Admin" : "Neither live nor work in Boston", non: "Commute into Boston", res: "Live and work in Boston", out: "Live in Boston, work elsewhere" };
+  const GS = { rest: MERGE ? "Outside" : "Neither", non: "Commute in", res: "Live and work", out: "Commute out" };
+  const GV = { rest: MERGE ? "estOutAll" : "estRest", non: "estNon", res: "estRes", out: "estOut" };
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  /* grey: pale grey, outlined; frame: an empty frame; quiet: the frame with its words in the soft ink; dash: quiet, dashed;
+     faint: quiet with a --border-strong edge (1.7 to 1, under the 3 to 1 for marks: named in words above it) */
+  /* hatch (the default since 2026-11-18, Nil: the pale grey "looks more like the other grey bar and ... like they have some
+     relationship which they do not"): white with a light diagonal hatch, a texture none of the other three has; ?rest=grey
+     the pale grey before it */
+  const REST = (location.search.match(/[?&]rest=(grey|frame|quiet|dash|faint)\b/) || [])[1] || "hatch";
+  if (REST !== "grey") document.documentElement.dataset.mcRest = REST;
+  const GC = g => css({ rest: REST !== "grey" ? "--white" : "--border", non: "--flow-in", res: "--flow-both", out: "--flow-out" }[g]);
+  const restOn = (sel, m) => sel.classed("is-rest", d => d.g === "rest" && !isSec(m));
+  const HOUSE = { "Construction": "#a25d37", "Education & Health": "#dc8271", "Financial Activities": "#e5c95e", "Leisure & Hospitality": "#9adfe7",
+    "Manufacturing": "#7f3c6b", "Natural Resources": "#5d9850", "Other": "#896885", "Professional & Business": "#485fa2", "Trade & Transportation": "#86c8ab" };
+  const colourOf = sec => { const li = [].slice.call(document.querySelectorAll("#miSectorKey li")).find(l => l.textContent.trim().indexOf(sec) === 0);
+    const sw = li && li.querySelector("i"); const c = sw && (sw.style.background || getComputedStyle(sw).backgroundColor); return c || HOUSE[sec] || "#c3ccce"; };
+  /* the words on a treemap's piece: white or ink, whichever reads better on its colour */
+  const lum = c => { const m = d3.color(c); if (!m) return 1; const r = m.rgb(), f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+    return .2126 * f(r.r) + .7152 * f(r.g) + .0722 * f(r.b); };
+  const inkOn = c => { const l = lum(c), li = lum(css("--ink") || "#1a2226"); return 1.05 / (l + .05) >= (l + .05) / (li + .05) ? "var(--white)" : "var(--ink)"; };
+  const cx = document.createElement("canvas").getContext("2d");
+  let TG = 1;   /* the type's growth above 1366 wide (--mi-g, max(1, --mi-s)), so the measures match the drawn type */
+  const tw = (t, size, wt) => { cx.font = (wt || 400) + " " + size * TG + "px 'Source Sans 3', 'Source Sans Pro', sans-serif"; return cx.measureText(t).width; };
+  const wrapTo = (t, w, size, wt) => { const out = []; let line = ""; t.split(" ").forEach(word => { const n = line ? line + " " + word : word;
+    if (tw(n, size, wt) <= w || !line) line = n; else { out.push(line); line = word; } }); if (line) out.push(line); return out; };
+  const cutTo = (t, w) => { if (tw(t, 13) <= w) return t; let s = t; while (s.length > 1 && tw(s + "…", 13) > w) s = s.slice(0, -1); return s.replace(/[\s&,]+$/, "") + "…"; };
+  const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+  let rows = null, M = null, sum = null, mx = null, colours = null;
+  function data(){
+    if (rows) return true;
+    const D = window.WF && window.WF.data; if (!D) return false;
+    rows = D.rows.slice().sort((a, b) => b.msaJobs - a.msaJobs); M = D.M;
+    rows.forEach(r => { r.estOutAll = Math.max(0, r.estOut) + Math.max(0, r.estRest); });
+    sum = {}; mx = {}; G.forEach(g => { sum[g] = d3.sum(rows, r => Math.max(0, r[GV[g]])); mx[g] = d3.max(rows, r => Math.max(0, r[GV[g]])); });
+    return true;
+  }
+  /* mode: "sec" the sectors' bars, "grp" the four columns (beat 4); "adm" Boston admin's stacked bars (beat 5);
+     storyline 3's beat 4: "tsec" the sectors' treemap, "tgrp" its four clusters. tree says which beat 4 is on */
+  let tree = false;
+  const TT = 24, TGAP = 10, HEADL = 17;
+  /* a group's head; under ?held=two the part outside the city is named by its count, its second line the share alone */
+  const headName = g => MERGE && g === "rest" ? fmt(sum.rest) + " jobs outside of Boston Admin" : GN[g];
+  const headCount = g => MERGE && g === "rest" ? "" : fmt(sum[g]);
+  const bosWord = () => MERGE ? fmt(sum.non + sum.res) + " jobs in Boston Admin" : "Boston admin, " + fmt(sum.non + sum.res) + " jobs";
+  const thead = (g, bw) => wrapTo(headName(g), bw - 2, 14, 600).length * HEADL + 24;
+  function packInto(g, b, out){
+    const rt = d3.hierarchy({ children: rows.map(r => ({ r, v: Math.max(0, r[GV[g]]) })) }).sum(d => d.v || 0).sort((a, c) => c.value - a.value);
+    d3.treemap().size([b.w, b.fh]).paddingInner(1).round(true)(rt);
+    rt.leaves().forEach(n => { out[n.data.r.code + "|" + g] = { x: b.x + n.x0, y: b.y + b.hh + n.y0, w: n.x1 - n.x0, h: n.y1 - n.y0 }; });
+  }
+  /* the first treemap of the section, its frame, tiling and words (treemap.js's kit): 880 by 500, the sectors in the
+     key's order as blocks 3px apart, their two-digit sectors largest first 1px apart, each one's four groups side by
+     side inside it with no gap, so the map stands as beat 1's until it splits */
+  const KIT = () => (window.CityTreemaps && window.CityTreemaps.kit) || null;
+  const rank = s => { const k = KIT(); return k ? k.sectorRank(s) : 0; };
+  function treeLayout(w){
+    const h = Math.round(Math.max(300, Math.min(w * 500 / 880, innerHeight - 330))), H = h - TT, pad = (KIT() || { padding: 1 }).padding;
+    const bySec = new Map(); rows.forEach(r => { if (!bySec.has(r.sector)) bySec.set(r.sector, []); bySec.get(r.sector).push(r); });
+    const root = d3.hierarchy({ children: [...bySec].map(([sector, list]) => ({ sector, children: list.map(r => ({ r, children: G.map(g => ({ r, g, v: Math.max(0, r[GV[g]]) })) })) })) })
+      .sum(d => d.v || 0).sort((a, b) => a.depth === 1 ? rank(a.data.sector) - rank(b.data.sector) : a.depth === 2 ? b.value - a.value : G.indexOf(a.data.g) - G.indexOf(b.data.g));
+    const tile = (n, x0, y0, x1, y1) => (n.depth < 2 ? d3.treemapSquarify : (x1 - x0 > y1 - y0 ? d3.treemapDice : d3.treemapSlice))(n, x0, y0, x1, y1);
+    const pd = n => n.depth < 2 ? pad : 0;
+    d3.treemap().size([w, h]).tile(tile).paddingInner(pd).paddingOuter(pd).paddingTop(pd).round(true)(root);
+    const tsec = {}, tsecs = [];
+    root.descendants().forEach(n => { const b = { x: n.x0, y: n.y0, w: n.x1 - n.x0, h: n.y1 - n.y0 };
+      if (n.depth === 2) tsecs.push(Object.assign({ r: n.data.r }, b)); else if (n.depth === 3) tsec[n.data.r.code + "|" + n.data.g] = b; });
+    /* the clusters: on the left the people who neither live nor work in Boston, the three Boston groups stacked on the
+       right; each block's fill is to its count (the heads stand over the fills, so the widths are solved for that) */
+    let wR = (w - TGAP) * .32, wL, hl, hr;
+    const R = RIGHT.reduce((a, g) => a + sum[g], 0);
+    for (let i = 0; i < 6; i++){
+      wL = w - TGAP - wR; hl = H - thead("rest", wL); hr = H - 2 * TGAP - RIGHT.reduce((a, g) => a + thead(g, wR), 0);
+      wR = Math.max(120, Math.min(w * .5, (w - TGAP) * hl * R / (hr * sum.rest + hl * R)));
+    }
+    wL = w - TGAP - wR; hl = H - thead("rest", wL); hr = H - 2 * TGAP - RIGHT.reduce((a, g) => a + thead(g, wR), 0);
+    const blocks = {};
+    blocks.rest = { x: 0, y: TT, w: wL, hh: thead("rest", wL), fh: hl };
+    let y = TT; RIGHT.forEach(g => { const hh = thead(g, wR), fh = Math.max(8, hr * sum[g] / R); blocks[g] = { x: wL + TGAP, y, w: wR, hh, fh }; y += hh + fh + TGAP; });
+    const tgrp = {}; G.forEach(g => packInto(g, blocks[g], tgrp));
+    return { hT: h, tsec, tsecs, tgrp, blocks };
+  }
+  let mode = "sec", busy = false, shown = false, played = false, L = null, hiG = null, playT = null;
+  const TOPB = 22, GAPC = 14, VALW = 46, SEG = 2, SEGB = 10, GO = MERGE ? ["non", "res", "rest"] : ["non", "res", "out", "rest"];
+  let GAPS = (GO.length - 3) * SEG + SEG + SEGB;   /* 2026-11-16, Nil: commute in, live and work, live in Boston and work elsewhere, then neither, last */
+  function layout(){
+    const w = Math.max(280, Math.round(host.clientWidth || 0)), narrow = w < 600;
+    /* the bars' geometry is beats 3 and 6's (2026-11-18 design-system check): 21 and 14 units on an 880-unit drawing, not
+       under .8 of them, the names 22 units clear of the bars, and the type grown as theirs */
+    TG = Math.max(1, parseFloat(getComputedStyle(host).getPropertyValue("--mi-s")) || 1);
+    const kU = Math.max(.8, w / 880);
+    const labW = Math.round(Math.min(220, Math.max(104, w * (narrow ? .38 : .26)))), x0 = labW + Math.round(22 * kU), avail = w - x0;
+    /* beat 4's second frame keeps the bars (2026-11-09, Nil: "two frames. 1- bars colored by sector, the same. 2- bars
+       colored by clusters. maybe put a little gap but do not draw separate bars. still highlight the admin part, maybe put
+       them at the end"): each bar's four parts in one order, the two that hold Boston admin's jobs last, a 2px gap
+       between parts. Over the bars the four groups named in that order, in equal slots */
+    /* on a narrow screen the slots take the whole width, over the sectors' names too */
+    const hx = narrow ? 6 : x0, slot = (w - hx - 6 * (narrow ? 1 : 0) - (GO.length - 1) * GAPC) / GO.length, colW = {}, colX = {};
+    GO.forEach((g, i) => { colW[g] = slot; colX[g] = hx + i * (slot + GAPC); });
+    /* on a narrow screen the heads take their short names, so none runs past two lines */
+    const heads = {}; G.forEach(g => { heads[g] = wrapTo(narrow && !(MERGE && g === "rest") ? GS[g] : headName(g), colW[g] - 2, 14, 600); });
+    /* three groups, the city's two heads (2026-11-18, Nil: "put a little color block with Commute into Boston and Live and work
+       in Boston. make Live and work in Boston closer to the first one, you can even align it with the begining of grey
+       bar"): each opens on a 10px block of its colour, and the second stands where the first bar's grey part begins, or
+       just clear of the first head where that is further */
+    /* no colour blocks before the heads (2026-11-18, Nil: "remove the color block from labels"): the names wear their colours */
+    const SWZ = narrow ? 11 : 13, SW = 0;
+    if (MERGE){
+      heads.non = wrapTo(GN.non, colW.non - 2 - SW, 14, 600);
+      const nonW = Math.max(...heads.non.map(t => tw(t, 14, 600)), tw(fmt(sum.non) + " " + Math.round(sum.non / M.jobs * 100) + "%", 14, 700));
+      const greyX = x0 + Math.max(0, rows[0][GV.non]) * (avail - VALW - GAPS) / d3.max(rows, r => r.msaJobs) + SEG;
+      colX.res = narrow ? colX.non + SW + nonW + 16 : Math.max(greyX, colX.non + SW + nonW + 16);
+      /* the outside part has no head below, so on a wide screen the second head may run on over its column; on a phone it
+         wraps in its slot, which leaves the outside part's words two lines */
+      colW.res = narrow ? Math.max(colX.rest - GAPC - colX.res, w - 124 - colX.res) : Math.max(colX.rest - GAPC - colX.res, Math.min(w - 4 - colX.res, SW + tw(GN.res, 14, 600) + 4));
+      heads.res = wrapTo(GN.res, colW.res - 2 - SW, 14, 600);
+    }
+    /* the outside part's words start clear of the city's bracket */
+    const resEnd = MERGE ? colX.res + SW + Math.max(...heads.res.map(t => tw(t, 14, 600)), tw(fmt(sum.res) + " " + Math.round(sum.res / M.jobs * 100) + "%", 14, 700)) + 2 : 0;
+    /* and its bracket takes the rest of the width (2026-11-18, Nil: "make rest of the space 2.1M jobs outside of Boston Admin") */
+    const outX = MERGE ? resEnd + 14 : 0;
+    /* three groups (2026-11-18, Nil: "make '2.1M jobs outside of Boston Admin' same level and styling with 719K jobs in Boston
+       Admin"): the part outside the city is named on the bracket's line, over its own column to the right edge, wrapping
+       upward; it has no head of its own below, so the heads' row counts only the city's two */
+    /* the outside part's words stand in the first bar's hatched part where they fit (2026-11-18, Nil: the label over its own
+       column "is not really aligning with the bars"), so they can only mean that part; where they do not fit (a phone) they
+       stay on the bracket's line behind a hatched block like the bars' */
+    const r0 = rows[0], k0 = (avail - VALW - GAPS) / d3.max(rows, r => r.msaJobs);
+    const inX = x0 + (Math.max(0, r0[GV.non]) + Math.max(0, r0[GV.res])) * k0 + SEG + SEGB, inW = MERGE ? Math.max(0, r0[GV.rest]) * k0 : 0;
+    /* one ruler, one notch, the bars untouched (2026-11-18, Nil: "the xx jobs outside Boston should be a thinner line aligned
+       with the 719K jobs in Boston Admin ... similar to the 1. One ruler, one notch"; "do not change the bar design, just
+       label"): the city's teal bracket runs on as a thinner grey line to the end of the longest bar, and the two labels
+       meet at the notch between them */
+    const inBar = false, barEnd = Math.min(w - 2, x0 + d3.max(rows, r => r.msaJobs) * k0 + GAPS);
+    const outLn = MERGE ? wrapTo(headName("rest"), (narrow ? w : barEnd) - resEnd - (narrow ? 2 : 8), 13, 600) : [], topB = TOPB + Math.max(0, outLn.length - 1) * 16;
+    const HT = d3.max(G.filter(g => !(MERGE && g === "rest")), g => heads[g].length) * 17 + 24, top = topB + HT;
+    const rh = 21 * kU, bh = 14 * kU, h = top + rows.length * rh + 4;
+    const kS = (avail - VALW - GAPS) / d3.max(rows, r => r.msaJobs), kA = (avail - VALW) / d3.max(rows, r => r.jobs);
+    const ordS = rows, ordA = rows.slice().sort((a, b) => b.jobs - a.jobs);
+    const yS = {}, yA = {}; ordS.forEach((r, i) => { yS[r.code] = top + i * rh; }); ordA.forEach((r, i) => { yA[r.code] = top + i * rh; });
+    const sec = {}, grp = {}, adm = {};
+    rows.forEach(r => {
+      let a = x0, c = x0; GO.forEach(g => { const v = Math.max(0, r[GV[g]]) * kS, y = yS[r.code] + (rh - bh) / 2;
+        sec[r.code + "|" + g] = { x: a, y, w: v, h: bh }; a += v;
+        grp[r.code + "|" + g] = { x: c, y, w: v, h: bh }; c += v + (g === "res" ? SEGB : SEG); });
+      let b = x0; G.forEach(g => { const on = ADM.indexOf(g) >= 0, v = on ? Math.max(0, r[GV[g]]) * kA : 0; adm[r.code + "|" + g] = { x: on ? b : x0, y: yA[r.code] + (rh - bh) / 2, w: v, h: bh }; b += v; });
+    });
+    return Object.assign({ w, hB: h, x0, labW, top, topB, outLn, outX, barEnd, inBar, inX, resEnd, SW, SWZ, kU, rh, bh, kS, kA, colW, colX, heads, sec, grp, adm, yS, yA, ordS, ordA }, treeLayout(w));
+  }
+  const hOf = m => isT(m) ? L.hT : L.hB;
+  const setH = h => svg.attr("width", L.w).attr("height", h).attr("viewBox", "0 0 " + L.w + " " + h);
+  const cells = () => rows.flatMap(r => G.map(g => ({ r, g, k: r.code + "|" + g })));
+  const boxes = m => m === "grp" ? L.grp : m === "adm" ? L.adm : m === "tsec" ? L.tsec : m === "tgrp" ? L.tgrp : L.sec;
+  const fillOf = (d, m) => isSec(m) ? colours[d.r.sector] : GC(d.g);
+  const seenIn = (d, m) => m !== "adm" || ADM.indexOf(d.g) >= 0;
+  const yOf = (r, m) => (m === "adm" ? L.yA : L.yS)[r.code];
+  const ordOf = m => m === "adm" ? L.ordA : L.ordS;
+
+  const svg = d3.select(svgEl);
+  /* the row under the pointer, as beats 3 and 6 mark theirs (2026-11-18, Nil: "4/6 and 5/6 don't have the same hover
+     interaction as other bars"): the row's band in the teal tint, an ink line round its bar's outer edge, its name in the
+     dark teal */
+  const gHot = svg.append("g").attr("class", "mc-hot");
+  const gLab = svg.append("g").attr("class", "mc-rlabs"), gCells = svg.append("g").attr("class", "mc-cells");
+  const gHl = svg.append("g").attr("class", "mc-hls");
+  function hot(r){
+    const B = r && L && !busy && !isT(mode) ? boxes(mode) : null;
+    const ps = B ? G.map(g => B[r.code + "|" + g]).filter(b => b && b.w > .5) : [];
+    gLab.selectAll("text").classed("is-hot", d => !!ps.length && d.code === r.code);
+    if (!ps.length){ gHot.html(""); gHl.html(""); return; }
+    const y = yOf(r, mode), x1 = Math.min(...ps.map(b => b.x)), x2 = Math.max(...ps.map(b => b.x + b.w)), by = Math.min(...ps.map(b => b.y)), bh = Math.max(...ps.map(b => b.y + b.h)) - by;
+    gHot.html('<rect class="mc-hot-band" x="0" y="' + y + '" width="' + L.w + '" height="' + L.rh + '"/>');
+    /* no line round the bar (2026-11-18, Nil: "none of bars should get border when hover") */
+  }
+  const gVal = svg.append("g").attr("class", "mc-vals"), gHead = svg.append("g").attr("class", "mc-heads"), gBos = svg.append("g").attr("class", "mc-bos");
+  const gSLab = svg.append("g").attr("class", "mc-slabs"), gTG = svg.append("g").attr("class", "mc-tglabs"), gTBos = svg.append("g").attr("class", "mc-bos");
+  const PLAY = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.5 2.8v10.4L13 8z" fill="currentColor"/></svg>Play';
+  const REPLAY = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1M2.5 2.5v3h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Play again';
+  function words(){
+    const adm = mode === "adm", tot = fmt(sum.non + sum.res);
+    locSet(adm);
+    /* the sentence opens on the place the map shows; the name fades in anew when the place changes */
+    const place = adm ? "Boston Admin" : "Boston Metro", swap = !!titleEl.dataset.place && titleEl.dataset.place !== place;
+    titleEl.dataset.place = place;
+    titleEl.innerHTML = '<span class="mc-place' + (adm ? ' mc-place--admin' : '') + (swap ? ' is-swap' : '') + '">' + place + '</span>' + (adm ? "’s " + tot + " jobs by sector and who holds them, in 2023"
+      : "’s " + fmt(M.jobs) + " jobs " + (mode === "tgrp" ? "by who holds them" : "by sector" + (mode === "grp" ? " and who holds them" : "")) + ", in 2023");
+    playBtn.hidden = adm;
+    playBtn.innerHTML = played || busy ? REPLAY : PLAY;
+    playBtn.setAttribute("aria-label", tree ? "Replay: the sectors split and gather into the four groups of who holds the jobs" : "Replay: each sector's bar colours by the " + (MERGE ? "three" : "four") + " groups of who holds its jobs");
+    svgEl.setAttribute("aria-label", adm
+      ? "Boston Admin’s " + tot + " jobs by sector as stacked bars: " + ADM.map(g => GN[g].toLowerCase() + ", " + fmt(sum[g])).join("; ")
+      : isGrp(mode) ? "The metro’s " + fmt(M.jobs) + " jobs by sector " + (isT(mode) ? "as a treemap in " + (MERGE ? "three" : "four") + " groups: " : (MERGE ? "in three groups" : "in four groups") + ", Boston admin's two first in each bar: ") + G.map(g => GN[g].toLowerCase() + ", " + fmt(sum[g])).join("; ")
+      : "The metro’s " + fmt(M.jobs) + " jobs by sector, as " + (isT(mode) ? "a treemap" : "bars") + "; the largest are " + rows.slice(0, 3).map(r => r.short.toLowerCase() + ", " + fmt(r.msaJobs)).join(", "));
+    if (isSec(mode)){ const seen = []; rows.forEach(r => { if (seen.indexOf(r.sector) < 0) seen.push(r.sector); }); if (tree) seen.sort((a, b) => rank(a) - rank(b));
+      keyEl.innerHTML = seen.map(s => '<li><i style="background:' + colours[s] + '" aria-hidden="true"></i>' + s + '</li>').join(""); }
+    /* storyline 2 without the sector key, so the bars recolour in place with nothing jumping (2026-11-10, Nil); storyline 3 keeps it */
+    keyEl.hidden = !tree || !isSec(mode);
+    keyEl.setAttribute("aria-label", adm ? "Who holds the jobs" : "Sectors");
+    /* storyline 2 without the source notes (2026-11-10, Nil: delete them); storyline 3 keeps them */
+    if (noteEl) noteEl.hidden = !tree;
+    if (noteEl) noteEl.textContent = adm ? "Counted where people work (LODES 2023). Each sector’s split between the two groups is an estimate."
+      : "Counted where people work (LODES 2023), a different source from the 2.3M jobs of the first beats. Each sector’s split among the " + (MERGE ? "three" : "four") + " groups is an estimate.";
+  }
+  /* the words around the bars: the sectors' names, each bar's count, the columns' heads and Boston admin's outline */
+  function rowLabels(anim){
+    const t = gLab.selectAll("text").data(rows, r => r.code).join("text").attr("class", "mc-rlab").attr("x", L.labW).attr("text-anchor", "end")
+      .text(r => cutTo(r.short, L.labW - 2));
+    t.select("title").remove(); t.append("title").text(r => r.short);
+    (anim ? t.transition("rows").duration(850).ease(d3.easeCubicInOut) : t).attr("y", r => yOf(r, mode) + L.rh / 2 + 4.5);
+  }
+  function extras(fade){
+    treeExtras(fade);
+    const vals = busy ? [] : mode === "sec" || mode === "grp" ? rows.map(r => ({ r, x: L.x0 + r.msaJobs * L.kS + (mode === "grp" ? GAPS : 0) + 9 * L.kU, n: r.msaJobs })) :
+      mode === "adm" ? rows.map(r => ({ r, x: L.x0 + r.jobs * L.kA + 9 * L.kU, n: r.jobs })) : [];
+    gVal.selectAll("text").data(vals, d => d.r.code).join("text").attr("class", "mc-val").attr("x", d => d.x).attr("y", d => yOf(d.r, mode) + L.rh / 2 + 4.5).text(d => fmt(d.n));
+    /* the groups' names over their columns; on beat 5 over the two parts of the first bar, so no key is needed */
+    const first = L.ordA[0], resX = L.adm[first.code + "|res"].x;
+    const hs = busy || isSec(mode) || isT(mode) ? [] : mode === "grp" ? GO.filter(g => !(MERGE && g === "rest")).map(g => ({ g, x: L.colX[g], ln: L.heads[g], tot: M.jobs }))
+      : [{ g: "non", x: L.x0, ln: wrapTo(GN.non, resX - L.x0 - 10, 14, 600), tot: sum.non + sum.res },
+         { g: "res", x: resX, ln: wrapTo(GN.res, L.w - resX - 2, 14, 600), tot: sum.non + sum.res }];
+    gHead.selectAll("g").data(hs, d => mode + d.g).join("g").attr("class", d => "mc-glab mc-glab--" + d.g)
+      .html(d => { const nl = d.ln.length, y = L.top - 6 - 20 - (nl - 1) * 17, sw = mode === "grp" ? L.SW : 0, tx = d.x + sw;
+        return (sw ? '<rect class="mc-gsw" x="' + d.x + '" y="' + (y - 5 * TG - L.SWZ / 2) + '" width="' + L.SWZ + '" height="' + L.SWZ + '" rx="3" fill="' + GC(d.g) + '"/>' : '') +
+          '<text class="mc-gname" x="' + tx + '" y="' + y + '">' + d.ln.map((t, i) => '<tspan x="' + tx + '" dy="' + (i ? 17 : 0) + '">' + t + '</tspan>').join("") + '</text>' +
+          '<text class="mc-gn" x="' + tx + '" y="' + (y + nl * 17 + 3) + '">' + headCount(d.g) + '<tspan class="mc-gp">' + (headCount(d.g) ? ' ' : '') + Math.round(sum[d.g] / d.tot * 100) + '%</tspan></text>'; });
+    /* Boston admin, said quietly (2026-11-09, Nil: "another way to highlight admin part, it is currently cluttered"; the
+       dashed outline round every bar's end is gone): one bracket over its two heads, as the Venn brackets its jobs, and
+       in each bar a wider gap before its two parts, so they stand as a block of their own at the bar's end */
+    gBos.selectAll("g").data(busy || mode !== "grp" ? [] : [1]).join("g").attr("class", "mc-bos-g").html(() => {
+      /* under three groups the bracket ends where the two heads under it end, and the outside part's words stand on its
+         line in the same type, with a bracket of their own over their column, in the soft ink (teal stays the city's) */
+      const y = L.topB - 2, x = L.colX.non - 2;
+      const w = MERGE ? L.resEnd - x
+        : L.colX.res + L.colW.res - L.colX.non;
+      const bk = (bx, bw, cls) => '<path class="mc-bos-b' + cls + '" d="M' + bx + ',' + (y + 6) + 'V' + y + 'H' + (bx + bw) + 'V' + (y + 6) + '"/>';
+      if (MERGE){ const nx = L.resEnd, n = L.outLn.length;
+        return '<path class="mc-bos-b" d="M' + x + ',' + (y + 6) + 'V' + y + 'H' + nx + 'V' + (y + 6) + '"/><path class="mc-bos-b mc-bos-b--out" d="M' + nx + ',' + y + 'H' + L.barEnd + 'V' + (y + 6) + '"/>' +
+          '<text class="mc-bos-t" x="' + (x + nx) / 2 + '" y="' + (y - 7) + '" text-anchor="middle">' + bosWord() + '</text>' +
+          '<text class="mc-bos-t mc-bos-t--out" text-anchor="middle">' + L.outLn.map((t, i) => '<tspan x="' + (nx + (L.w < 600 ? L.w : L.barEnd)) / 2 + '" y="' + (y - 7 - (n - 1 - i) * 16) + '">' + esc(t) + '</tspan>').join("") + '</text>'; }
+      return bk(x, w, "") + '<text class="mc-bos-t" x="' + (x + w / 2) + '" y="' + (y - 7) + '" text-anchor="middle">' + bosWord() + '</text>'; });
+    if (fade && !reduced()){
+      gVal.selectAll("text").style("opacity", 0).transition().duration(300).style("opacity", 1);
+      gHead.selectAll("g").style("opacity", 0).transition().duration(350).style("opacity", 1);
+      gBos.selectAll("g").style("opacity", 0).transition().delay(250).duration(400).style("opacity", 1);
+    }
+  }
+  /* the treemap's words: each piece's sector and count where they fit (a piece too small keeps its card), the groups'
+     names over their clusters, Boston admin's outline round the two that hold the city's jobs */
+  const shareOf = v => { const t = v * 100; return t.toFixed(t >= 10 ? 0 : t >= 1 ? 1 : 2) + "%"; };
+  function fitLab(b, name, sub, fill, key){
+    const k = KIT(); if (!k || !b || b.w < 4 || b.h < 4) return null;
+    const f = k.fitCellLabel(name, sub, b, k.labelCeil(b, 2, 1)); if (!f) return null;
+    return { key, f, sub, y: b.y, ink: k.cellInk(fill), k };
+  }
+  function treeExtras(fade){
+    const on = isT(mode) && !busy;
+    const labs = !on ? [] : mode === "tsec" ? L.tsecs.map(s => fitLab(s, s.r.short, shareOf(s.r.msaJobs / M.jobs), colours[s.r.sector], s.r.code)).filter(Boolean)
+      : cells().map(d => fitLab(L.tgrp[d.k], d.r.short, fmt(d.r[GV[d.g]]), GC(d.g), d.k)).filter(Boolean);
+    gSLab.selectAll("text").data(labs, d => d.key).join("text")
+      .attr("class", d => "mc-slab" + (/\|rest$/.test(d.key) ? " mc-slab--rest" : "")).attr("x", d => d.f.x).attr("font-size", d => d.f.size).style("fill", d => d.ink)
+      .html(d => d.f.lines.map((t, i) => '<tspan x="' + d.f.x + '" y="' + d.k.lineY(d.y, d.f.size, i, false) + '">' + esc(t) + '</tspan>').join("") +
+        (d.f.share ? '<tspan x="' + d.f.x + '" y="' + d.k.lineY(d.y, d.f.size, d.f.lines.length, true) + '" font-size="' + d.f.shareSize + '">' + d.sub + '</tspan>' : ""));
+    gTG.selectAll("g").data(on && mode === "tgrp" ? G.map(g => ({ g, b: L.blocks[g] })) : [], d => d.g).join("g").attr("class", d => "mc-glab mc-glab--" + d.g)
+      .html(d => { const ln = wrapTo(headName(d.g), d.b.w - 2, 14, 600);
+        return '<text class="mc-gname" x="' + d.b.x + '" y="' + (d.b.y + 13) + '">' + ln.map((t, i) => '<tspan x="' + d.b.x + '" dy="' + (i ? HEADL : 0) + '">' + t + '</tspan>').join("") + '</text>' +
+          '<text class="mc-gn" x="' + d.b.x + '" y="' + (d.b.y + 13 + ln.length * HEADL + 3) + '">' + headCount(d.g) + '<tspan class="mc-gp">' + (headCount(d.g) ? ' ' : '') + Math.round(sum[d.g] / M.jobs * 100) + '%</tspan></text>'; });
+    gTBos.selectAll("g").data(on && mode === "tgrp" ? [1] : []).join("g").attr("class", "mc-bos-g").html(() => { const a = L.blocks.non, b = L.blocks.res, x = a.x - 5, y = a.y - 5, w = a.w + 10, h = b.y + b.hh + b.fh - a.y + 10;
+      return '<rect class="mc-bos-r" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="4"/>' +
+        '<text class="mc-bos-t" x="' + (x + w) + '" y="' + (y - 6) + '" text-anchor="end">' + bosWord() + '</text>'; });
+    if (fade && on && !reduced()){
+      gSLab.selectAll("text").style("opacity", 0).transition().duration(300).style("opacity", 1);
+      gTG.selectAll("g").style("opacity", 0).transition().duration(350).style("opacity", 1);
+      gTBos.selectAll("g").style("opacity", 0).transition().delay(250).duration(400).style("opacity", 1);
+    }
+  }
+  const place = (sel, m) => sel.each(function(d){ const b = boxes(m)[d.k] || { x: 0, y: 0, w: 0, h: 0 };
+    d3.select(this).attr("x", b.x).attr("y", b.y).attr("width", Math.max(0, b.w)).attr("height", Math.max(0, b.h)); });
+  function cut(){ gCells.selectAll("rect").interrupt().interrupt("split").interrupt("move").interrupt("fade");
+    gLab.interrupt(); gLab.selectAll("text").interrupt("rows"); [gVal, gHead, gBos, gSLab, gTG, gTBos].forEach(g => g.selectAll("*").interrupt()); }
+  function draw(){
+    if (!data()) return;
+    colours = {}; rows.forEach(r => { colours[r.sector] = colourOf(r.sector); });
+    L = layout(); cut(); busy = false;
+    setH(hOf(mode)); gLab.style("opacity", isT(mode) ? 0 : null);
+    const sel = gCells.selectAll("rect").data(cells(), d => d.k).join("rect").attr("class", d => "mc-cell mc-cell--" + d.g);
+    place(sel, mode); sel.attr("fill", d => fillOf(d, mode)).style("opacity", d => seenIn(d, mode) ? null : 0); restOn(sel, mode);
+    sel.classed("is-dim", d => !!hiG && !isSec(mode) && d.g !== hiG);
+    rowLabels(false); extras(false); words();
+  }
+  /* the arrival from beat 3: the bars grow from the names, largest first */
+  function enter(){
+    if (reduced()) return 0;
+    if (isT(mode)){
+      /* two frames only (2026-11-09, Nil: "way too many animation frames here. maybe 1. tree map 2. tree map clusters"):
+         the treemap comes in whole, stands, then makes one move into the clusters */
+      gCells.selectAll("rect").style("opacity", 0).transition("fade").duration(350).ease(d3.easeCubicOut).style("opacity", 1);
+      gSLab.selectAll("text").style("opacity", 0).transition().duration(350).style("opacity", 1);
+      return 350;
+    }
+    gCells.selectAll("rect").attr("width", 0).attr("x", L.x0).transition("move").delay(d => rows.indexOf(d.r) * 12).duration(380).ease(d3.easeCubicOut)
+      .attr("x", d => L.sec[d.k].x).attr("width", d => L.sec[d.k].w);
+    gVal.selectAll("text").style("opacity", 0).transition().delay(rows.length * 12 + 200).duration(250).style("opacity", 1);
+    return rows.length * 12 + 380;
+  }
+  /* a move from what stands to mode m: the words go, the bars recolour and travel, the words of m come in */
+  function moveTo(m){
+    if (!data()) return;
+    cut(); tipHide();
+    const from = mode; mode = m;
+    if (isGrp(m)) played = true;
+    if (reduced()){ draw(); return; }
+    busy = true; words(); extras(false);
+    /* between the treemap and the bars the frame takes the taller of the two while the pieces travel */
+    const cross = isT(from) !== isT(m);
+    setH(Math.max(hOf(from), hOf(m)));
+    const sel = gCells.selectAll("rect"), split = isSec(from) && isGrp(m);
+    const one = split;   /* beat 4's one move, treemap or bars: every piece recolours and travels together */
+    if (one) sel.transition("split").duration(900).ease(d3.easeCubicInOut).attr("fill", d => fillOf(d, m));
+    else sel.attr("fill", d => fillOf(d, m));
+    restOn(sel, m);
+    sel.filter(d => !seenIn(d, m)).transition("fade").duration(400).style("opacity", 0);
+    sel.filter(d => seenIn(d, m)).transition("fade").duration(400).style("opacity", 1);
+    if (isT(m)) gLab.transition().duration(300).style("opacity", 0);
+    else if (cross){ rowLabels(false); gLab.style("opacity", 0).transition().delay(700).duration(450).style("opacity", 1); }
+    else rowLabels(m === "adm" || from === "adm");
+    const t0 = one ? 0 : cross ? 300 : 250;
+    const mv = sel.filter(d => seenIn(d, m)).transition("move")
+      .delay(d => t0 + (one ? 0 : cross ? ordOf("adm").indexOf(d.r) * 14 : 0))
+      .duration(one ? 900 : cross ? 950 : 850).ease(d3.easeCubicInOut)
+      .attr("x", d => boxes(m)[d.k].x).attr("y", d => boxes(m)[d.k].y).attr("width", d => boxes(m)[d.k].w).attr("height", d => boxes(m)[d.k].h);
+    mv.end().then(() => { busy = false; setH(hOf(m)); place(sel.filter(d => !seenIn(d, m)), m); extras(true); words(); }).catch(() => {});
+  }
+  function play(){
+    if (!data() || mode === "adm") return;
+    if (playT){ clearTimeout(playT); playT = null; }
+    mode = tree ? "tsec" : "sec"; draw();
+    if (reduced()){ played = true; mode = tree ? "tgrp" : "grp"; draw(); return; }
+    playT = setTimeout(() => { playT = null; moveTo(tree ? "tgrp" : "grp"); }, tree ? 1200 : 500);
+  }
+  playBtn.addEventListener("click", play);
+
+  /* the card: the sector under the pointer, in the frozen beats' card (2026-11-16, Nil: "make the design aligned with
+     the frozen sections"): beat 1's head (the sector's colour and name, the two-digit name under it), its count and its
+     share of the beat's whole, then under a hairline each group's part with the key's swatch and flow icon, its count
+     and its share of the sector, in plain numbers. A treemap piece and a bar take the same card for their sector */
+  function tipHide(){ tip.hidden = true; if (typeof hot === "function") hot(null); }
+  const shr = v => { if (!(v > 0)) return "0%"; const t = v * 100; if (t >= 1) return Math.round(t) + "%";
+    for (let k = 1; k < 4; k++){ const q = t.toFixed(k); if (+q > 0) return q + "%"; } return t.toFixed(3) + "%"; };
+  const FI = window.FLOW_ICO || {}, ICO = { non: "in", res: "both", out: "out" };
+  const tMark = g => '<i class="tip-sw tip-sw--' + g + '"></i>' + (FI[ICO[g]] || '<i class="tip-ico-gap" aria-hidden="true"></i>');
+  const tRow = (k, v, mark) => '<dt>' + (mark || "") + k + '</dt><dd>' + v + '</dd>';
+  const tGrid = (list, ruled) => '<dl class="tip-grid' + (ruled ? ' tip-grid--ruled' : '') + '">' + list.join("") + '</dl>';
+  const tSh = t => ' <span class="tip-sh">' + t + '</span>';
+  /* the rows wear the chart's own heads' words (GN) and stand in the order the parts are drawn: the bars' GO, the
+     treemap's clusters' G, the admin bars' ADM */
+  function cardHtml(r){
+    const adm = mode === "adm", tot = adm ? r.jobs : r.msaJobs, whole = adm ? sum.non + sum.res : M.jobs;
+    const head = '<div class="tip-target"><i style="background:' + colourOf(r.sector) + '"></i><b>' + esc(r.sector) + '</b></div>' +
+      '<div class="tip-head"><strong>' + esc(r.short) + ' <span class="tip-code">(2-digit)</span></strong></div>';
+    /* the sectors' treemap writes a share with one place under 10%, its card the same */
+    /* shares as beat 1's card writes them, one place under 10%, and named for their whole (2026-11-18 design-system check) */
+    const pc = shareOf;
+    const lead = tGrid([tRow(adm ? "Jobs in Boston" : "Jobs in Boston Metro", fmt(tot)), tRow(adm ? "Share of Boston Admin jobs" : "Share of metro jobs", pc(tot / whole))]);
+    if (isSec(mode)) return head + lead;
+    const v = g => Math.max(0, r[GV[g]]);
+    const parts = (adm ? ADM : mode === "grp" ? GO : G).map(g => tRow(GN[g], fmt(v(g)) + tSh(shareOf(v(g) / tot)), tMark(g)));
+    return head + lead + tGrid(parts, true);
+  }
+  const PLOT = () => host.querySelector(".mc-plot");
+  const CTP = window.CityTreemaps && window.CityTreemaps.cursorTipPos;
+  /* built once per sector and beat, then only moved, as the frozen cards are */
+  let tipKey = "";
+  function tipShow(r, e){ const k = mode + "|" + r.code; if (k !== tipKey || tip.hidden){ tipKey = k; tip.innerHTML = cardHtml(r); } tip.hidden = false; tipPlace(e); }
+  function tipAt(e){
+    if (!L || busy){ tipHide(); return; }
+    if (isT(mode)){
+      const d = e.target && e.target.__data__; if (!d || !d.r){ tipHide(); return; }
+      tipShow(d.r, e); return;
+    }
+    const sr = svgEl.getBoundingClientRect(), y = e.clientY - sr.top, i = Math.floor((y - L.top) / L.rh), r = ordOf(mode)[i];
+    if (!r || y < L.top){ tipHide(); return; }
+    tipShow(r, e); hot(r);
+  }
+  svgEl.addEventListener("pointermove", tipAt);
+  /* a tap has no hover: it shows the card, a tap off the chart lets it go */
+  svgEl.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") tipAt(e); });
+  document.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" && !svgEl.contains(e.target)) tipHide(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") tipHide(); });
+  /* placed as the frozen beats place theirs: over the pointer, under it where there is no room, kept in the plot */
+  function tipPlace(e){ if (CTP) CTP(e, PLOT(), tip); }
+  svgEl.addEventListener("pointerleave", tipHide);
+
+  /* the opt in beat 4's counter (2026-11-18, Nil: "make sure the option is opt next to the chapter feature"): three groups
+     (the default) or the four before it, switched in place; the address keeps ?held=four */
+  function setHeld(m){
+    if (m === MERGE) return; MERGE = m;
+    const set = (a, v) => a.splice(0, a.length, ...v);
+    set(G, m ? ["rest", "non", "res"] : ["rest", "non", "res", "out"]); set(RIGHT, m ? ["non", "res"] : ["non", "res", "out"]);
+    set(GO, m ? ["non", "res", "rest"] : ["non", "res", "out", "rest"]); GAPS = (GO.length - 3) * SEG + SEG + SEGB;
+    GN.rest = m ? "Outside Boston Admin" : "Neither live nor work in Boston"; GS.rest = m ? "Outside" : "Neither"; GV.rest = m ? "estOutAll" : "estRest";
+    const u = new URL(location.href); if (m) u.searchParams.delete("held"); else u.searchParams.set("held", "four");
+    history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    rows = null; tipHide(); if (shown && data()) draw();
+  }
+  let heldOpt = null;
+  function heldStudy(){
+    const eye = document.querySelector(".ct-step.is-on > .ct-eyebrow"); if (!eye) return;
+    if (!heldOpt){
+      heldOpt = document.createElement("div"); heldOpt.className = "mi-studies mi-studies--own";
+      heldOpt.innerHTML = '<button type="button" class="mi-studies-btn" aria-expanded="false" aria-controls="mcHeldPanel">opt</button>' +
+        '<div class="mi-studies-panel" id="mcHeldPanel" role="group" aria-label="Design studies" hidden><label class="mi-study mi-study--keep"><span>Groups</span>' +
+        '<select class="mc-held-opt" aria-label="Who holds the jobs, in how many groups"><option value="three">opt-1 Three: in and outside Boston Admin</option><option value="four">opt-2 Four (before)</option></select></label></div>';
+      const btn = heldOpt.querySelector(".mi-studies-btn"), panel = heldOpt.querySelector(".mi-studies-panel"), sel = heldOpt.querySelector("select");
+      sel.addEventListener("change", () => setHeld(sel.value === "three"));
+      btn.addEventListener("click", () => { const open = panel.hidden; panel.hidden = !open; btn.setAttribute("aria-expanded", String(open)); });
+      document.addEventListener("click", ev => { if (!heldOpt.contains(ev.target) && !panel.hidden){ panel.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
+    }
+    heldOpt.querySelector("select").value = MERGE ? "three" : "four";
+    if (!eye.contains(heldOpt)){ heldOpt.querySelector(".mi-studies-panel").hidden = true; heldOpt.querySelector(".mi-studies-btn").setAttribute("aria-expanded", "false"); eye.appendChild(heldOpt); }
+  }
+
+  window.MC = {
+    /* state 12 is beat 4, 13 beat 5; 14 and 15 are storyline 3's, beat 4 as a treemap; from is the figure's state
+       before. Beat 4 plays by itself on arrival */
+    show(s, from){
+      const was = shown; shown = true;
+      requestAnimationFrame(() => {
+        if (!data()) return;
+        if (playT){ clearTimeout(playT); playT = null; }
+        tree = s >= 14;
+        if (s === 12 || s === 14) heldStudy();
+        const sec = tree ? "tsec" : "sec", grp = tree ? "tgrp" : "grp";
+        if (s === 13 || s === 15){
+          if (was && L && from === s - 1 && mode === grp){ moveTo("adm"); return; }
+          mode = "adm"; draw(); return;
+        }
+        if (was && L && from === s + 1 && mode === "adm"){ moveTo(grp); return; }
+        if (reduced()){ played = true; mode = grp; draw(); return; }
+        mode = sec; draw();
+        const t = from >= 0 && from < 8 ? enter() : 0;
+        playT = setTimeout(() => { playT = null; if (shown && mode === sec) moveTo(grp); }, t + (tree ? 1500 : 500));   /* the bars start sooner (2026-11-09, Nil: "start the animation faster") */
+      });
+    },
+    hide(){ shown = false; tipHide(); cut(); busy = false;
+      if (playT){ clearTimeout(playT); playT = null; } },
+    /* Boston admin's stacked bars as they stand on screen (2026-11-15), a box to a sector over both its parts, in client
+       px; null unless they are drawn and still. Beat 6 starts its own bars from these (WF's hand-over) */
+    frame(){
+      if (!shown || !L || mode !== "adm" || busy || !rows) return null;
+      const b = svgEl.getBoundingClientRect(); if (!b.width || !b.height) return null;
+      const s = b.width / L.w, o = {};
+      rows.forEach(r => { let w = 0, a = null; ADM.forEach(g => { const c = L.adm[r.code + "|" + g]; if (c){ a = a || c; w += c.w; } });
+        if (a) o[r.code] = { x: b.left + L.x0 * s, y: b.top + a.y * s, w: w * s, h: a.h * s }; });
+      return o;
+    }
+  };
+  let lw = 0;
+  if (window.ResizeObserver) new ResizeObserver(() => { const w = host.clientWidth; if (shown && w && w !== lw && !busy && !playT){ lw = w; draw(); } }).observe(host);
+})();
+
+/* the section's control: the treemap's states 0 to 7, this figure's 8 to 11 (see the note above), and storyline 2's
+   beats 4 and 5, states 12 and 13 (window.MC, one treemap) */
+(function(){
+  const FIRST = 8, fig = document.getElementById("miFigure"), isMC = i => i >= 12 && i <= 15;
+  if (!fig) return;
+  let at = -1;
+  window.MI2 = {
+    setStep(i){
+      i = i | 0; const from = at; at = i;
+      const mc = isMC(i), admin = !mc && i >= FIRST;
+      /* scrolling on from Boston admin's stacked bars into beat 6 (2026-11-15): their boxes on screen, read before they are hidden */
+      const hand = i === 10 && (from === 13 || from === 15) && window.MC && window.MC.frame ? window.MC.frame() : null;
+      fig.classList.toggle("is-mclust", mc);
+      fig.classList.toggle("is-admin", admin);
+      if (!mc && window.MC) window.MC.hide();
+      if (mc){
+        const vb = fig.querySelector(".tradable-viz-wrapper"); if (vb) vb.style.height = "";
+        if (fig.dataset.capfold) delete fig.dataset.capfold;
+        if (window.WF) window.WF.stand();
+        fig.dataset.step = String(i);
+        if (window.MC) window.MC.show(i, from);
+      } else if (admin){
+        /* the ranking sets the wrapper's height by hand; the admin figure takes its own */
+        const vb = fig.querySelector(".tradable-viz-wrapper"); if (vb) vb.style.height = "";
+        /* beat 3 folds the caption strip (treemap.js) and only the treemap's own steps unfold it: the key is under it */
+        if (fig.dataset.capfold) delete fig.dataset.capfold;
+        /* the beat's step before its drawing (2026-10-28): the admin figure's rules read it, and set after, the flow
+           measured its room and the sentence its blanks in the last beat's layout (beat 1's drawing margin, beat 6's
+           hidden sentence, so beat 7's reading kept beat 4's width) */
+        fig.dataset.step = String(i);
+        if (window.WF) window.WF.setState(i - FIRST, hand);
+      } else {
+        if (window.WF) window.WF.stand();
+        if (window.MI) window.MI.setStep(i);
+        fig.dataset.step = String(Math.max(0, Math.min(7, i)));
+      }
+    },
+    destroy(){ if (window.MI && window.MI.destroy) window.MI.destroy(); }
+  };
+  if (fig.dataset.wantStep != null && +fig.dataset.wantStep >= FIRST) window.MI2.setStep(+fig.dataset.wantStep);
 })();
 
 /* The type floor's scale (HANDOFF 6b): each chart drawn on a fixed viewBox
@@ -10148,7 +14419,7 @@ export function initPage(){
    max(its own size, --chart-floor / --k), never reads under the floor on
    screen: 13px, or 11px on a phone. */
 (function(){
-  var SEL = "#amMapSvg, #amDotsSvg, #amBarsSvg, #amGaugeSvg, #am2Dial, svg.metro-scatter, svg.seam-viz, svg.xch-svg, #geoMapHost svg";
+  var SEL = "#miAdminSvg, svg.metro-scatter, svg.seam-viz, svg.xch-svg, #geoMapHost svg";
   var setK = function(svg){
     var vb = svg.viewBox && svg.viewBox.baseVal, m = svg.getScreenCTM && svg.getScreenCTM();
     if (!vb || !vb.width || !m) return;

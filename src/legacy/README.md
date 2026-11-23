@@ -15,10 +15,16 @@ TMP=$(mktemp -d) && git archive origin/main cities-v-5 | tar -x -C $TMP
 node scripts/v3/port.mjs --src $TMP/cities-v-5
 ```
 
-Last port: `origin/main` at `43efd4b` (2026-10-23, "Who am I? and Worker
-Flows in v-5: commuting counts rounded; stats open on the lines; compare as
-lines with ranks"), from `cities-v-5` — taken so everything but Constraints
-Diagnosis is main's current page. The ports before it took `cities-v-5` at
+Last port: `origin/main` at `147f418` (2026-11-23 re-sync of main's
+2026-11 v-5, "beat 6's legend in one soft grey"), from `cities-v-5` — taken
+so everything outside part two (Constraints Diagnosis, Levers for Change)
+is main's current page: part one is now **Who am I as a place and metro?**,
+**What do my metro and I produce?** and **How am I doing?**, with five more
+data files and MapLibre vector basemaps under its maps. The same pass
+retired this branch's commuter-diagram study (`src/commuters/`, Who am I?'s
+opt-4..8), so section 1 is main's as main has it. Before that: `43efd4b`
+(2026-10-23, "Who am I? and Worker Flows in v-5: commuting counts rounded;
+stats open on the lines; compare as lines with ranks"). The ports before it took `cities-v-5` at
 `7a7d6bc` (2026-10-01), `cities-v-1` — last at `ceff4f8` (2026-09-17) — and
 before that `cities-v-3`, last at `2994068` (2026-09-09), which is why the
 script's folder and the generated files are still called `v3`: main copied
@@ -51,9 +57,9 @@ in its head, `?landing=full` after the landing) run first thing in
 | --- | --- | --- |
 | `html/body.html` | main's `<body>` | Constraints Diagnosis' markup replaced by the slot `#constraints-slot`; the (hidden) rail lists this branch's constraints steps; the explainers view emptied for React; the Explainers button restored to the masthead (main kept its styles and its toggle, but dropped the button); the two city pickers list this branch's cities (Boston and, since 2026-09-24, the three placeholder cities); asset and iframe paths under `legacy/` |
 | `v3.css` | main's `<style>` | verbatim, but the landing image comes through `--map-asset` (a bundled import) |
-| `v3-page.js` | the two inline scripts, in order, as one `initPage()` | the module's preamble sets `window.d3 = d3` — main loads d3 as a `<script src>` global, and `initPlacesInMetro` is the one place in the file that reaches for it off `window`, so with it unset the places table in "Explore the admins in your metro", its picker and the metro's cells on the map all stay empty, silently and with no error (Leaflet's UMD build assigns `window.L` on import; d3's ESM build does not). Every other edit is a `PAGE_PATCHES` entry in the script and marked `[port]` in the output: the constraints ids in `pageIds` / `sectionDefs` / the section switch; three calls that tell React about the city, the page in view and the Explainers tab; the rail highlight resolving scrolly steps; init that main ran on `load` / `DOMContentLoaded` running immediately; main's hash writer and router standing down; the take-aways of the last two closes as placeholders; the pager's line keeping to the storyline's five stops; and the exports at the end. Main's two flag scripts open the function. (The small-screen patches of Sept 15–17 and the hooks of this branch's own layout study are gone: main's page does all of that itself now.) |
+| `v3-page.js` | the two inline scripts, in order, as one `initPage()` | the module's preamble sets `window.d3 = d3` — main loads d3 as a `<script src>` global, and `initPlacesInMetro` is the one place in the file that reaches for it off `window`, so with it unset the places table in "Explore the admins in your metro", its picker and the metro's cells on the map all stay empty, silently and with no error (Leaflet's UMD build assigns `window.L` on import; d3's ESM build does not). Every other edit is a `PAGE_PATCHES` entry in the script and marked `[port]` in the output: the constraints ids in `pageIds` / `sectionDefs` / the section switch; three calls that tell React about the city, the page in view and the Explainers tab; the rail highlight resolving scrolly steps; init that main ran on `load` / `DOMContentLoaded` running immediately; main's hash writer and router standing down; the take-aways of the last two closes as placeholders; the pager's line keeping to the storyline's five stops; the folded site menu's logo path under `legacy/`; and the exports at the end. The preamble also sets `window.maplibregl` and imports `@maplibre/maplibre-gl-leaflet` (main loads both as `<script src>`; its maps check for them before drawing a vector basemap), and binds `L` to `window.L`, Leaflet's own object, which the layer hangs `L.maplibreGL` on — a module namespace would not carry it. Main's two flag scripts open the function. (The small-screen patches of Sept 15–17 and the hooks of this branch's own layout study are gone: main's page does all of that itself now.) |
 | `treemap.js` | the Metro Industries / Extras charts | the IIFE returns its `init()` instead of running it on `DOMContentLoaded` |
-| `xch_geo.js`, `who-2024.js`, `who-scatter-2024.js`, `who-metro-scatter-2024.js`, `who-points-2024.js`, `who_commute_geo.js`, `industries-2024.js`, `industries-2014.js` | the data scripts main's page loads (`DATA_SCRIPTS` in the port script): the boundaries, Who am I?'s measures, scatters, map points and commuting outlines, the metro's industry rows — each sets window globals, imported in main's order by `index.ts` | verbatim; a script main adds fails the port until it is listed |
+| `xch_geo.js`, `who-2024.js`, `doing-2024.js`, `admin-sectors-2023.js`, `admin-sectors-2013.js`, `who-scatter-2024.js`, `who-metro-scatter-2024.js`, `who-scatter-2014.js`, `who-metro-scatter-2014.js`, `who-points-2024.js`, `who_commute_geo.js`, `industries-2024.js`, `industries-2014.js` | the data scripts main's page loads (`DATA_SCRIPTS` in the port script): the boundaries, section 1's measures, scatters (2024 and 2014), map points and commuting outlines, How am I doing?'s series, the admin's sectors, the metro's industry rows — each sets window globals, imported in main's order by `index.ts` | verbatim; a script main adds fails the port until it is listed |
 | `assets/`, `public/legacy/` | the landing image, the logo, the framed all-metros page | verbatim |
 
 ## The seam
@@ -70,10 +76,6 @@ React pieces into their slots, then runs `initLegacy()` once.
   `enterTool`, `backToLanding`, `toggleExplainers`, `openJourney`,
   `openGlossary` (the Explainers masthead's Glossary link), and reads
   `sectionDefs` for the routable ids.
-- one question main's page asks back: `whoFigureStandIn()` — is one of this
-  branch's commuting drawings (`src/commuters/`) standing in for Who am I?'s
-  dots? Then the hand-off to the map fills it without a flight (a `[port]`
-  patch in `handOff`).
 - Hash routing (deep links, the Back button) is this branch's, layered over
   main's navigation. Main's v-5 has section links of its own, coarser (one
   per section, always replaced); they are unwired here so the two do not

@@ -266,12 +266,24 @@ write("src/legacy/treemap.js", tm);
    this order. A script main adds fails here: add it to the list and to
    index.ts. */
 const SCRIPT_SRCS = [...html.matchAll(/<script src="([^"?]+)(?:\?[^"]*)?"><\/script>/g)].map((m) => m[1]);
-const LIBS = ["https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js", "https://d3js.org/d3.v7.min.js"];
+const LIBS = [
+  "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js",
+  /* MapLibre and its Leaflet layer (since 2026-11): the vector basemaps under
+     main's maps; npm imports here, set on window by src/legacy/libs.ts */
+  "https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.0/maplibre-gl.min.js",
+  "https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js",
+  "https://d3js.org/d3.v7.min.js",
+];
 const DATA_SCRIPTS = [
   "data/geo/xch_geo.js",
   "who-2024.js",
+  "doing-2024.js",
+  "admin-sectors-2023.js",
+  "admin-sectors-2013.js",
   "who-scatter-2024.js",
   "who-metro-scatter-2024.js",
+  "who-scatter-2014.js",
+  "who-metro-scatter-2014.js",
   "who-points-2024.js",
   "data/geo/who_commute_geo.js",
   "industries-2024.js",
@@ -379,10 +391,6 @@ const PAGE_PATCHES = [
   ["sub", "sample explored cities",
     '  exploredCities.add("Chicago, United States of America");',
     '  /* [port] main seeds a second explored city here (Chicago); this branch has Boston and three placeholder cities */'],
-
-  ["sub", "inview observer guard",
-    "  pageIds.forEach(id=>observer.observe(document.getElementById(id)));",
-    "  pageIds.forEach(id=>{ const el=document.getElementById(id); if(el) observer.observe(el); });   /* [port] */"],
 
   /* the band that opens part two is no page, so with it filling the screen
      (a phone, or a deep link to Constraints Diagnosis, which main opens at
@@ -495,16 +503,11 @@ const PAGE_PATCHES = [
           '  SEAL_POINTS["Levers for Change"] = ["[placeholder: what to take from the levers]"];',
           "  const SEAL_ARROW = ")],
 
-  /* Who am I?'s commuting figure has three more drawings here
-     (src/commuters/), in main's own "Groups" menu. While one is up, main's
-     figure is off screen, so the hand-off to the map on the next beat has
-     no dots to fly from: it fills the map at once, as it does for reduced
-     motion or a jump past the panel. */
-  ["sub", "commuting: a stand-in figure hands off without a flight",
-    '      if (reduce() || !seen || tableUp() || fig.host.dataset.stage !== "sorted"){ settle(); return; }',
-    lines('      /* [port] one of this branch\'s drawings (src/commuters/) may stand in for the dots */',
-          '      const standIn = !!(window.__cities && window.__cities.whoFigureStandIn && window.__cities.whoFigureStandIn());',
-          '      if (reduce() || !seen || tableUp() || standIn || fig.host.dataset.stage !== "sorted"){ settle(); return; }')],
+  /* main's folded site menu (built in script) shows the logo by the same
+     relative path its markup uses; here the logo lives under legacy/ */
+  ["sub", "site menu: the logo's path",
+    '<img src="assets/gl_logo.png" alt="Growth Lab">',
+    '<img src="legacy/assets/gl_logo.png" alt="Growth Lab">'],
 
   /* ---- the address bar is this branch's (src/App.tsx) ----
      Main's v-5 writes the current section into the hash (#metro-industries)
@@ -562,7 +565,9 @@ const pageModule = lines(
   "   Every departure from the upstream text is marked [port] and comes from",
   "   PAGE_PATCHES in that script. */",
   'import * as d3 from "d3";',
-  'import * as L from "leaflet";',
+  'import * as Leaflet from "leaflet";',
+  'import maplibregl from "maplibre-gl";',
+  'import "@maplibre/maplibre-gl-leaflet";',
   "",
   "/* [port] main's page loads d3 and Leaflet as <script src> globals, so its own",
   "   code is free to reach either off window — and in one place it does:",
@@ -571,6 +576,12 @@ const pageModule = lines(
   "   no error. Leaflet's UMD build assigns itself on import; d3's ESM build does",
   "   not, so the port restores the global main's script runs against. */",
   "window.d3 = d3;",
+  "/* [port] …and MapLibre with its Leaflet layer, for the vector basemaps: main",
+  "   checks `window.maplibregl` and `L.maplibreGL` before drawing one (else it",
+  "   falls back to raster tiles). The layer hangs itself on Leaflet's own object",
+  "   (window.L), which a module namespace is not, so `L` here is that object. */",
+  "window.maplibregl = maplibregl;",
+  "const L = window.L || Leaflet;",
   "",
   "/* [port] both inline scripts, in order, in one function scope: they shared the",
   "   page's global scope on main, and the second reads the first's declarations */",

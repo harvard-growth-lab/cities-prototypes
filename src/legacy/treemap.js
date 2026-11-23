@@ -280,7 +280,7 @@ export function loadTreemaps(){
   const _labCtx = (function(){
     try { return document.createElement("canvas").getContext("2d"); } catch (e){ return null; }
   })();
-  const LAB_STACK = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+  const LAB_STACK = "'Source Sans 3', 'Source Sans Pro', sans-serif";   /* the page's face (2026-11-17) */
   /* measured at the size it will be set at, never scaled from another: the
      system face tracks tighter as it grows, so 8px type runs wider than a
      twelfth of the same words at 100px - which is how names came to overrun
@@ -2736,7 +2736,7 @@ export function loadTreemaps(){
         x: barX,
         y: d => rowY(idx.get(d.name)) - BAR_H / 2,
         w: d => Math.max(2, x(d.rca) - barX),
-        fill: d => idx.get(d.name) < 3 ? TEAL : "#a9c2c7"
+        fill: d => idx.get(d.name) < 3 ? TEAL : token("--teal-soft", "#a9c2c7")
       };
 
       if (!run){
@@ -2914,13 +2914,27 @@ export function loadTreemaps(){
      figure's units to be drawn.
      ========================================================================= */
   const MAP = { padding: 1, minSide: 4, inset: 2, first: 1.1, step: 0.9, shareGap: 0.3,
-                descent: 0.25, size: 13, min: 13, weight: 500, shareWeight: 400,
+                descent: 0.25, size: 13, min: 12, weight: 400, shareWeight: 400,   /* the treemaps' own floor is 12 (2026-10-26, Nil: "make the min size 12px only in tree maps"); the site's elsewhere stays 13. The names at the regular weight (2026-10-26, Nil: "make font weight regular"; they were 500) */
                 /* at the sector level the nine blocks are the cells, and a
                    13px label is lost in them: the fit starts higher there */
                 sectorSize: 18 };
   /* the sizes a label is tried at: whole pixels from its ceiling down,
      ending on the floor itself, which is not a whole pixel */
   const mapSizes = (max, min) => { const lo = min || MAP.min, out = []; for (let v = max; v > lo; v--) out.push(v); out.push(lo); return out; };
+  /* the label-size study (2026-10-26, Nil: "when the cell is big the font size should get bigger and when the cell is
+     small the font size should get smaller; determine max and min font sizes to try"): the size a cell's label is tried
+     from follows the cell's size on screen, 0.12 of the square root of its area in px (a 100 by 100 cell starts at 13, a
+     185 by 187 one at 22, the sector blocks at the cap), held between the floor and a cap; the fit still walks a long
+     name down to the floor, so no cell carries less than it did. "fixed" is the old way, 13 for every cell (18 for the
+     nine sector blocks). The presenter's TYPE_K scales the floor and the cap, as it did the fixed sizes */
+  const LAB_SIZES = { fixed: null, s18: 18, s22: 22, s28: 28 };
+  let LAB_MODE = "s18";   /* the default since 2026-10-26 (Nil: "make label size 12-18 the default") */
+  const labelCeil = (px, grain, k) => {
+    const cap = LAB_SIZES[LAB_MODE];
+    if (!cap) return Math.round((grain === 1 ? MAP.sectorSize : MAP.size) * k * 2) / 2;
+    const want = 0.12 * Math.sqrt(Math.max(0, px.w * px.h));
+    return Math.round(Math.max(MAP.min * k, Math.min(cap * k, want)) * 2) / 2;
+  };
   const MAP_FONT = '"Source Sans 3", "Source Sans Pro", sans-serif';
   /* the sector-names study: "off", or the sectors named on the map -
      "band", an 18px strip in a deeper shade of the sector's colour with a
@@ -3232,9 +3246,11 @@ export function loadTreemaps(){
     return mergeLoop([oneGroup ? LEVELS.group : LEVELS.sector], bands, true);
   }
 
-  /* ---- the cell labels: the name whole, wrapped by words, at 13px or at
-     12.5, and the share under it where that still fits; a name that cannot
-     be set whole leaves the cell bare ---- */
+  /* ---- the cell labels: the name whole, wrapped by words, from the cell's
+     ceiling down to 12px, and the share under it where that still fits; a
+     name that cannot be set whole at 12 is cut with an ellipsis where the
+     cell holds a line and five of its characters (2026-10-26, Nil: "if a
+     text can't fit do ..."); a smaller cell stays bare ---- */
   const _mapCtx = (function(){ try { return document.createElement("canvas").getContext("2d"); } catch (e){ return null; } })();
   const _mapW = new Map();
   function mapTextW(str, size, weight){
@@ -3257,15 +3273,43 @@ export function loadTreemaps(){
     if (cur) out.push(cur);
     return out;
   }
+  /* the share under the name is set smaller than the name once the name grows (2026-10-26, as the Atlas, Metroverse and
+     d3plus set it): 0.85 of the name's size, never under the floor, so at 13 it is 13 as before */
+  const shareSize = (size, minSize) => Math.max(minSize || MAP.min, Math.round(size * 0.85 * 2) / 2);
   function fitLines(name, shareText, box, maxSize, minSize){
     const words = name.split(/\s+/);
     for (const size of mapSizes(maxSize || MAP.size, minSize)){
       const lines = wrapFit(words, size, MAP.weight, box.w);
       if (!lines || blockH(lines.length, size, false) > box.h) continue;
-      const share = mapTextW(shareText, size, MAP.shareWeight) <= box.w && blockH(lines.length, size, true) <= box.h;
-      return { x: box.x, y: box.y, lines: lines, size: size, share: share };
+      const ss = shareSize(size, minSize);
+      const share = mapTextW(shareText, ss, MAP.shareWeight) <= box.w && blockH(lines.length, size, true) <= box.h;
+      return { x: box.x, y: box.y, lines: lines, size: size, share: share, shareSize: ss };
     }
     return null;
+  }
+  /* at the floor, the name cut to the cell: as many whole words as the lines that fit will hold, the last of them
+     ending in an ellipsis; a first word wider than the cell is cut inside the word. Only where the cell holds a line
+     and the first five characters with the ellipsis, so the small cells stay clean */
+  const ELL = "\u2026";
+  function cutFit(name, shareText, box, size){
+    if (blockH(1, size, false) > box.h) return null;
+    const fitsW = t => mapTextW(t, size, MAP.weight) <= box.w;
+    if (!fitsW(name.slice(0, 5) + ELL)) return null;
+    let maxLines = 1; while (blockH(maxLines + 1, size, false) <= box.h) maxLines++;
+    const words = name.split(/\s+/), lines = []; let i = 0;
+    const cut = t => { let u = t; while (u.length > 1 && !fitsW(u + ELL)) u = u.slice(0, -1).replace(/\s+$/, ""); return u + ELL; };
+    while (i < words.length && lines.length < maxLines){
+      let cur = "";
+      while (i < words.length){ const next = cur ? cur + " " + words[i] : words[i]; if (fitsW(next)){ cur = next; i++; } else break; }
+      const lastLine = lines.length === maxLines - 1;
+      if (!cur){ lines.push(cut(words[i])); i = words.length; break; }          /* a word wider than the cell */
+      if (i < words.length && lastLine){ lines.push(cut(cur + " " + words[i])); break; }   /* more words, no more lines: the next one cut into the line */
+      lines.push(cur);
+    }
+    if (i < words.length && !lines[lines.length - 1].endsWith(ELL)) lines[lines.length - 1] = cut(lines[lines.length - 1]);
+    const ss = shareSize(size, size);
+    const share = mapTextW(shareText, ss, MAP.shareWeight) <= box.w && blockH(lines.length, size, true) <= box.h;
+    return { x: box.x, y: box.y, lines: lines, size: size, share: share, shareSize: ss, cut: true };
   }
   /* the fit depends only on the words and the cell's size, so it is cached
      on those; the cell's own corner is added on the way out */
@@ -3282,10 +3326,11 @@ export function loadTreemaps(){
           fit = fitLines(n, shareText, box, maxSize, minSize);
           if (fit) break;
         }
+        if (!fit) fit = cutFit(bare || name, shareText, box, minSize || MAP.min);
       }
       _mapLab.set(key, fit);
     }
-    return fit ? { x: cell.x + MAP.inset, y: cell.y, lines: fit.lines, size: fit.size, share: fit.share } : null;
+    return fit ? { x: cell.x + MAP.inset, y: cell.y, lines: fit.lines, size: fit.size, share: fit.share, shareSize: fit.shareSize, cut: !!fit.cut } : null;
   }
   const clearMapMeasure = () => { _mapW.clear(); _mapLab.clear(); };
   /* The sentence's blanks are native selects, each cut to the width of the
@@ -3298,7 +3343,7 @@ export function loadTreemaps(){
     if (!m || !o) return;
     m.textContent = o.text;
     /* a held blank has no chevron, so it is cut to the word and its sides */
-    const room = sel.getAttribute("aria-disabled") === "true" ? 14 : 24;
+    const room = sel.getAttribute("aria-disabled") === "true" ? 17 : 24;   /* 3px to spare: cut to the word exactly, "6-digit" broke at its hyphen */
     if (m.offsetWidth) sel.style.width = (m.offsetWidth + room) + "px";
   }
   function fitPicks(root){ (root || document).querySelectorAll(".mi-pick select").forEach(fitPick); }
@@ -3376,7 +3421,8 @@ export function loadTreemaps(){
        which of them is showing) */
     let step = -1, painted = -1, arriving = false;
     const TEAL = token("--teal", "#255862");
-    const MUTED = "#a9c2c7";
+    /* one value with the stand tables' US average bar (2026-11-03) */
+    const MUTED = token("--teal-soft", "#a9c2c7");
     const ORANGE = token("--orange", "#e76565");
 
     const box = (n, dx, dy) => ({ x: n.x0 + (dx || 0), y: n.y0 + (dy || 0),
@@ -3449,6 +3495,10 @@ export function loadTreemaps(){
     };
     const scaleNow = () => S || DEFAULT_S;
     const tellScale = () => { if (fig) fig.style.setProperty("--mi-s", String(+scaleNow().toFixed(4))); };
+    /* the charts' own type grows with a drawing wider than its 880 units and holds 13px under that, as the
+       staging build sets it (2026-11-17, Nil: "make v-5 match with the staging link"); the map's cell labels
+       keep TYPE_K alone. TK() sizes the type and the geometry fitted to it */
+    const TK = () => TYPE_K * Math.max(1, scaleNow());
     tellScale();
     const cellOf = new Map();                       /* row name -> its cell */
     industryData.forEach(r => cellOf.set(r.name, cellOfRow(r, jobsTotal)));
@@ -3559,7 +3609,7 @@ export function loadTreemaps(){
        the cross beside them (a phone, where "Partly traded" alone nearly
        fills its ground), every band takes a second line for the share. */
     let bandStacked = false, fitBandRef = null;
-    const bandH = () => { const s = scaleNow() / TYPE_K, one = Math.max(30, Math.ceil(26 / s)); return bandStacked ? one + Math.ceil(17 / s) : one; };
+    const bandH = () => { const s = scaleNow() / TK(), one = Math.max(30, Math.ceil(26 / s)); return bandStacked ? one + Math.ceil(17 / s) : one; };
     const cardHead = () => bandH() + (isClean() ? 3 : 14);
     const cardH = () => MI_H - cardHead() - cardBot();
     let cardBox = [];
@@ -3646,13 +3696,13 @@ export function loadTreemaps(){
     /* the tier grounds' bands: how wide each one's name and share are, and
        whether any ground is too narrow to set them on one line */
     const sharePct = k => Math.round(clusterShare[k] * 100) + "%";
-    const bandNameW = [0, 0, 0], bandGap = () => 7 * TYPE_K / scaleNow();
+    const bandNameW = [0, 0, 0], bandGap = () => 7 * TK() / scaleNow();
     /* the name a band carries: the tier's, or where even that alone is too
        wide for its ground (the drawing letterboxed under the open table on
        a narrow screen) the first word of it, "Partly" */
     const bandName = [TIER_NAMES[0], TIER_NAMES[1], TIER_NAMES[2]];
     fitBandRef = () => {
-      const u = TYPE_K / scaleNow();
+      const u = TK() / scaleNow();
       const mn = measureFor("mi-card-lab"), mp = measureFor("mi-card-pct");
       [0, 1, 2].forEach(k => { bandName[k] = TIER_NAMES[k]; bandNameW[k] = mn.w(bandName[k]); });
       const pw = [0, 1, 2].map(k => mp.w(sharePct(k)));
@@ -3823,7 +3873,7 @@ export function loadTreemaps(){
        rate's name sits on the box's line */
     const RANK_N = 14, RANK_FOOT = 0.5;
     /* the type's size on screen, in the drawing's units */
-    const fsUnits = () => 13 * TYPE_K / scaleNow();
+    const fsUnits = () => 13 * TK() / scaleNow();
     /* the footer under the third beat's rows: the half row, then the box's
        line, where the national rate's name stands too */
     const footBase = R => MT + spanOf(R) * rhOf(R) + (R === R2 ? RANK_FOOT * rhOf(R) : 0);
@@ -4133,7 +4183,7 @@ export function loadTreemaps(){
       /* the band's words sit on its middle line, whatever its height: the
          name, then the share after it - or under it, on a second line,
          where the grounds are too narrow for both */
-      const bh = bandH(), half = 8.5 * TYPE_K / scaleNow();
+      const bh = bandH(), half = 8.5 * TK() / scaleNow();
       const mid = bandStacked ? bh / 2 - half : bh / 2, mid2 = bandStacked ? bh / 2 + half : mid;
       sel.select("rect.mi-card-band").attr("height", bh);
       sel.select("text.mi-card-lab").attr("y", mid).attr("dy", "0.35em").text(c => bandName[c.k]);
@@ -4149,7 +4199,7 @@ export function loadTreemaps(){
          a fixed size on screen like the words beside it: an 8px mark 13px
          in from the band's right edge, on a 20px target */
       sel.select("g.mi-card-x").style("display", c => cardBox.length > 1 && !c.noX ? null : "none");
-      const u = TYPE_K / scaleNow(), hit = Math.min(20 * u, bh);
+      const u = TK() / scaleNow(), hit = Math.min(20 * u, bh);
       sel.select("rect.mi-card-x-hit").attr("y", mid - hit / 2).attr("width", hit).attr("height", hit);
       const xIn = 13 * u;
       go(sel.select("rect.mi-card-x-hit")).attr("x", c => c.x + c.w - xIn - hit / 2);
@@ -4456,7 +4506,7 @@ export function loadTreemaps(){
         /* the number is a fixed size on screen, so its disc is too: 9
            units where the figure is drawn at its own size, more where it
            is drawn smaller, inside the 30 the gutter keeps for it */
-        const br = Math.min(13 * TYPE_K, Math.max(9, 9.5 * TYPE_K / scaleNow()), rh * 0.46);
+        const br = Math.min(13 * TK(), Math.max(9, 9.5 * TK() / scaleNow()), rh * 0.46);
         g.append("circle").attr("class", "mi-badge-bg").attr("cx", br + 3).attr("cy", 0).attr("r", br);
         g.append("text").attr("class", "mi-badge").attr("x", br + 3).attr("y", 0).attr("dy", "0.35em")
           .attr("text-anchor", "middle").text(d => R.rankIdx.get(d.name) + 1);
@@ -4967,7 +5017,7 @@ export function loadTreemaps(){
       const at500 = h1 - drawnPx + MI_H * k;
       const slot = figRef && Math.abs(figRef.w - w) < 1 ? Math.max(0, figRef.h - at500) : Math.max(0, h0 - h1);
       rank6H = MI_H + slot / k;
-      const fsU = 13 * TYPE_K / scaleNow();
+      const fsU = 13 * TK() / scaleNow();
       /* under the rows: the national rate's name, and the Show box where it stands at the foot */
       /* under the rows and their half row: the box's line, and a margin
          to the drawing's foot */
@@ -5781,7 +5831,7 @@ export function loadTreemaps(){
         /* at the sector grain with the band naming the block, the cell keeps its share alone */
         const shareOnly = L.grain === 1 && SEC_NAMES !== "off";
         /* the presenter view sets the type a size up, the floor with it */
-        const ceil = Math.round((L.grain === 1 ? MAP.sectorSize : MAP.size) * TYPE_K * 2) / 2, floor = Math.max(MAP.min, Math.round((MAP.min - 0.5) * TYPE_K * 2) / 2);   /* the presenter keeps its one shrink step, never under 13 */
+        const ceil = labelCeil(c.px, L.grain, TYPE_K), floor = Math.max(MAP.min, Math.round((MAP.min - 0.5) * TYPE_K * 2) / 2);   /* the presenter keeps its one shrink step, never under 13 */
         const spec = shareOnly ? fitCellLabel(share, "", c.px, ceil, floor) : fitCellLabel(c.cell.name, share, c.px, ceil, floor);
         if (!spec) return;
         const ink = mapInkOf(c);
@@ -5790,7 +5840,7 @@ export function loadTreemaps(){
           .attr("x", spec.x / s).attr("y", lineY(spec.y, spec.size, n) / s).text(ln));
         if (spec.share && !shareOnly) t.append("tspan").attr("class", "mi-mshare")
           .attr("x", spec.x / s).attr("y", lineY(spec.y, spec.size, spec.lines.length, true) / s)
-          .attr("font-weight", MAP.shareWeight).text(share);
+          .attr("font-size", (spec.shareSize || spec.size) / s).attr("font-weight", MAP.shareWeight).text(share);
       });
       const lab = all.select("text.mi-mlab");
       if (dur) lab.style("opacity", 0).transition().delay(dur * 0.55).duration(dur * 0.45).style("opacity", 1);
@@ -6243,7 +6293,9 @@ export function loadTreemaps(){
       if (step === 4 && tierOn && !tierOn.every(Boolean)) said += ", " + tierOn.map((on, k) => on ? TIER_NAMES[k] : null).filter(Boolean).join(" and ") + " only";
       if (colorBy === "complexity") said += ", coloured by complexity";
       if (note) said += note;
-      if (liveEl.textContent !== said) liveEl.textContent = said;
+      /* not while the figure shows the admin beats (2026-10-28): a repaint for a resize said the map there, over what
+         the admin chart had just said */
+      if (liveEl.textContent !== said && !fig.classList.contains("is-admin")) liveEl.textContent = said;
       if (svgEl) svgEl.setAttribute("aria-label", mapTitleOf());
       fig.setAttribute("aria-label", mapTitleOf());
     }
@@ -6723,7 +6775,11 @@ export function loadTreemaps(){
         tip.hidden = false;
         cursorTipPos(ev, wrap, tip);
         this.parentNode.appendChild(this);          // hovered mark to the front
-        d3.select(r).style("stroke", "#1a2226").style("stroke-width", 2.5);
+        /* the ranking's bars take no line round them on hover (2026-11-18, Nil: "Which tradable industries is the metro most
+           specialized in? - when hover, the bar should not have a border around"): the row's tint and dark-teal name mark it */
+        /* nor the ranking's bars in the sector beats (2026-11-18, Nil: "none of bars should get border when hover") */
+        const asBar = step === 3 || step === 6 || (view === "alt" && [0, 1, 4, 5, 7].indexOf(step) >= 0);
+        if (!asBar) d3.select(r).style("stroke", "#1a2226").style("stroke-width", 2.5);
         /* coming in off the bar rather than the band, light the band anyway */
         if (!hotRow && (step === 3 || step === 6)){
           const R = step === 6 ? R2 : R1;
@@ -6948,6 +7004,20 @@ export function loadTreemaps(){
     };
     setSecBlock(secBlockEl ? secBlockEl.value : SEC_BLOCK, true);
     if (secBlockEl) on(secBlockEl, "change", () => setSecBlock(secBlockEl.value));
+    /* a study control: how the cells' labels take their size (LAB_SIZES); ?labsize=s22 opens on an option. The labels
+       are fitted at paint, so a repaint is enough */
+    const labSizeEl = document.getElementById(p + "LabSize");
+    const setLabSize = (v, first) => {
+      const mode = Object.prototype.hasOwnProperty.call(LAB_SIZES, v) ? v : "s18";
+      if (!first && mode === LAB_MODE) return;
+      LAB_MODE = mode; fig.dataset.labsize = mode;
+      if (first) return;
+      hideMapTip(true);
+      if (step >= 0) paint(step, false);
+    };
+    { const m = location.search.match(/[?&]labsize=(fixed|s18|s22|s28)\b/); if (labSizeEl && m) labSizeEl.value = m[1]; }
+    setLabSize(labSizeEl ? labSizeEl.value : LAB_MODE, true);
+    if (labSizeEl) on(labSizeEl, "change", () => setLabSize(labSizeEl.value));
     const groundEl = document.getElementById(p + "Ground");
     /* the frame and the field differ only in paint; the clean ground has no
        padding round its cells, so going to it or from it tiles the tiers
@@ -7570,7 +7640,11 @@ export function loadTreemaps(){
     initDxExplainer();
   }
 
-  window.CityTreemaps = { setColorBy };
+  /* the card's placing and its shares, for the admin beats' card in index.html (2026-10-28, Nil: "make sure 4,5,6
+     tooltips use the same logic, styling and design") */
+  window.CityTreemaps = { setColorBy, cursorTipPos, fmtShare,
+    /* the map's own label fit and inks, for a treemap drawn elsewhere on the page to read as this one (storyline 3's beat 4) */
+    kit: { fitCellLabel, labelCeil, lineY, cellInk, padding: MAP.padding, sectorRank: s => SECTOR_RANK.has(s) ? SECTOR_RANK.get(s) : 99 } };
 
   return init;
 }
