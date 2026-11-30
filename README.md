@@ -49,6 +49,34 @@ Diagnosis**, at the bottom-left while the section is on screen, switches between
 The tests and the ranking are in `src/data/diagTests.ts`. Where a test's pointer is a reading of
 the tree rather than something the team has specified, its comment says so.
 
+## The Decision Tree page (film assets)
+
+**Decision Tree** in the masthead (`#decision-tree`) is a page of this app's own: the tree the
+film draws in Videos 4, 5 and 6, built to be handed to whoever cuts the videos.
+**`src/film/README.md` is its guide** (how to use it, how to record from it, where to change
+what); `src/film/CLAUDE.md` carries the rules for an agent working on it.
+
+- **A player by default.** Pick a video and press Play: each cue takes the stage at its
+  clean-cut timecode (`src/film/beats.ts`; a `~` marks a moment the notes leave open, placed
+  by the page). "Skip waits" cuts the long gaps between cues short; off, the clock runs in sync
+  with the cut. ← / → step cue by cue, F is fullscreen, and every cue has an address
+  (`#decision-tree/supply-housing`).
+- **Recording.** "Record beat" / "Record video" capture the tab, cropped to the 16:9 stage, and
+  save an MP4 (or WebM) named for the video, beat and timecodes, with a second of handle at each
+  end (`src/film/recorder.ts`; Chrome or Edge). The background can be a key colour.
+- **Manual scroll** (a checkbox) swaps the player for the scroll-driven view, where the
+  reader's scrolling plays each move.
+- **Two trees** (`src/film/tree.ts`). The default is the tree exactly as the film notes
+  describe it (three nodes under demand, five under supply); **Revised tree** swaps in the
+  tool's revised structure (the live tool's Diagnosis hub, read for Boston on 2026-11-30) and
+  plays the same cues on it.
+- **Cues** come from `filmnotes.xlsx`, first sheet: rows 89, 90, 98, 102, 105, 106 / 111 / 114 /
+  116, 119, 124, 126. Each caption carries the row, its timecode, its transcript cue and its
+  edit note word for word.
+
+The page lies over the tool (which stays mounted, hidden) and is routed by `App.tsx`; its link
+in main's two mastheads and folded menu is a port swap (`scripts/v3/port.mjs`).
+
 ## Small screens
 
 Two breakpoints, shared by `src/legacy/port.css` (the shell), `src/styles/figures.css`
@@ -75,6 +103,11 @@ src/
     LegacyShell.tsx         mounts v-3's body; index.ts boots its scripts once
     bridge.ts               the seam: what v-3 tells React, what React drives
   styles/figures.css        the constraints section; styles/explainers.css the gallery
+  film/                     the Decision Tree page (film assets; README.md there is its guide):
+                            tree.ts the two trees and their layout, beats.ts the film's cues and
+                            timecodes, TreeStage.tsx the stage, usePlayback.ts the clock,
+                            PlayerView.tsx the player, recorder.ts clip recording, ScrollView.tsx
+                            the manual view, DecisionTreePage.tsx the page; styles/film-tree.css
   components/
     ConstraintsSection.tsx  City Constraints: the zoomed walk + branch analysis
     ExplainersContent.tsx   the Explainers view: v-3's masthead, the gallery, one explainer

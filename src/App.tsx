@@ -13,13 +13,19 @@ import { initLegacy } from "./legacy";
 import type { LegacyApi } from "./legacy/bridge";
 import { ConstraintsSection } from "./components/ConstraintsSection";
 import { ExplainersContent } from "./components/ExplainersContent";
+import { DecisionTreePage } from "./film/DecisionTreePage";
+import { stopIndex } from "./film/beats";
+import type { TreeVariant } from "./film/tree";
 
 /* ---------- URL hash routing ----------
    v-3's page owns navigation (landing <-> tool, the section switch, the
    scroll spy). The hash mirrors what it shows ("#overview", "#tradableSection",
    …, "#explainers" for the gallery, or "#explainers/<id>" for one open
    explainer); no hash means the landing. Deep links open the tool directly
-   at that section. Every view the reader can navigate to has to be in the
+   at that section. One page is this app's own and lies over all of that:
+   the film's Decision Tree ("#decision-tree", or "#decision-tree/<stop>"
+   for one of its scroll stops; "#decision-tree/revised[/<stop>]" for the
+   same on the tool's revised tree; src/film). Every view the reader can navigate to has to be in the
    hash — an open explainer held only in component state would be invisible
    to the Back button and unshareable. */
 
@@ -48,6 +54,22 @@ const parseExplainers = (slug: string): { open: boolean; id: string | null } => 
 const explainersSlug = (id: string | null) =>
   id ? `${EXPLAINERS_SLUG}/${id}` : EXPLAINERS_SLUG;
 
+/** "decision-tree" → the film's Decision Tree page, on the tree the film
+ *  notes describe; "decision-tree/<stop>" → one of its stops;
+ *  "decision-tree/revised[/<stop>]" → the same on the tool's revised tree.
+ *  An unknown stop is the page's top. */
+const FILM_SLUG = "decision-tree";
+const FILM_REVISED = "revised";
+const parseFilm = (slug: string): { open: boolean; variant: TreeVariant; stop: string | null } => {
+  if (slug !== FILM_SLUG && !slug.startsWith(`${FILM_SLUG}/`)) return { open: false, variant: "film", stop: null };
+  const parts = slug.slice(FILM_SLUG.length + 1).split("/");
+  const variant: TreeVariant = parts[0] === FILM_REVISED ? "revised" : "film";
+  const stop = (variant === "revised" ? parts[1] : parts[0]) || null;
+  return { open: true, variant, stop: stopIndex(variant, stop) > 0 ? stop : null };
+};
+const filmSlug = (variant: TreeVariant, stop: string | null) =>
+  [FILM_SLUG, variant === "revised" ? FILM_REVISED : null, stop].filter(Boolean).join("/");
+
 const readHash = () => decodeURIComponent(window.location.hash.slice(1));
 
 /** the elements inside v-3's markup that React draws into */
@@ -71,7 +93,7 @@ export default function App() {
     (() => {
       const slug = readHash();
       const ex = parseExplainers(slug);
-      return { slug, explainers: ex.open, explainerId: ex.id };
+      return { slug, explainers: ex.open, explainerId: ex.id, film: parseFilm(slug) };
     })(),
   ).current;
 
@@ -85,6 +107,20 @@ export default function App() {
   const [currentPageId, setCurrentPageId] = useState<string | null>(null);
   /* the hash effects wait for v-3 to be booted */
   const [ready, setReady] = useState(false);
+  /* the film's Decision Tree page: open or not, which tree it draws (the
+     film notes' by default, the tool's revised one behind its checkbox),
+     the stop the address last asked for (n counts the asks, so the same
+     stop can be asked for twice), and the stop on its stage, which the
+     address follows */
+  const [filmOpen, setFilmOpen] = useState(initialRoute.film.open);
+  const [filmVariant, setFilmVariant] = useState<TreeVariant>(initialRoute.film.variant);
+  const [filmTarget, setFilmTarget] = useState({ id: initialRoute.film.stop, n: 0 });
+  const [filmStop, setFilmStop] = useState<string | null>(initialRoute.film.stop);
+  /* the tool stays mounted underneath, hidden (film-tree.css) */
+  useEffect(() => {
+    if (filmOpen) document.documentElement.dataset.film = "1";
+    else delete document.documentElement.dataset.film;
+  }, [filmOpen]);
 
   /* The scroll spy rewrites the hash on every section that drifts past, so
      the hash effect REPLACES by default — pushing there would bury the real
@@ -163,13 +199,15 @@ export default function App() {
      drift stays out of history while deliberate moves stay in it. */
   useEffect(() => {
     if (!ready) return;
-    const slug = !landingHidden
-      ? ""
-      : explainersOpen
-        ? explainersSlug(openExplainer)
-        : currentPageId
-          ? slugForPage(currentPageId)
-          : "";
+    const slug = filmOpen
+      ? filmSlug(filmVariant, filmStop)
+      : !landingHidden
+        ? ""
+        : explainersOpen
+          ? explainersSlug(openExplainer)
+          : currentPageId
+            ? slugForPage(currentPageId)
+            : "";
     const push = historyMode.current === "push";
     historyMode.current = "replace";
     if (slug === readHash()) return;
@@ -177,7 +215,7 @@ export default function App() {
     const url = slug ? `#${slug}` : pathname + search;
     if (push) history.pushState(null, "", url);
     else history.replaceState(null, "", url);
-  }, [ready, landingHidden, explainersOpen, openExplainer, currentPageId]);
+  }, [ready, landingHidden, explainersOpen, openExplainer, currentPageId, filmOpen, filmVariant, filmStop]);
 
   /* hand-edited URLs and browser back/forward navigate the page */
   useEffect(() => {
@@ -186,6 +224,17 @@ export default function App() {
       const api = legacy.current;
       if (!api) return;
       const slug = readHash();
+      /* the Decision Tree page lies over whatever the tool is showing; any
+         other address closes it and is then routed as before */
+      const film = parseFilm(slug);
+      if (film.open) {
+        setFilmVariant(film.variant);
+        setFilmStop(film.stop);
+        setFilmTarget((t) => ({ id: film.stop, n: t.n + 1 }));
+        setFilmOpen(true);
+        return;
+      }
+      setFilmOpen(false);
       if (!slug) {
         api.backToLanding();
         return;
@@ -210,6 +259,14 @@ export default function App() {
   }, [ready]);
 
   const markPage = useCallback((id: string) => legacy.current?.markPage(id), []);
+
+  /* leaving the Decision Tree page is a deliberate move: the address goes
+     back to what the tool underneath is showing, as a new history entry */
+  const closeFilm = useCallback(() => {
+    pushNext();
+    setFilmOpen(false);
+    setFilmStop(null);
+  }, []);
 
   return (
     <>
@@ -247,6 +304,16 @@ export default function App() {
           />,
           slots.explainers,
         )}
+
+      {filmOpen && (
+        <DecisionTreePage
+          variant={filmVariant}
+          onVariant={setFilmVariant}
+          target={filmTarget}
+          onStop={setFilmStop}
+          onClose={closeFilm}
+        />
+      )}
     </>
   );
 }

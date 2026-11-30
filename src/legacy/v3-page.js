@@ -3698,6 +3698,7 @@ export function initPage(){
         '<a href="#" class="mh-item" data-mh="diag" aria-current="page">City Diagnosis</a>' +
         '<a href="#" class="mh-item" data-mh="about">About</a>' +
         '<a href="#" class="mh-item" data-mh="glossary">Glossary</a>' +
+        '<a href="#decision-tree" class="mh-item" data-mh="film">Decision Tree</a>' +   /* [port] */
         '<button type="button" class="mh-item mh-journey" data-mh="journey"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4z"/><path d="M7 9.5V15c0 1.4 2.2 3 5 3s5-1.6 5-3V9.5"/></svg>My Learning Journey</button>' +
       '</div>';
     bar.insertBefore(wrap, bar.firstChild);
@@ -3718,6 +3719,7 @@ export function initPage(){
       else if (what === "diag") toggleExplainers(false);
       else if (what === "glossary") openGlossary(null, btn);
       else if (what === "journey") openJourney();
+      else if (what === "film") location.hash = "decision-tree";   /* [port] routed by src/App.tsx */
     });
     wrap.addEventListener("keydown", ev => {
       if (menu.hidden) return;

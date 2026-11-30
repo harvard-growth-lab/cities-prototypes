@@ -72,6 +72,8 @@ export function ExplainersContent({
           >
             Glossary
           </a>
+          {/* this app's own page (src/film), a plain hash link routed by App */}
+          <a href="#decision-tree">Decision Tree</a>
         </nav>
         <button className="btn-journey" onClick={onJourney}>
           <JourneyIcon />

@@ -178,18 +178,22 @@ body = subOnce(body,
         "        </div>"),
   "levers: a placeholder block");
 
-/* the Explainers button comes back to the masthead (main keeps its styles and
-   toggleExplainers() looks for #explainersBtn, but dropped it from the markup);
-   the book is the one the explainers page header draws */
-const BOOK =
-  '<svg viewBox="0 0 95.1 79.5" fill="currentColor" aria-hidden="true"><path d="M93,23h-8.4v-5.2c0-1.1-.9-2-2-2-12.1,0-24,2.4-35.2,7-11.2-4.7-23-7-35.2-7-1.1,0-2,.9-2,2v5.2H2c-1.1,0-2,.9-2,2v52.5c0,1.1.9,2,2,2h91.1c1.1,0,2-.9,2-2V25c-.1-1.1-1-2-2.1-2ZM3.9,75.5V26.9h6.5v43.3c0,1.1.9,2,2,2,8,0,15.8,1.2,23.4,3.3H3.9ZM45.5,74.6c-10-3.9-20.5-6.1-31.3-6.3V19.8c10.9.2,21.3,2.4,31.3,6.5v48.3ZM49.5,26.3c10-4.1,20.5-6.3,31.3-6.6v48.6c-10.9.3-21.3,2.4-31.3,6.3V26.3ZM91.1,75.5h-31.9c7.6-2.1,15.4-3.3,23.4-3.3,1.1,0,2-.9,2-2V26.9h6.5v48.6Z"/></svg>';
-body = subOnce(body,
-  lines('        <div class="spacer"></div>',
-        '        <nav class="toolbar-links">'),
-  lines('        <div class="spacer"></div>',
-        '        <button class="explainers-btn" id="explainersBtn" onclick="toggleExplainers()">' + BOOK + 'Explainers</button>',
-        '        <nav class="toolbar-links">'),
-  "masthead: explainers button");
+/* No Explainers button in the masthead (2026-11-30, the user's call: "hide
+   the button for explainers"), so the masthead is main's as main has it. Until
+   then a swap here put one back beside the toolbar links (main keeps its
+   styles, and toggleExplainers() tolerates its absence — see the "explainers
+   toggle tells React" patch); it is in this file's history. The explainers
+   themselves still open at #explainers. */
+
+/* One page of this app's own hangs off the masthead: the film's Decision Tree
+   (2026-11-30, src/film/ — the tree for Videos 4 to 6 on the tool's revised
+   structure, played by scrolling). Its link follows Glossary in both
+   mastheads (the landing's and the tool's); it is a plain hash link, which
+   src/App.tsx routes. */
+const GLOSSARY_LINK = /^( *)<a href="#" onclick="openGlossary\(null, this\);return false;">Glossary<\/a>\n/gm;
+const glossaryLinks = body.match(GLOSSARY_LINK);
+if (!glossaryLinks || glossaryLinks.length !== 2) throw new Error(`masthead links: expected 2 Glossary links, found ${glossaryLinks?.length ?? 0}`);
+body = body.replace(GLOSSARY_LINK, (m, indent) => m + `${indent}<a href="#decision-tree">Decision Tree</a>\n`);
 
 /* the city list is this branch's: the cities the diagnostic pathway has data for
    (src/data/content.ts) — Boston, the one real city, and since 2026-09-24
@@ -508,6 +512,18 @@ const PAGE_PATCHES = [
   ["sub", "site menu: the logo's path",
     '<img src="assets/gl_logo.png" alt="Growth Lab">',
     '<img src="legacy/assets/gl_logo.png" alt="Growth Lab">'],
+
+  /* …and so does the top bar folded into a menu (?masthead=menu), which
+     main builds in script: it lists the Decision Tree page (src/film/) after
+     Glossary, as the two mastheads do in the markup */
+  ["sub", "site menu: the Decision Tree page listed",
+    `        '<a href="#" class="mh-item" data-mh="glossary">Glossary</a>' +`,
+    lines(`        '<a href="#" class="mh-item" data-mh="glossary">Glossary</a>' +`,
+          `        '<a href="#decision-tree" class="mh-item" data-mh="film">Decision Tree</a>' +   /* [port] */`)],
+  ["sub", "site menu: the Decision Tree page opens",
+    '      else if (what === "journey") openJourney();',
+    lines('      else if (what === "journey") openJourney();',
+          '      else if (what === "film") location.hash = "decision-tree";   /* [port] routed by src/App.tsx */')],
 
   /* ---- the address bar is this branch's (src/App.tsx) ----
      Main's v-5 writes the current section into the hash (#metro-industries)
