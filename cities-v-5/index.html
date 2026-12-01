@@ -2527,13 +2527,10 @@
   @media (min-width:1200px){
     #ovWrap.who-flows-on .ov-map-inner > .who-view-ctl--map{display:flex;flex-wrap:nowrap;position:absolute;top:10px;right:10px;z-index:700;margin:0;padding:3px 3px 3px 10px;background:var(--white);border:1px solid var(--border);border-radius:4px;}
     #ovWrap .ov-block > .who-view-ctl{display:none;}
-    /* "Who comes in, who goes out" keeps Show as with its words, not on the map's frame (2026-12-01, Nil) */
-    #ovWrap #page-overview-flows-out > .who-view-ctl{display:flex;align-items:center;gap:10px;}
-    #ovWrap #page-overview-flows-out > .who-view-ctl .ctl-label{margin:0;}
-    #ovWrap #page-overview-flows-out > .who-view-ctl .seg{flex-direction:row;width:auto;}
-    #ovWrap #page-overview-flows-out > .who-view-ctl .seg-btn{border-top:0;border-left:1px solid var(--control-edge);height:30px;padding:0 14px;}
-    #ovWrap #page-overview-flows-out > .who-view-ctl .seg-btn:first-child{border-left:0;}
-    #ovWrap.who-flows-on:not(.is-presenting) .ov-map-inner > .who-view-ctl--map.who-view-ctl--map{display:none;}
+    /* back on the map, at its top left where the other beats' figures keep their controls, the zoom buttons under it
+       (2026-12-01, Nil: "Show as should still be on the map but left side, like other pages") */
+    #ovWrap.who-flows-on .ov-map-inner > .who-view-ctl--map.who-view-ctl--map{left:10px;right:auto;}
+    #ovWrap.who-flows-on .ov-map-inner:has(> .who-view-ctl--map) > #ovMap .map-ctls{top:72px;}
     #ovWrap.who-flows-on.who-view-table .ov-map-inner > .who-table .ft-head h3{margin-right:190px;min-height:28px;}
   }
   .who-fl-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0 0;font-size:13px;line-height:1.4;color:var(--ink-soft);}
@@ -3051,19 +3048,22 @@
   .tk-say{display:grid;grid-template-columns:minmax(0,1fr);row-gap:3px;align-items:baseline;min-width:0;}
   .tk-main{font-size:24px;line-height:1.2;font-weight:400;letter-spacing:-.005em;color:var(--ink);}
   /* the class word in ink: weight and its place at the head of the line do the work (bold teal in a sentence is this page's picker) */
-  .tk-main b{font-weight:700;color:var(--ink);}
+  /* the class word in the city's teal (2026-12-01, Nil: "make the large, high labels teal") */
+  .tk-main b{font-weight:700;color:var(--teal);}
   .tk-sub{grid-column:1;font-size:14px;line-height:1.35;color:var(--ink-soft);}
   /* the cue */
-  .tk-go{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;line-height:1;color:var(--teal-mid);white-space:nowrap;transition:color .15s ease;}
+  /* the cue in ink, one word (2026-12-01, Nil: "scatter label from a black tone. label should only say compare and then Close chart") */
+  .tk-go{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:400;line-height:1;color:var(--ink-soft);white-space:nowrap;transition:color .15s ease;}
   .tk-go svg{flex:none;width:18px;height:18px;}
-  .tk-go .tk-chart .o{fill:var(--teal-mid);} .tk-go .tk-chart .c{fill:var(--teal);}
+  /* the same grey as the measure's name (2026-12-01, Nil: "compare and icon should be same color with population text") */
+  .tk-go .tk-chart .o, .tk-go .tk-chart .c{fill:var(--ink-soft);}
   /* the words always beside the icon (2026-12-01, Nil: "put a label with scatter plot icons") */
   .tk-go-w{opacity:1;}
   /* one mark down the column in every state (2026-12-01, Nil: "right side has compare label and two different icons.
      organize that area"): the chart mark stays when its chart is up, only the words change */
   .tk-go .tk-close, .tk-row.is-pick .tk-go .tk-open{display:none;}
   .tk-row.is-pick .tk-go .tk-close{display:inline;}
-  .tk-row:hover .tk-go, .tk-row.is-pick .tk-go, .tk-row:focus-visible .tk-go{color:var(--teal);}
+  .tk-row:hover .tk-go, .tk-row.is-pick .tk-go, .tk-row:focus-visible .tk-go{color:var(--ink-soft);}
   /* 132px so "Salary to home value" holds one line (2026-12-01: beat 1's map opt-2 sets the rows at 532) */
   @container (max-width:639px){
     .tk-row{grid-template-columns:132px minmax(0,1fr) auto;column-gap:14px;padding:20px 12px;}
@@ -3076,6 +3076,31 @@
     .tk-go{grid-column:2;grid-row:1;align-self:center;}
     .tk-num{font-size:22px;} .tk-main{font-size:20px;}
   }
+  /* "Is Boston growing?" in takeaways (2026-12-01, second pass): two columns that hold down the rows, the change large in
+     green or red, a few words beside it. The whole row is the switch for the chart; the chosen one is tinted */
+  html[data-dgrows="take"] .dg-side .dg-cmp, html:not([data-dgrows="take"]) .dg-cmp--fig{display:none;}
+  .dg-cmp--fig{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;}
+  .dg-cmp--fig .dg-lab{margin:0;font-weight:400;}
+  .dgk{list-style:none;margin:0;padding:0;border-top:1px solid var(--border-strong);}
+  .dgk > li{margin:0;padding:0;border-bottom:1px solid var(--border);}
+  .dgk > li:last-child{border-bottom-color:var(--border-strong);}
+  .dgk-row{appearance:none;display:grid;grid-template-columns:100px minmax(0,1fr);align-items:baseline;column-gap:10px;width:100%;box-sizing:border-box;
+    margin:0;padding:16px 12px;border:0;border-radius:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:background-color .15s ease, box-shadow .15s ease;}
+  .dgk-row:hover{background:var(--teal-tint);}
+  .dgk-row.is-pick{background:var(--teal-tint);box-shadow:inset 3px 0 0 var(--teal);}
+  .dgk-row:focus-visible{outline:2px solid var(--teal);outline-offset:-2px;}
+  .dgk-row.is-none{cursor:default;} .dgk-row.is-none:hover{background:none;}
+  .dgk-num{font-size:23px;line-height:1.2;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .dgk-num--none{font-weight:400;color:var(--ink-soft);}
+  .dgk-chg{color:var(--ink);} .dgk-chg.is-up{color:var(--rise);} .dgk-chg.is-down{color:var(--fall);}
+  .dgk-arr{display:inline-block;margin-right:.3em;font-size:.68em;vertical-align:.1em;}
+  .dgk-say{display:flex;flex-direction:column;gap:3px;min-width:0;}
+  /* section 1, beat 1's sizes and its teal class word (2026-12-01, Nil: "in the section 1 beat 1, the labels are teal? And now everything looks too small") */
+  .dgk-main{font-size:21px;line-height:1.2;letter-spacing:-.005em;color:var(--ink);} .dgk-main b{font-weight:700;color:var(--teal);}
+  /* the US quiet: grey, regular, no colour (2026-12-01, Nil: "the text seems too big ... maybe de-emphasize the us ave") */
+  .dgk-sub{font-size:14px;line-height:1.35;color:var(--ink-soft);}
+  .dgk-sub .dgk-chg, .dgk-sub .dgk-chg:is(.is-up, .is-down){font-weight:400;color:var(--ink-soft);white-space:nowrap;}
+  @media (prefers-reduced-motion: reduce){ .dgk-row{transition:none;} }
   /* the rows come in one after another, once, when the beat is first seen */
   .tk:not(.is-in) > li{opacity:0;transform:translateY(8px);}
   .tk.is-in > li{transition:opacity .45s ease, transform .45s ease;transition-delay:calc(var(--i, 0) * 70ms);}
@@ -5764,7 +5789,8 @@
      wide as the others"): the words keep to --b1-col and, while the beat is the reader's (map-b1), the map card reaches
      left to a gutter short of them, as the commuting beats' wide frame does. Both set by the script below */
   @media (min-width:900px){
-    #ovWrap #page-overview > :not(template){max-width:var(--b1-col, var(--wide-col));}
+    /* the metro beat in the same proportions (2026-12-01, Nil: "Where does Boston Metro stand? - make sure the proportion is same for the first beat") */
+    #ovWrap :is(#page-overview, #page-overview-metro) > :not(template){max-width:var(--b1-col, var(--wide-col));}
     #ovWrap.map-b1:not(.is-presenting) .ov-map-inner{margin-left:calc(100% - var(--b1-map-w, var(--sc-panel-w, 100%)));}
   }
   @media (min-width:900px) and (max-width:1199px){
@@ -15358,8 +15384,10 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
        for a screen reader); the chosen row's sentence sits beside the button and is its description */
     /* 2026-11-21, Nil: "try design options that more like v-2's approach": the Rows study. ROWS_DEFAULT "bars" the two thin bars;
        ?rows=slider v-2's slider, ?rows=dumbbell a dumbbell on its track, ?rows=table figures only. All read reading(k) */
-    const ROWS_DEFAULT = "bars", ROWS_MODES = ["bars", "slider", "dumbbell", "table", "v2"];
-    let rowsMode = (location.search.match(/[?&]rows=(slider|dumbbell|table|v2)\b/) || [, ROWS_DEFAULT])[1];
+    /* 2026-12-01, Nil: "implement the similar idea [section 1, beat 1's takeaways] in Is Boston growing? ... we won't show the
+       bars etc on left": "take" the default, a row a takeaway (the change, the class word, the US beside it); ?rows=bars the old bars */
+    const ROWS_DEFAULT = "take", ROWS_MODES = ["take", "bars", "slider", "dumbbell", "table", "v2"];
+    let rowsMode = (location.search.match(/[?&]rows=(bars|slider|dumbbell|table|v2)\b/) || [, ROWS_DEFAULT])[1];
     /* the place's latest value: the count behind an indexed measure, the dollars, the rate */
     function level(k){
       const s = S(k), m = MEASURES[k], a = s && s.boston, i = a ? lastIdx(a, 0, a.length - 1) : -1; if (i < 0) return "";
@@ -15428,7 +15456,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     }
     /* the study's choice: the two beats' tables are written again, the chosen rows kept; the address keeps it */
     function setRows(m){
-      rowsMode = ROWS_MODES.indexOf(m) >= 0 ? m : ROWS_DEFAULT;
+      rowsMode = ROWS_MODES.indexOf(m) >= 0 ? m : ROWS_DEFAULT; document.documentElement.dataset.dgrows = rowsMode;
       document.querySelectorAll(".dg-rows-opt").forEach(sel => { sel.value = rowsMode; });
       const u = new URL(location.href); if (rowsMode === ROWS_DEFAULT) u.searchParams.delete("rows"); else u.searchParams.set("rows", rowsMode);
       history.replaceState(history.state, "", u.pathname + u.search + u.hash);
@@ -15441,7 +15469,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         const st = document.createElement("div"); st.className = "mi-studies mi-studies--own"; const pid = "dgRowsPanel" + n;
         st.innerHTML = '<button type="button" class="mi-studies-btn" aria-expanded="false" aria-controls="' + pid + '">opt</button>' +
           '<div class="mi-studies-panel" id="' + pid + '" role="group" aria-label="Design studies" hidden><label class="mi-study mi-study--keep"><span>Rows</span>' +
-          '<select class="dg-rows-opt" aria-label="How a row draws the change in 10 years against the US"><option value="bars">opt-1 Bars</option><option value="slider">opt-2 Slider, as v-2</option><option value="dumbbell">opt-3 Dumbbell</option><option value="v2">opt-5 v-2 row, US on hover</option><option value="table">opt-4 Table</option></select></label></div>';
+          '<select class="dg-rows-opt" aria-label="How a row draws the change in 10 years against the US"><option value="take">opt-6 Takeaways, as section 1</option><option value="bars">opt-1 Bars</option><option value="slider">opt-2 Slider, as v-2</option><option value="dumbbell">opt-3 Dumbbell</option><option value="v2">opt-5 v-2 row, US on hover</option><option value="table">opt-4 Table</option></select></label></div>';
         eye.appendChild(st);
         const btn = st.querySelector(".mi-studies-btn"), panel = st.querySelector(".mi-studies-panel"), sel = st.querySelector("select");
         sel.value = rowsMode;
@@ -15450,7 +15478,41 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         sel.addEventListener("change", () => setRows(sel.value));
       });
     }
+    /* the takeaways (2026-12-01, Nil, second pass: "see how simple yet effective is section 1, beat 1. rethink everything ...
+       doesn't use long sentences, there is no compare button ... we want to emphasise green and red up and down"): a row is
+       the change since 2014, large, its arrow and figure green up and red down (the chart's own line labels), then two or
+       three words (the class word bold) and the US's change small under them. No cue: the row itself puts its measure on
+       the chart, and the chosen row is tinted with the city's edge as section 1's is */
+    const tkArr = d => d ? '<span class="dgk-arr" aria-hidden="true">' + (d > 0 ? "\u25B2" : "\u25BC") + '</span>' : "";
+    const tkDir = d => d > 0 ? " is-up" : d < 0 ? " is-down" : "";
+    function takeRow(k){
+      const r = reading(k), m = MEASURES[k]; if (r.none) return null;
+      const B = r.B, U = r.U, flat = r.flat, up = B.d > 0, short = B.year < D.years[iEnd] ? ", to " + B.year : "";
+      const fig = (dir, abs) => '<span class="dgk-chg' + tkDir(dir) + '">' + tkArr(dir) + abs + '</span>';
+      if (m.kind === "mig"){
+        /* the average of the ten years, per 1,000 residents: the row's own figure, not a change */
+        const st = stats(k), bv = r1(st.boston.v), uv = st.us ? r1(st.us.v) : null, d = x => x > 0 ? 1 : x < 0 ? -1 : 0;
+        return { r, num: fig(d(bv), Math.abs(bv).toFixed(1)), main: bv >= 0 ? "<b>More</b> arrivals" : "<b>More</b> departures",
+          sub: "a year per 1,000" + (uv == null ? "" : ', US ' + fig(d(uv), Math.abs(uv).toFixed(1))) };
+      }
+      const W = { pop: [up ? "Growing" : "Shrinking", "population"], emp: [up ? "More" : "Fewer", "workers"], jobs: [up ? "More" : "Fewer", "jobs"],
+        wage: [up ? "Rising" : "Falling", "wages"], jwage: [up ? "Rising" : "Falling", "wages of jobs here"], home: [up ? "Rising" : "Falling", "home values"],
+        unemp: [up ? "Rising" : "Falling", "unemployment"] }[k];
+      return { r, num: fig(flat ? 0 : B.dir, flat ? (B.abs || "0%") : B.abs), main: "<b>" + (flat ? "Steady" : W[0]) + "</b> " + W[1],
+        sub: ({ emp: "residents with a job, " }[k] || "") + "US " + fig(Math.abs(U.d) < FLAT ? 0 : U.dir, U.abs || "0%") + short };
+    }
+    function tableTake(b){
+      const picked = v ? v.keys[b] : BEATS[ORDER[b]][0];
+      let h = '<div class="dg-tab dg-tab--take"><p class="dg-lab" id="dgTabLab' + b + '">Change since ' + BASE + '</p><ul class="dgk" role="group" aria-labelledby="dgTabLab' + b + '">';
+      BEATS[ORDER[b]].forEach(k => { const t = takeRow(k), on = picked === k, id = "dgSay-" + k;
+        h += '<li><button type="button" class="dgk-row' + (t ? "" : " is-none") + (on ? " is-pick" : "") + '" data-key="' + k + '" aria-pressed="' + on + '" aria-label="' + MEASURES[k].pick + '. Show it on the chart.">' +
+          (t ? '<span class="dgk-num">' + t.num + '</span><span class="dgk-say"><span class="dgk-main">' + t.main + '</span><span class="dgk-sub">' + t.sub + '</span></span>'
+             : '<span class="dgk-num dgk-num--none">n/a</span><span class="dgk-say"><span class="dgk-main">' + ({ jwage: "Wages of jobs here" }[k] || MEASURES[k].pick) + '</span><span class="dgk-sub">Not in the data yet</span></span>') +
+          '</button><p class="mi-sr" id="' + id + '">' + (t ? t.r.say : ROWS[k].none || "") + '</p></li>'; });
+      return h + '</ul></div>';
+    }
     function tableHtml(b){
+      if (rowsMode === "take") return tableTake(b);
       if (rowsMode === "v2") return tableAsV2(b);
       if (rowsMode !== ROWS_DEFAULT) return tableV2(b);
       /* 2026-11-21, Nil: "too many text in the left side, simplify and find easy visual language ... the change in 10 years in Boston
@@ -15507,6 +15569,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       if (m.offsetWidth) sel.style.width = "calc(" + (m.offsetWidth / parseFloat(getComputedStyle(m).fontSize)).toFixed(3) + "em + 24px)"; }
     function build(){
       if (!fig || !D) return;
+      document.documentElement.dataset.dgrows = rowsMode;
       fig.innerHTML =
         '<div class="mc-head"><p class="mi-sentence mc-title" id="dgSentence">' + (window.placeLead ? window.placeLead(true, true) + ' ' : '') + '<span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span>' +
           '<select id="dgMeasure" aria-label="The measure the chart draws"></select></span> each year from ' + D.years[0] + ' to ' + D.years[iEnd] + '</p></div>' +
@@ -15514,6 +15577,9 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         '<span class="mi-sr" id="dgHow">Use the left and right arrow keys to read each year, Home and End for the first and last year, Escape to close.</span>' +
         '<div class="placeholder-frame dg-none" hidden><span class="ph-title">Not in the reference yet</span><span class="ph-sub">The reference data has no wages by place of work, so this chart cannot be drawn.</span></div>' +
         '<ul class="mc-key dg-key" hidden></ul>' +
+        /* with the takeaway rows the two optional lines' switches sit under the chart, as the peers' do under section 1's scatters */
+        '<div class="dg-cmp dg-cmp--fig"><span class="dg-lab" id="dgCmpLabF">Add a line</span><p class="wt-peers" role="group" aria-labelledby="dgCmpLabF">' + LINES.slice(2).map(l => '<button type="button" class="wt-peer" data-cmp="' + l.id + '" aria-pressed="false" style="--pc:var(' + ({ us: "--ink", metro: "--geo-metro", pa: "--peer-avg" })[l.id] + ')"><i aria-hidden="true"></i>' +
+              (l.id === "metro" ? '<span><span class="city-short">Boston</span> Metro</span>' : l.name) + '<span class="dg-check-x" hidden>no data</span></button>').join("") + '</p></div>' +
         '<p class="mc-note dg-src"></p><span class="mi-sr dg-live" aria-live="polite"></span>';
       sides.forEach((side, b) => { if (!side) return;
         side.innerHTML =
@@ -15527,7 +15593,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
             '</p></div>';   /* no hint line under the switches (2026-11-21, Nil) */   /* no takeaway under a beat (2026-11-21, Nil: the beats carry none) */
         side.querySelector(".dg-cmp").addEventListener("click", ev => { const c = ev.target.closest("button[data-cmp]"); if (c && !c.disabled) setCompare(c.dataset.cmp, c.getAttribute("aria-pressed") !== "true"); });
         /* a row is the picker's other hand: the same select() */
-        side.addEventListener("click", ev => { const r = ev.target.closest(".dg-row[data-key]"); if (!r) return;   /* on the rail, so a table the Rows study writes again keeps it */
+        side.addEventListener("click", ev => { const r = ev.target.closest(".dg-row[data-key], .dgk-row[data-key]"); if (!r) return;   /* on the rail, so a table the Rows study writes again keeps it */
           if (v && b !== v.beat) setStep(b);   /* a row of the beat not on the chart brings its beat on first */
           select(r.dataset.key); });
       });
@@ -15535,6 +15601,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         sel: fig.querySelector("#dgMeasure"), plot: fig.querySelector(".dg-plot"), host: fig.querySelector(".dg-svg"), tip: fig.querySelector(".dg-tip"),
         key: fig.querySelector(".dg-key"), src: fig.querySelector(".dg-src"), none: fig.querySelector(".dg-none"), live: fig.querySelector(".dg-live") };
       v.sel.addEventListener("change", () => select(v.sel.value));
+      fig.querySelector(".dg-cmp--fig").addEventListener("click", ev => { const c = ev.target.closest("button[data-cmp]"); if (c && !c.disabled) setCompare(c.dataset.cmp, c.getAttribute("aria-pressed") !== "true"); });
       if (typeof TERMS === "object") TERMS["doing-peers"] = { name: "Closest peers", def: "The peers: " + PEER_NAMES.join(", ") + ".", noMore: true };
       /* the pointer reads a year; a mouse leaving closes the card, a tap holds it until a tap elsewhere */
       /* 2026-11-21, section 3 to the design system: the card opens over the plot only, not over the title row, the year row or the end labels */
@@ -15575,11 +15642,11 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       const el = sides[b]; if (!el || !v) return;
       const k = v.keys[b], s = S(k);
       /* the row of the beat's measure is the chosen one, whoever chose it (a row or the control sentence's picker) */
-      el.querySelectorAll(".dg-row[data-key]").forEach(r => { const on = r.dataset.key === k;
-        r.setAttribute("aria-pressed", String(on)); r.parentNode.classList.toggle("is-pick", on);
+      el.querySelectorAll(".dg-row[data-key], .dgk-row[data-key]").forEach(r => { const on = r.dataset.key === k;
+        r.setAttribute("aria-pressed", String(on)); r.parentNode.classList.toggle("is-pick", on); if (r.classList.contains("dgk-row")) r.classList.toggle("is-pick", on);
         if (on) r.setAttribute("aria-describedby", "dgSay-" + r.dataset.key); else r.removeAttribute("aria-describedby"); });
       /* a line the measure does not have: its switch is disabled and says so; with no data at all every switch is */
-      el.querySelectorAll(".wt-peer[data-cmp]").forEach(c => { const none = !!s && c.dataset.cmp === "metro" && !s.metro;
+      [...el.querySelectorAll(".wt-peer[data-cmp]")].concat(b === v.beat ? [...fig.querySelectorAll(".dg-cmp--fig .wt-peer[data-cmp]")] : []).forEach(c => { const none = !!s && c.dataset.cmp === "metro" && !s.metro;
         c.disabled = none || !s; c.setAttribute("aria-pressed", none ? "false" : String(!!v.on[c.dataset.cmp]));
         c.querySelector(".dg-check-x").hidden = !none; });
     }
@@ -15602,6 +15669,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       const k = v.keys[v.beat], s = S(k);
       v.sel.value = k; fitPick(v.sel);
       v.hover = -1; v.live.textContent = "";
+      side(v.beat);   /* the switches under the chart follow the measure on it */
       fig.classList.toggle("is-none", !s);
       v.plot.hidden = !s; v.none.hidden = !!s;
       v.src.textContent = "";   /* no source line under the chart (2026-11-21, Nil) */
@@ -16511,7 +16579,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
           h += '<li style="--i:' + n + '"><button type="button" class="tk-row' + (on ? ' is-pick' : '') + '" data-take="' + t.id + '" data-set="' + id + '" aria-pressed="' + on + '" aria-label="' + esc(name) + '" data-say="' + esc(CHART[t.id]) + '">' +
             '<span class="tk-fig"><span class="tk-num">' + t.num + '</span><span class="tk-lab">' + t.label + '</span></span>' +
             '<span class="tk-say"><span class="tk-main">' + s[0] + '</span> <span class="tk-sub">' + s[1] + '</span></span>' +
-            '<span class="tk-go" aria-hidden="true"><span class="tk-go-w"><span class="tk-open">Open chart</span><span class="tk-close">Close chart</span></span>' + CHART_ICON + '</span></button></li>'; });
+            '<span class="tk-go" aria-hidden="true"><span class="tk-go-w"><span class="tk-open">Compare</span><span class="tk-close">Close chart</span></span>' + CHART_ICON + '</span></button></li>'; });
         /* what the classes are worked out among */
         /* no note under them (2026-12-01, Nil: delete "Among the 1,584 US admins ...") */
         return h + '</ul></div>';
@@ -17467,6 +17535,10 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
           const pa = on(c[0], .93), pb = on(c[1], .93), pc = v => Math.round(v * 100) + "%";
           lab(pc(c[0]), pa[0] - 7, pa[1] - 5, "end", false, "sc-zval"); lab(pc(c[1]), pb[0] + 7, pb[1] + fs + 1, "start", false, "sc-zval");
         }
+        /* the shaded class and the US average only (2026-12-01, Nil: "average line and shaded areas are good but remove all
+           other extra information"): the dashed cuts and the class names go */
+        /* the shaded class keeps its name (2026-12-01, Nil: "bring back the label for the shaded area") */
+        gRef.querySelectorAll(".sc-cut, .sc-zlab:not(.is-here)").forEach(e => e.remove());
       }
       function drawStatic(L){
         gStatic.textContent = ""; gRef.textContent = ""; gLabels.textContent = "";
@@ -17495,7 +17567,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         const axt = L.swarm ? null : t("sc-axt", 0, m.t - 10, SW && k === "yp" ? M[k].long : M[k].name, "start");
         /* the note: the question's set while one stands; it stands down rather than meet the axis name.
            No "Each grey dot is a US admin" line otherwise (2026-11-03, Nil): the sentence above says what the dots are */
-        if (SW){ const meets = e => { if (!axt) return false; const p = e.getBBox(), r2 = axt.getBBox(); return p.x < r2.x + r2.width + 12; };
+        if (zone){ /* no note over a takeaway's chart */ }
+        else if (SW){ const meets = e => { if (!axt) return false; const p = e.getBBox(), r2 = axt.getBBox(); return p.x < r2.x + r2.width + 12; };
           if (setOn()){ const e = t("sc-note", W - m.r, m.t - 10, setNote(), "end"); if (meets(e)) e.remove(); } }
         else t("sc-note", W - m.r, m.t - 10, (tintOn() ? "Each dot is " : "Each grey dot is ") + opts.unit, "end");
         if (L.swarm){
@@ -17511,8 +17584,6 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
             else if (b.x + b.width > W){ lab.setAttribute("x", W); lab.setAttribute("text-anchor", "end"); }
             gStatic.querySelectorAll(".sc-usavg-halo, .sc-usavg, .sc-avglab").forEach(e => gRef.appendChild(e));
           }
-        } else if (zone){
-          /* a takeaway's classes stand where the US average's line would */
         } else if (k === "emp"){
           const p0 = Math.max(xd[0], yd[0] / RATE), p1 = Math.min(xd[1], yd[1] / RATE);
           line("sc-usavg", x(p0), y(p0 * RATE), x(p1), y(p1 * RATE));
@@ -17523,7 +17594,14 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
           line("sc-usavg-halo", m.l, Y, W - m.r, Y); line("sc-usavg", m.l, Y, W - m.r, Y);
           /* named at the end of the line away from the subject, whose
              peers and averages crowd round it */
-          const far = x(rows[hereI][C.pop]) > (m.l + W - m.r) / 2;
+          /* the takeaways' charts keep it too (2026-12-01, Nil: "on the scatter, make sure to bring back US Ave"); salary
+             against home value names the US average of both, the upright line at its salary */
+          if (XK !== "pop" && US[XK] != null){ const X = x(US[XK]);
+            if (X >= m.l && X <= W - m.r){ line("sc-usavg-halo", X, m.t, X, bottom); line("sc-usavg", X, m.t, X, bottom);
+              const lx = t("sc-avglab", X + 5, bottom - 7, "US average ", "start"), vx = document.createElementNS(NS, "tspan");
+              vx.setAttribute("class", "sc-avgval"); vx.textContent = fmt(US[XK], XK); lx.appendChild(vx);
+              if (lx.getBBox().x + lx.getBBox().width > W - m.r){ lx.setAttribute("x", X - 5); lx.setAttribute("text-anchor", "end"); } } }
+          const far = x(rows[hereI][C[XK]]) > (m.l + W - m.r) / 2;
           const lab = far ? t("sc-avglab", m.l + 4, Y - 7, "US average ", "start") : t("sc-avglab", W - m.r, Y - 7, "US average ", "end");
           const v = document.createElementNS(NS, "tspan"); v.setAttribute("class", "sc-avgval"); v.textContent = fmt(US[k], k); lab.appendChild(v);
           gStatic.querySelectorAll(".sc-usavg-halo, .sc-usavg, .sc-avglab").forEach(e => gRef.appendChild(e));
@@ -18268,7 +18346,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
      halfway between the other beats' two widths (the metro beat's and the commuting beats'), the words in what is left.
      The map card widens only while beat 1 is the reader's, and is refitted as it changes ---- */
   (function(){
-    const wrap = document.getElementById("ovWrap"), blk = document.getElementById("page-overview"); if (!wrap || !blk) return;
+    const wrap = document.getElementById("ovWrap"), blk = document.getElementById("page-overview"), blkM = document.getElementById("page-overview-metro"); if (!wrap || !blk) return;
     const card = wrap.querySelector(".ov-map-inner"), col = wrap.querySelector(".ov-map"); if (!card || !col) return;
     const desk = matchMedia("(min-width:900px)");
     /* the narrower map the default since the same day (Nil: "make the opt-2 narrower default"); ?b1map=wide the other */
@@ -18286,7 +18364,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     const fit = () => requestAnimationFrame(() => { if (window.whoPresFit) window.whoPresFit(); });
     function tick(){
       q = 0;
-      const on = desk.matches && !wrap.classList.contains("is-presenting") && blk.classList.contains("is-on");
+      const on = desk.matches && !wrap.classList.contains("is-presenting") && (blk.classList.contains("is-on") || (blkM && blkM.classList.contains("is-on")));
       if (on === wrap.classList.contains("map-b1")) return;
       wrap.classList.toggle("map-b1", on); fit();
     }
@@ -18294,7 +18372,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     const pages = document.getElementById("pages"); if (pages) pages.addEventListener("scroll", soon, { passive: true });
     addEventListener("resize", () => requestAnimationFrame(() => { size(); tick(); }));
     /* the beat taken by the presenter or a jump, not only by a scroll */
-    if (window.MutationObserver){ const mo = new MutationObserver(soon); mo.observe(blk, { attributes: true, attributeFilter: ["class"] }); mo.observe(wrap, { attributes: true, attributeFilter: ["class"] }); }
+    if (window.MutationObserver){ const mo = new MutationObserver(soon); mo.observe(blk, { attributes: true, attributeFilter: ["class"] }); if (blkM) mo.observe(blkM, { attributes: true, attributeFilter: ["class"] }); mo.observe(wrap, { attributes: true, attributeFilter: ["class"] }); }
     size(); setTimeout(() => { size(); soon(); }, 600);
     window.ovB1Map = {
       get mode(){ return mode; },
