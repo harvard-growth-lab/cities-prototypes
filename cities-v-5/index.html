@@ -3081,6 +3081,7 @@
   html[data-dgrows="take"] .dg-side .dg-cmp, html:not([data-dgrows="take"]) .dg-cmp--fig{display:none;}
   .dg-cmp--fig{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;}
   .dg-cmp--fig .dg-lab{margin:0;font-weight:400;}
+  .dg-cmp--fig .wt-peers{margin:0;}
   .dgk{list-style:none;margin:0;padding:0;border-top:1px solid var(--border-strong);}
   .dgk > li{margin:0;padding:0;border-bottom:1px solid var(--border);}
   .dgk > li:last-child{border-bottom-color:var(--border-strong);}
@@ -4736,6 +4737,10 @@
   .dg-l--us{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3;stroke-linecap:butt;}
   .dg-l--metro{stroke:var(--geo-metro);stroke-width:2;stroke-dasharray:10 4;stroke-linecap:butt;}
   .dg-l--pa{stroke:var(--peer-avg);stroke-width:2;}
+  #page-doing{--pc-washington:#14a846;--pc-oakland:#588cff;--pc-long-beach:#d95497;--pc-cambridge:#701c8e;}
+  .dg-l--p0{stroke:var(--pc-washington);} .dg-l--p1{stroke:var(--pc-oakland);} .dg-l--p2{stroke:var(--pc-long-beach);} .dg-l--p3{stroke:var(--pc-cambridge);}
+  .dg-l--p0,.dg-l--p1,.dg-l--p2,.dg-l--p3{stroke-width:1.75;}
+  .dg-f--p0,.dg-chart .dg-t--p0{fill:var(--pc-washington);} .dg-f--p1,.dg-chart .dg-t--p1{fill:var(--pc-oakland);} .dg-f--p2,.dg-chart .dg-t--p2{fill:var(--pc-long-beach);} .dg-f--p3,.dg-chart .dg-t--p3{fill:var(--pc-cambridge);}
   .dg-f--boston{fill:var(--geo-city);} .dg-f--us{fill:var(--ink);} .dg-f--metro{fill:var(--geo-metro);} .dg-f--pa{fill:var(--peer-avg);}
   .dg-end, .dg-hd{stroke:var(--white);stroke-width:1.5;}
   .dg-chart .dg-endlab{font-weight:600;}
@@ -15244,7 +15249,9 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       { id: "us", name: "US", say: "the US" },
       { id: "metro", name: "Boston Metro", say: "Boston Metro" },
       { id: "pa", name: "Peer average", say: "the peer average" }
-    ];
+    ].concat(PEER_NAMES.map((n, i) => ({ id: "p" + i, name: n, say: n, peer: true,
+      /* the closest peers as lines of their own (2026-12-01, Nil: "bring peer cities as well on the bottom"), in section 1's peer colours */
+      pc: "--pc-" + n.replace(/\s+[A-Z]{2}$/, "").toLowerCase().replace(/\s+/g, "-") })));
     const MINUS = "−";
     /* numbers for reading: counts as the page rounds its commuting counts (673K, 4.9M), dollars as $106K */
     const fmtN = n => window.fmtCount ? window.fmtCount(n) : String(Math.round(n));
@@ -15263,8 +15270,10 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     function drawn(k){
       const s = S(k), m = MEASURES[k]; if (!s) return null;
       const f = m.kind === "idx" ? toIdx : a => a;
-      return { boston: f(s.boston), us: f(s.us), metro: s.metro ? f(s.metro) : null,
+      const out = { boston: f(s.boston), us: f(s.us), metro: s.metro ? f(s.metro) : null,
         pa: peerMean(s.peers.map(f)) };
+      s.peers.forEach((a, i) => { out["p" + i] = a && a.some(x => x != null) ? f(a) : null; });
+      return out;
     }
     /* the last ten years in one figure per line: the yearly rate for counts and dollars (compound, between the
        first and the last year the line has in 2014 to 2024), the average of the years there are for migration,
@@ -15293,7 +15302,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       if (eq.length) parts.push("level with " + all(eq));
       return list(parts);
     }
-    const others = st => LINES.slice(1).map(l => st[l.id] ? { id: l.id, say: l.say, v: st[l.id].v, v0: st[l.id].v0 } : null).filter(Boolean);
+    const others = st => LINES.slice(1).filter(l => !l.peer).map(l => st[l.id] ? { id: l.id, say: l.say, v: st[l.id].v, v0: st[l.id].v0 } : null).filter(Boolean);
     const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
     const pctYr = (v, up, down) => Math.abs(r1(v)) < 0.05 ? "held steady" : (v > 0 ? up : down) + " " + Math.abs(v).toFixed(1) + "% a year";
     /* the takeaway of a measure: two or three plain sentences */
@@ -15493,17 +15502,18 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         /* the average of the ten years, per 1,000 residents: the row's own figure, not a change */
         const st = stats(k), bv = r1(st.boston.v), uv = st.us ? r1(st.us.v) : null, d = x => x > 0 ? 1 : x < 0 ? -1 : 0;
         return { r, num: fig(d(bv), Math.abs(bv).toFixed(1)), main: bv >= 0 ? "<b>More</b> arrivals" : "<b>More</b> departures",
-          sub: "a year per 1,000" + (uv == null ? "" : ', US ' + fig(d(uv), Math.abs(uv).toFixed(1))) };
+          sub: uv == null ? "" : 'US ' + fig(d(uv), Math.abs(uv).toFixed(1)) };
       }
       const W = { pop: [up ? "Growing" : "Shrinking", "population"], emp: [up ? "More" : "Fewer", "workers"], jobs: [up ? "More" : "Fewer", "jobs"],
         wage: [up ? "Rising" : "Falling", "wages"], jwage: [up ? "Rising" : "Falling", "wages of jobs here"], home: [up ? "Rising" : "Falling", "home values"],
         unemp: [up ? "Rising" : "Falling", "unemployment"] }[k];
       return { r, num: fig(flat ? 0 : B.dir, flat ? (B.abs || "0%") : B.abs), main: "<b>" + (flat ? "Steady" : W[0]) + "</b> " + W[1],
-        sub: ({ emp: "residents with a job, " }[k] || "") + "US " + fig(Math.abs(U.d) < FLAT ? 0 : U.dir, U.abs || "0%") + short };
+        /* the US alone under the words (2026-12-01, Nil: "do not add additional info just write US ...") */
+        sub: "US " + fig(Math.abs(U.d) < FLAT ? 0 : U.dir, U.abs || "0%") };
     }
     function tableTake(b){
       const picked = v ? v.keys[b] : BEATS[ORDER[b]][0];
-      let h = '<div class="dg-tab dg-tab--take"><p class="dg-lab" id="dgTabLab' + b + '">Change since ' + BASE + '</p><ul class="dgk" role="group" aria-labelledby="dgTabLab' + b + '">';
+      let h = '<div class="dg-tab dg-tab--take"><p class="dg-lab" id="dgTabLab' + b + '">Change between ' + BASE + ' and ' + D.years[iEnd] + '</p><ul class="dgk" role="group" aria-labelledby="dgTabLab' + b + '">';
       BEATS[ORDER[b]].forEach(k => { const t = takeRow(k), on = picked === k, id = "dgSay-" + k;
         h += '<li><button type="button" class="dgk-row' + (t ? "" : " is-none") + (on ? " is-pick" : "") + '" data-key="' + k + '" aria-pressed="' + on + '" aria-label="' + MEASURES[k].pick + '. Show it on the chart.">' +
           (t ? '<span class="dgk-num">' + t.num + '</span><span class="dgk-say"><span class="dgk-main">' + t.main + '</span><span class="dgk-sub">' + t.sub + '</span></span>'
@@ -15578,8 +15588,13 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         '<div class="placeholder-frame dg-none" hidden><span class="ph-title">Not in the reference yet</span><span class="ph-sub">The reference data has no wages by place of work, so this chart cannot be drawn.</span></div>' +
         '<ul class="mc-key dg-key" hidden></ul>' +
         /* with the takeaway rows the two optional lines' switches sit under the chart, as the peers' do under section 1's scatters */
-        '<div class="dg-cmp dg-cmp--fig"><span class="dg-lab" id="dgCmpLabF">Add a line</span><p class="wt-peers" role="group" aria-labelledby="dgCmpLabF">' + LINES.slice(2).map(l => '<button type="button" class="wt-peer" data-cmp="' + l.id + '" aria-pressed="false" style="--pc:var(' + ({ us: "--ink", metro: "--geo-metro", pa: "--peer-avg" })[l.id] + ')"><i aria-hidden="true"></i>' +
-              (l.id === "metro" ? '<span><span class="city-short">Boston</span> Metro</span>' : l.name) + '<span class="dg-check-x" hidden>no data</span></button>').join("") + '</p></div>' +
+        /* under the chart, as section 1's scatters carry theirs: Boston Metro, then the closest peers' row as beat 1's (the
+           term, the peer average, a rule, the four peers in their colours) */
+        '<div class="dg-cmp dg-cmp--fig"><p class="wt-peers" role="group" aria-label="Lines to add to the chart">' +
+          '<button type="button" class="wt-peer" data-cmp="metro" aria-pressed="false" style="--pc:var(--geo-metro)"><i aria-hidden="true"></i><span><span class="city-short">Boston</span> Metro</span><span class="dg-check-x" hidden>no data</span></button><span class="wt-sep" aria-hidden="true"></span>' +
+          '<span class="wt-pk"><button type="button" class="term" data-term="doing-peers" aria-expanded="false">Closest peers</button></span>' +
+          '<button type="button" class="wt-peer wt-peer--avg" data-cmp="pa" aria-pressed="false" style="--pc:var(--peer-avg)"><i aria-hidden="true"></i>Peer average<span class="dg-check-x" hidden>no data</span></button><span class="wt-sep" aria-hidden="true"></span>' +
+          '<span class="wt-pgrp">' + LINES.filter(l => l.peer).map(l => '<button type="button" class="wt-peer" data-cmp="' + l.id + '" aria-pressed="false" style="--pc:var(' + l.pc + ')"><i aria-hidden="true"></i>' + l.name + '<span class="dg-check-x" hidden>no data</span></button>').join("") + '</span></p></div>' +
         '<p class="mc-note dg-src"></p><span class="mi-sr dg-live" aria-live="polite"></span>';
       sides.forEach((side, b) => { if (!side) return;
         side.innerHTML =
@@ -15588,7 +15603,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
           /* 2026-11-21, section 3 to the design system: the comparisons as section 1's peer switches, the peers' names behind an info mark */
           '<div class="dg-cmp"><p class="dg-lab" id="dgCmpLab' + b + '">Compare with</p><p class="wt-peers" role="group" aria-labelledby="dgCmpLab' + b + '">' +
             /* 2026-11-21, Nil: the US always drawn, no switch; Boston Metro and the peer average the two optional lines, both off at first */
-            LINES.slice(2).map(l => '<button type="button" class="wt-peer" data-cmp="' + l.id + '" aria-pressed="false" style="--pc:var(' + ({ us: "--ink", metro: "--geo-metro", pa: "--peer-avg" })[l.id] + ')"><i aria-hidden="true"></i>' +
+            LINES.slice(2).filter(l => !l.peer).map(l => '<button type="button" class="wt-peer" data-cmp="' + l.id + '" aria-pressed="false" style="--pc:var(' + ({ us: "--ink", metro: "--geo-metro", pa: "--peer-avg" })[l.id] + ')"><i aria-hidden="true"></i>' +
               (l.id === "metro" ? '<span><span class="city-short">Boston</span> Metro</span>' : l.name) + '<span class="dg-check-x" hidden>no data</span></button>').join("") +
             '</p></div>';   /* no hint line under the switches (2026-11-21, Nil) */   /* no takeaway under a beat (2026-11-21, Nil: the beats carry none) */
         side.querySelector(".dg-cmp").addEventListener("click", ev => { const c = ev.target.closest("button[data-cmp]"); if (c && !c.disabled) setCompare(c.dataset.cmp, c.getAttribute("aria-pressed") !== "true"); });
@@ -15597,7 +15612,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
           if (v && b !== v.beat) setStep(b);   /* a row of the beat not on the chart brings its beat on first */
           select(r.dataset.key); });
       });
-      v = { beat: 0, keys: ORDER.map(id => BEATS[id][0]), on: { us: true, metro: false, pa: false }, hover: -1, w: 0,
+      v = { beat: 0, keys: ORDER.map(id => BEATS[id][0]), on: Object.assign({ us: true, metro: false, pa: false }, ...LINES.filter(l => l.peer).map(l => ({ [l.id]: false }))), hover: -1, w: 0,
         sel: fig.querySelector("#dgMeasure"), plot: fig.querySelector(".dg-plot"), host: fig.querySelector(".dg-svg"), tip: fig.querySelector(".dg-tip"),
         key: fig.querySelector(".dg-key"), src: fig.querySelector(".dg-src"), none: fig.querySelector(".dg-none"), live: fig.querySelector(".dg-live") };
       v.sel.addEventListener("change", () => select(v.sel.value));
@@ -15646,7 +15661,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         r.setAttribute("aria-pressed", String(on)); r.parentNode.classList.toggle("is-pick", on); if (r.classList.contains("dgk-row")) r.classList.toggle("is-pick", on);
         if (on) r.setAttribute("aria-describedby", "dgSay-" + r.dataset.key); else r.removeAttribute("aria-describedby"); });
       /* a line the measure does not have: its switch is disabled and says so; with no data at all every switch is */
-      [...el.querySelectorAll(".wt-peer[data-cmp]")].concat(b === v.beat ? [...fig.querySelectorAll(".dg-cmp--fig .wt-peer[data-cmp]")] : []).forEach(c => { const none = !!s && c.dataset.cmp === "metro" && !s.metro;
+      [...el.querySelectorAll(".wt-peer[data-cmp]")].concat(b === v.beat ? [...fig.querySelectorAll(".dg-cmp--fig .wt-peer[data-cmp]")] : []).forEach(c => { const pi = /^p(\d)$/.exec(c.dataset.cmp), none = !!s && (c.dataset.cmp === "metro" ? !s.metro : pi ? !(s.peers[+pi[1]] && s.peers[+pi[1]].some(x => x != null)) : false);
         c.disabled = none || !s; c.setAttribute("aria-pressed", none ? "false" : String(!!v.on[c.dataset.cmp]));
         c.querySelector(".dg-check-x").hidden = !none; });
     }
@@ -15703,10 +15718,14 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       const narrow = W < 560, yrs = D.years, N = yrs.length, g = narrow ? 1 : Math.max(1, W / 880);
       v.host.style.setProperty("--mi-g", g.toFixed(4));
       /* 2026-11-21, Nil: with no source line or key under it, the chart takes that room too (70px taller than 1.76 to 1) */
-      const H = Math.round(Math.max(narrow ? 230 : 280, W / 1.76)) + (narrow ? 0 : 70);
+      /* 2026-12-01, Nil: "I cannot see the whole vis area at once ... make sure its height width proportion all is aligned with
+         other": the figure as tall as section 2's (#miFigure, 1.76 to 1 and the section's 132px of furniture), its sentence and
+         switch row measured and taken out of the chart's own height, so the frame fits the stage as theirs does */
+      const furn = v.furn || 80;
+      const H = narrow ? Math.round(Math.max(230, W / 1.76)) : Math.max(260, Math.round(W / 1.76) + 132 - furn);
       v.none.style.height = H + "px";
       /* the figure fills the room section 2's does (2026-11-21, Nil): its sentence 16px down, its box the chart's height and 130px, as #miFigure's 653 at 1440 */
-      fig.style.paddingTop = narrow ? "" : "16px"; fig.style.minHeight = narrow ? "" : (H + 60) + "px";
+      fig.style.paddingTop = narrow ? "" : "16px"; fig.style.minHeight = "";
       if (!dr){ v.host.innerHTML = ""; key.hidden = true; return; }
       const M = { t: narrow ? 52 : Math.round(38 * g), r: narrow ? 12 : Math.round(152 * g), b: Math.round(30 * g), l: Math.round(48 * g) }, IH = H - M.t - M.b;
       const lines = LINES.filter(l => l.id === "boston" || (v.on[l.id] && dr[l.id])).map(l => ({ l, a: dr[l.id] }));
@@ -15790,6 +15809,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       key.innerHTML = narrow ? ends.map(e => '<li>' + sample(e.s.l.id) + '<span>' + e.s.l.name + '</span><b class="' + (c => c.dir > 0 ? "is-up" : c.dir < 0 ? "is-down" : "")(chgOf(e)) + '">' + chgKey(e) + '</b>' +
         (e.s.l.id === "boston" && extra ? '<span class="dg-key-x">' + extra + '</span>' : '') + '</li>').join("") : "";
       v.src.textContent = "";   /* no source line under the chart (2026-11-21, Nil) */
+      if (!narrow){ const f2 = fig.offsetHeight - v.host.offsetHeight; if (f2 > 0 && Math.abs(f2 - (v.furn || 0)) > 1){ v.furn = f2; if (!draw.again){ draw.again = 1; draw(anim); draw.again = 0; return; } } }
       v.geo = { X, y, M, IW, IH, W, H, lines, i0, i1, near: px => Math.max(i0, Math.min(i1, Math.round((px - M.l) / IW * (N - 1)))) };
       if (v.hover >= 0) show(Math.max(i0, Math.min(i1, v.hover)));
     }
