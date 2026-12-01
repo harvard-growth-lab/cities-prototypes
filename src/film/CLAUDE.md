@@ -50,6 +50,8 @@ Then run `npm run dev`, open `#decision-tree`, and play the video you changed on
   declared above `makeCams`. Declared below, the page fails to load at all.
 - Recording: the capture is cropped to `.ft-frame` and held to its pixel size
   (`fitCapture`). Without that Chrome rescales the picture a few frames in and an `avc1` MP4
-  becomes undecodable, which is why the recorder asks for `avc3`.
+  becomes undecodable. Keep `fitCapture`, and keep asking for `avc1` first: `avc3` files
+  (the old choice) do not play on macOS at all (QuickTime, Final Cut and `avconvert` refuse
+  them). `avc3` stays only as the fallback.
 - `usePlayback` starts a cue's hold before it considers skipping ahead. Reversing that order
   makes "Skip waits" jump the instant a cue fires.

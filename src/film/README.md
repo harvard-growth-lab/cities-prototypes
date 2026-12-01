@@ -75,7 +75,8 @@ What you get:
   for a second, and holds the last state a second past the beat's end.
 - **File name:** `decision-tree_v5_supply-split_0m56-1m10.mp4` is the video, the beat, and the
   beat's in and out timecodes. The revised tree adds `_revised`.
-- **Format:** MP4 (H.264) where the browser can write it, otherwise WebM.
+- **Format:** MP4 (H.264) where the browser can write it, otherwise WebM. The MP4 plays in
+  QuickTime and opens in Final Cut, Premiere and Resolve as it is.
 - **Size:** the stage as it is on screen, in device pixels. On a Retina display the default
   window gives about 2080 × 1170; with the notes hidden about 2530 × 1420. For 1080p on a
   non-Retina display, hide the notes and make the window at least 1920 wide. The saved message
@@ -87,12 +88,14 @@ Things to know:
 
 - Recording in **fullscreen** works, but the transport is hidden while it records. Press Space
   to stop.
+- **Do not resize the window while a clip records.** A picture that changes size partway makes
+  the MP4 unplayable.
 - If the browser cannot crop to the stage (anything but Chrome or Edge on a computer), the page
   shows only the stage while recording and the file is the whole tab. If it cannot record at
   all, go fullscreen and use a screen recorder.
-- Chrome's MP4 is a fragmented file. If your editor will not open it, re-wrap it once with
-  ffmpeg: `ffmpeg -i clip.mp4 -c copy clip-fixed.mp4`, or make ProRes with
-  `ffmpeg -i clip.mp4 -c:v prores_ks -profile:v 3 clip.mov`.
+- For ProRes, convert on a Mac with no extra software:
+  `avconvert -s clip.mp4 -p PresetAppleProRes422LPCM -o clip.mov` (or with ffmpeg:
+  `ffmpeg -i clip.mp4 -c:v prores_ks -profile:v 3 clip.mov`).
 - On the "binding one" cue, click any node to choose which glows red before recording.
 
 ## The two trees

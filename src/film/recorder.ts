@@ -89,11 +89,16 @@ export const captureLive = (c: Capture | null): c is Capture =>
   !!c && c.stream.getVideoTracks().some((t) => t.readyState === "live");
 
 /* MP4 (H.264) where the browser can write it — editing software reads it
-   without a conversion — else WebM. The H.264 is asked for as "avc3", not
-   "avc1": a cropped capture's first frames are not the size the recorder
-   was told to expect, and an avc1 file whose picture size changes cannot
-   be decoded at all (Chrome warns, and writes it anyway). */
+   without a conversion — else WebM.
+
+   The H.264 is asked for as "avc1" first: macOS (QuickTime, Final Cut,
+   avconvert) cannot play "avc3" at all. An avc1 file whose picture size
+   changes partway cannot be decoded, which is why fitCapture holds a
+   cropped capture to the stage's size before each clip; resizing the
+   window while recording would still break one. "avc3" (which survives a
+   size change, but only plays outside macOS) is the fallback. */
 const FORMATS: [mime: string, ext: string][] = [
+  ["video/mp4;codecs=avc1.640033", "mp4"],
   ["video/mp4;codecs=avc3.640033", "mp4"],
   ["video/webm;codecs=vp9", "webm"],
   ["video/webm", "webm"],
