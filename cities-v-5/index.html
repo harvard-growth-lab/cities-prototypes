@@ -2527,6 +2527,13 @@
   @media (min-width:1200px){
     #ovWrap.who-flows-on .ov-map-inner > .who-view-ctl--map{display:flex;flex-wrap:nowrap;position:absolute;top:10px;right:10px;z-index:700;margin:0;padding:3px 3px 3px 10px;background:var(--white);border:1px solid var(--border);border-radius:4px;}
     #ovWrap .ov-block > .who-view-ctl{display:none;}
+    /* "Who comes in, who goes out" keeps Show as with its words, not on the map's frame (2026-12-01, Nil) */
+    #ovWrap #page-overview-flows-out > .who-view-ctl{display:flex;align-items:center;gap:10px;}
+    #ovWrap #page-overview-flows-out > .who-view-ctl .ctl-label{margin:0;}
+    #ovWrap #page-overview-flows-out > .who-view-ctl .seg{flex-direction:row;width:auto;}
+    #ovWrap #page-overview-flows-out > .who-view-ctl .seg-btn{border-top:0;border-left:1px solid var(--control-edge);height:30px;padding:0 14px;}
+    #ovWrap #page-overview-flows-out > .who-view-ctl .seg-btn:first-child{border-left:0;}
+    #ovWrap.who-flows-on:not(.is-presenting) .ov-map-inner > .who-view-ctl--map.who-view-ctl--map{display:none;}
     #ovWrap.who-flows-on.who-view-table .ov-map-inner > .who-table .ft-head h3{margin-right:190px;min-height:28px;}
   }
   .who-fl-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0 0;font-size:13px;line-height:1.4;color:var(--ink-soft);}
@@ -5697,6 +5704,19 @@
   /* the needle (the Balance study's opt-2): the Worker Flows dial in this section's colours and words */
   .who-gauge{margin-top:14px;font-size:13px;line-height:1.35;color:var(--ink);}
   .who-gauge[hidden]{display:none;}
+  /* the top five admins of the map's view, where the needle stood (2026-12-01) */
+  .who-top5{margin-top:18px;}
+  .t5-head{margin:0 0 8px;font-size:14px;font-weight:600;line-height:1.35;color:var(--ink);}
+  .t5{list-style:none;margin:0;padding:0;}
+  .t5-gap{height:14px;}
+  .t5-row{display:grid;grid-template-columns:minmax(0,108px) minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:5px 0;border-top:1px solid var(--border);font-size:14px;line-height:1.3;}
+  .t5-row:last-child{border-bottom:1px solid var(--border);}
+  .t5-name{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .t5-tr{position:relative;height:10px;}
+  .t5-bar{position:absolute;left:0;top:0;bottom:0;border-radius:0 2px 2px 0;}
+  .t5-bar--in{background:var(--flow-in);} .t5-bar--out{background:var(--flow-out);}
+  .t5-n{font-weight:600;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;}
+  .t5-n--in{color:var(--flow-in);} .t5-n--out{color:var(--flow-out-text);}
   /* drawn 320 units wide into 250px (2026-10-22, Nil: "the needle is way too big"): its type is set at 17 units to land at 13px */
   .wg-svg{display:block;width:100%;max-width:250px;height:auto;margin:0 auto;overflow:visible;}
   .wg-zone{stroke:var(--white);stroke-width:2;}
@@ -9251,7 +9271,7 @@
 /* and ?voice=short (2026-12-01): section 1's Where does Boston Admin stand? in the takeaways' short sentences (the
    tables' ?table=band and ?table=lines went with their options the same day); ?b1map=wide, that beat's map as wide as the commuting beats' */
 /* and a fourth (2026-11-16): ?rest=frame|quiet|dash|faint, how "Neither live nor work in Boston" steps back in section 2's beat 4 */
-if (location.search){ const keep = [/[?&]b6=both\b/.test(location.search) ? "b6=both" : "", /[?&]deep=beats\b/.test(location.search) ? "deep=beats" : "", /[?&]dd=2\b/.test(location.search) ? "dd=2" : "", (location.search.match(/[?&](rest=(?:grey|frame|quiet|dash|faint))\b/) || [])[1] || "", /[?&]held=four\b/.test(location.search) ? "held=four" : "", /[?&]voice=short\b/.test(location.search) ? "voice=short" : "", /[?&]b1map=wide\b/.test(location.search) ? "b1map=wide" : "", (location.search.match(/[?&](rows=(?:slider|dumbbell|table|v2))\b/) || [])[1] || ""].filter(Boolean);
+if (location.search){ const keep = [/[?&]b6=both\b/.test(location.search) ? "b6=both" : "", /[?&]deep=beats\b/.test(location.search) ? "deep=beats" : "", /[?&]dd=2\b/.test(location.search) ? "dd=2" : "", (location.search.match(/[?&](rest=(?:grey|frame|quiet|dash|faint))\b/) || [])[1] || "", /[?&]held=four\b/.test(location.search) ? "held=four" : "", /[?&]voice=long\b/.test(location.search) ? "voice=long" : "", /[?&]b1map=wide\b/.test(location.search) ? "b1map=wide" : "", (location.search.match(/[?&](rows=(?:slider|dumbbell|table|v2))\b/) || [])[1] || ""].filter(Boolean);
   history.replaceState(null, "", location.pathname + (keep.length ? "?" + keep.join("&") : "") + location.hash); }</script>
 <script>/* ?colours=16, 11, 10 or 9 shows that colour system beside the thirteen (HANDOFF §6c) */
 (function(){ var m = /[?&]colours=(16|11|10|9)\b/.exec(location.search); if (m) document.documentElement.dataset.colours = m[1]; })();</script>
@@ -11444,6 +11464,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     const FIG_BEAT = { "page-overview": "admin", "page-overview-metro": "metro" };
     const paneOf = set => panes.find(p => p.dataset.dd === set);
     const tableOf = set => window.whoTables && window.whoTables[set];
+    /* a beat that shows the takeaways opens its chart only from a row (review 2026-12-01: a peer pressed elsewhere opened it unasked) */
+    const takeBeat = set => document.documentElement.dataset.take === "1" && !!document.querySelector('#ovWrap .ov-block .tk[data-set="' + set + '"]');
     const anyOn = set => { const T = tableOf(set); return !!T && (T.on.size > 0 || !!T.avg); };
     const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
     const mapBox = wrap.querySelector(".ov-map-inner");
@@ -11530,7 +11552,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       let want = null;
       if (dd === "2" && !wrap.classList.contains("is-presenting") && !isOpen() && secOn()){
         const on = wrap.querySelector(".ov-left > section.ov-block.is-on"), s = set || (on && FIG_BEAT[on.id]);
-        want = s && (rowAsk[s] !== undefined ? rowAsk[s] : anyOn(s)) ? s : null;
+        want = s && (rowAsk[s] !== undefined ? rowAsk[s] : !takeBeat(s) && anyOn(s)) ? s : null;
       }
       if (want) figShow(want); else figHide();
     }
@@ -16227,11 +16249,12 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
        metro beat's lines need it */
     const TABLE_DEFAULT = "take";
     /* the beats that show the takeaways: the admin's only (Nil: "section 1, beat 1"); add "metro" for Boston Metro's */
-    const TAKE_SETS = ["admin"];
+    const TAKE_SETS = ["admin", "metro"];   /* the metro beat too since 2026-12-01 (Nil: "apply the same design principle to beat 3", Boston Metro) */
     /* the statements' voice (2026-12-01, Nil: "longer sentence should be default, shorter sentence should be opt"):
        "long", the brief's own sentences said to the reader ("You are a large city"), the default; "short", said of
        the place with the class word first ("Large city"), the opt menu's opt-2 or ?voice=short */
-    let TAKE_VOICE = /[?&]voice=short\b/.test(location.search) ? "short" : "long";
+    /* the short sentences the default since later the same day (Nil: "make the short sentence default"); ?voice=long the brief's */
+    let TAKE_VOICE = /[?&]voice=long\b/.test(location.search) ? "long" : "short";
     /* opt-3 "cards" and opt-4 "lines" (2026-10-22, Nil: "more options that simplify the experience and show the user the
        takeaways right away"): each leads with the takeaway against the US average; the peer average is behind its switch
        in the peers row ("putting the peer average on toggle to make the UI cleaner"), and peers switched on join in */
@@ -16770,7 +16793,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         const st = document.createElement("div"); st.className = "mi-studies"; const pid = "whoTablesPanel" + (id === "page-overview" ? "" : "M");
         st.innerHTML = '<button type="button" class="mi-studies-btn" aria-expanded="false" aria-controls="' + pid + '">opt</button>' +
           '<div class="mi-studies-panel" id="' + pid + '" role="group" aria-label="Design studies" hidden>' +
-          (says ? '<label class="mi-study mi-study--keep"><span>Sentences</span><select class="wt-voice-opt" aria-label="How the four takeaways are said"><option value="long">opt-1 Long sentences</option><option value="short">opt-2 Short sentences</option></select></label>' : '') +
+          (says ? '<label class="mi-study mi-study--keep"><span>Sentences</span><select class="wt-voice-opt" aria-label="How the four takeaways are said"><option value="short">opt-1 Short sentences</option><option value="long">opt-2 Long sentences</option></select></label>' : '') +
           /* the map's two widths on this beat (2026-12-01) */
           (b1 ? '<label class="mi-study mi-study--keep"><span>Map</span><select class="wt-b1map-opt" aria-label="How wide the map is beside the takeaways"><option value="mid">opt-1 Narrower than the commuting beats</option><option value="wide">opt-2 Same as the commuting beats</option></select></label>' : '') +
           (window.ovBasemap ? '<label class="mi-study"><span>Basemap</span><select class="wt-basemap-opt" aria-label="The map under the outlines"><option value="landing">1 Site paper, blue water</option><option value="section">2 Site paper, docked grey</option><option value="carto">3 CARTO (before)</option></select></label>' : '') + '</div>';
@@ -16807,9 +16830,9 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     }
     /* the sentences' voice from the opt menu: each beat's rows drawn again in it (they come in at once, already seen) */
     function voice(v){
-      TAKE_VOICE = v === "short" ? "short" : "long";
+      TAKE_VOICE = v === "long" ? "long" : "short";
       document.querySelectorAll(".wt-voice-opt").forEach(sel => { sel.value = TAKE_VOICE; });
-      const u = new URL(location.href); if (TAKE_VOICE === "short") u.searchParams.set("voice", "short"); else u.searchParams.delete("voice");
+      const u = new URL(location.href); if (TAKE_VOICE === "long") u.searchParams.set("voice", "long"); else u.searchParams.delete("voice");
       history.replaceState(null, "", u.pathname + u.search + u.hash);
       document.querySelectorAll(".wt--take").forEach(n => n.remove());
       Object.values(tables).forEach(T => T.render());
@@ -19891,6 +19914,33 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       gsvg.setAttribute("aria-label", gWho.textContent + ". " + gVerdict.textContent + ". " + sentence);
     }
     gaugeDraw(null);
+    /* the needle gave way to the top five admins of the map's view (2026-12-01, Nil: "remove the needle, instead put top 5
+       cities related to the content"): the five largest net flows (each said as received or sent, in its colour), the
+       five homes of the most commuters in, or the five that take the most of Boston's residents; a bar to each count */
+    gauge.hidden = true;
+    const top5 = document.createElement("div"); top5.className = "who-top5"; top5.id = "whoTop5"; gauge.after(top5);
+    const fc = n => window.fmtCount ? window.fmtCount(n) : String(Math.round(n));
+    const nm5 = f => f.properties.name.replace(/ (Town|city|town|CDP)$/, "");
+    /* each list says what it ranks in a full sentence (2026-12-01, Nil: "Top cities are hard to read. maybe put something
+       like Top 5 admins that Boston receives to most"); the balance in two, the three Boston receives the most workers
+       from and the three it sends the most to (Nil: "the first one should show top receives and send maybe top 3 and 3") */
+    const isBos = f => /^Boston( city)?$/.test(f.properties.name);
+    const block = (head, list, k) => { const top = Math.max(1, ...list.map(r => r.n));
+      return '<p class="t5-head">' + head + '</p><ol class="t5">' + list.map(r => '<li class="t5-row"><span class="t5-name">' + esc(nm5(r.f)) + '</span>' +
+        '<span class="t5-tr"><i class="t5-bar t5-bar--' + k + '" style="width:' + (r.n / top * 100).toFixed(1) + '%"></i></span><span class="t5-n t5-n--' + k + '">' + fc(r.n) + '</span></li>').join("") + '</ol>'; };
+    const topBy = (key, n) => places.filter(f => f.properties.name && !isBos(f) && f.properties[key] > 0).sort((a, b) => b.properties[key] - a.properties[key]).slice(0, n).map(f => ({ f, n: f.properties[key] }));
+    function top5Draw(){
+      const v = views.cur;
+      if (v === "in") top5.innerHTML = block("Top 5 admins Boston\u2019s commuters come from", topBy("inWorkers", 5), "in");
+      else if (v === "out") top5.innerHTML = block("Top 5 admins Boston\u2019s residents commute to", topBy("outWorkers", 5), "out");
+      else { const k2 = known.filter(f => !isBos(f));
+        top5.innerHTML = block("Top 3 admins Boston receives the most workers from", k2.filter(f => netOf(f) > 0).sort((a, b) => netOf(b) - netOf(a)).slice(0, 3).map(f => ({ f, n: netOf(f) })), "in") +
+          '<div class="t5-gap"></div>' + block("Top 3 admins Boston sends the most workers to", k2.filter(f => netOf(f) < 0).sort((a, b) => netOf(a) - netOf(b)).slice(0, 3).map(f => ({ f, n: -netOf(f) })), "out"); }
+    }
+    /* Show as on the left, under the beat's words, over the map's view switch (2026-12-01, Nil: "move show as to the left side") */
+    { const sv = secB.querySelector(":scope > .who-view-ctl"); if (sv) lede2b.after(sv); }
+    top5Draw();
+    ctlN.addEventListener("click", ev => { if (ev.target.closest(".seg-btn")) requestAnimationFrame(top5Draw); });
     /* the needle follows the admin whose card is open on the map (a pointer over it, or a tap), when its out count is known */
     document.addEventListener("who-town", ev => { if (gauge.hidden) return; const q = ev.detail; gaugeDraw(q && q.outWorkers != null ? q : null); });
     ["whoHomeCtl", "whoHomeFig", "whoHomeFg", "whoHomeTwo"].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
