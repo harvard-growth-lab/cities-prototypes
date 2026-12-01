@@ -11107,10 +11107,38 @@ window.placeLoc = (function(){
     let cx = 0, cy = 0; big.forEach(c => { const q = pt(c); cx += q[0]; cy += q[1]; }); const n = big.length || 1, Z = 6;
     return (G = { m: dOf(mr), c: dOf(cr), z: "translate(" + (W / 2 - cx / n * Z).toFixed(1) + "px," + (H / 2 - cy / n * Z).toFixed(1) + "px) scale(" + Z + ")" });
   }
+  /* an admin's locator is drawn on the metro and moves in on the city as it comes into view, the ring going out from
+     the city as beat 5's did (2026-12-01, Nil: "you had some animation in the map icon during transition, bring it back");
+     once a sentence has played it, a redraw while it stays in view (a peer pressed) stands still. Less motion: at once */
+  let io = null, q = 0;
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const host = el => el.closest(".sc-sentence, .mi-sentence, .mc-title, p") || el.parentNode;
+  function arrive(el, still){
+    const g = geo(), gg = el.querySelector(".mc-loc-g"); if (!g || !gg) return;
+    el.dataset.geo = "admin"; gg.style.transform = g.z;
+    if (still) return;
+    el.classList.remove("is-arrive"); void el.offsetWidth; el.classList.add("is-arrive");
+  }
+  function watch(){
+    q = 0; const els = document.querySelectorAll('.place-loc[data-want="admin"]:not([data-io])'); if (!els.length) return;
+    if (!window.IntersectionObserver){ els.forEach(el => { el.dataset.io = "1"; arrive(el, true); }); return; }
+    if (!io) io = new IntersectionObserver(es => es.forEach(e => { const el = e.target, h = host(el);
+      if (e.isIntersecting){ if (el.dataset.geo === "admin") return; const seen = h && h.dataset.locSeen === "1";
+        if (seen || reduced()) arrive(el, true); else requestAnimationFrame(() => setTimeout(() => arrive(el, false), 250));
+        if (h) h.dataset.locSeen = "1"; }
+      else if (h && document.contains(el)){ h.dataset.locSeen = "0"; const gg = el.querySelector(".mc-loc-g"); el.dataset.geo = "metro"; el.classList.remove("is-arrive");
+        if (gg){ gg.style.transition = "none"; gg.style.transform = ""; void gg.getBoundingClientRect(); gg.style.transition = ""; } } }), { threshold: .6 });
+    els.forEach(el => { el.dataset.io = "1"; io.observe(el); });
+  }
+  const soon = () => { if (!q) q = requestAnimationFrame(watch); };
+  document.addEventListener("DOMContentLoaded", () => { soon(); const pg = document.getElementById("pages"); if (pg) pg.addEventListener("scroll", soon, { passive: true }); });
+  document.addEventListener("click", () => setTimeout(soon, 60));
+  addEventListener("resize", soon);
+  document.addEventListener("animationend", e => { if (e.target.classList && e.target.classList.contains("mc-loc-ring")){ const l = e.target.closest(".place-loc"); if (l) l.classList.remove("is-arrive"); } });
   return function(adm){
-    const g = geo(); if (!g) return "";
-    return '<span class="mc-loc place-loc" data-geo="' + (adm ? "admin" : "metro") + '" aria-hidden="true"><svg class="mc-loc-map" width="36" height="36" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">' +
-      '<g class="mc-loc-g"' + (adm ? ' style="transform:' + g.z + '"' : '') + '><path class="mc-loc-metro" d="' + g.m + '"/><path class="mc-loc-city" d="' + g.c + '"/></g></svg></span>';
+    const g = geo(); if (!g) return ""; setTimeout(soon, 0);
+    return '<span class="mc-loc place-loc" data-geo="metro"' + (adm ? ' data-want="admin"' : '') + ' aria-hidden="true"><svg class="mc-loc-map" width="36" height="36" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">' +
+      '<g class="mc-loc-g"><path class="mc-loc-metro" d="' + g.m + '"/><path class="mc-loc-city" d="' + g.c + '"/></g>' + (adm ? '<circle class="mc-loc-ring" cx="30" cy="30" r="8"/>' : '') + '</svg></span>';
   };
 })();
 window.placeLead = (adm, poss) => window.placeLoc(adm) + '<span class="mc-place' + (adm ? ' mc-place--admin' : '') + '"><span class="city-short">Boston</span> ' + (adm ? "Admin" : "Metro") + (poss ? "&rsquo;s" : "") + '</span>';
