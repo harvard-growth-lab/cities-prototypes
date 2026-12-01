@@ -6736,6 +6736,8 @@
   .mc-loc[data-geo="admin"] .mc-loc-metro{fill:var(--border);}
   .mc-loc[data-geo="admin"] .mc-loc-city{fill:var(--geo-city);}
   .mc-place{font-weight:600;color:var(--ink);white-space:nowrap;}
+  /* the locator inside a sentence: on the line's middle, its height kept out of the line's */
+  .place-loc{display:inline-block;vertical-align:middle;margin:-10px 10px -8px 0;}
   .mc-place--admin{color:var(--geo-city);}
   .mc-place.is-swap{animation:mcPlaceIn .5s cubic-bezier(.2,.7,.2,1);}
   @keyframes mcPlaceIn{0%{opacity:0;}100%{opacity:1;}}
@@ -9914,9 +9916,9 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
                    its controls. The same four choices as the buttons above,
                    each a native select cut to the width of its word. -->
               <p class="mi-sentence" id="miSentence">
-                <span class="mi-s-lead mi-s-all">All industries,</span>
-                <span class="mi-s-lead mi-s-tier">All industries, by tier,</span>
-                <span class="mi-s-lead mi-s-spec">The most specialized industries,</span>
+                <span class="mi-s-place" data-place="metro"></span> <span class="mi-s-lead mi-s-all">industries,</span>
+                <span class="mi-s-lead mi-s-tier">industries, by tier,</span>
+                <span class="mi-s-lead mi-s-spec">most specialized industries,</span>
                 <span class="mi-s-first">shown</span> as a
                 <span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select id="miSView" aria-label="The mix as a treemap or as a ranking"><option value="map">treemap</option><option value="alt">ranking</option></select></span><span class="mi-s-level"> at the
                 <span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select id="miSLevel" aria-label="The level the map is tiled at"><option value="6">6-digit</option><option value="4">4-digit</option><option value="2" selected>2-digit</option><option value="1">sector</option></select></span> level</span><span class="mi-s-sort"> sorted by
@@ -10007,7 +10009,7 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
               <!-- opt-2 of the control row: the same choice as a blank in the
                    ranking's own sentence, kept in step with the buttons -->
               <p class="mi-sentence mi-sentence--rank" id="miSRank">
-                <span class="mi-s-rank-lead">The most specialized tradable industries,</span> sorted by
+                <span class="mi-s-place" data-place="metro"></span> <span class="mi-s-rank-lead">most specialized tradable industries,</span> sorted by
                 <span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select id="miSSortRank" aria-label="Order of the ranking"><option value="rca">specialization</option><option value="jobs">jobs</option><option value="gap">specialization against peers</option></select></span>
               </p>
               <!-- the ranking's key, at the right of its own row (2026-10-04,
@@ -10179,7 +10181,7 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
                    or the flow as a blank (2026-10-28, Nil: "6/7: also give options to sankey and bar like the other ones.
                    But this time, default to bar"), in beats 4 and 5's words -->
               <!-- no blank for a flow diagram since 2026-11-04 (Nil: "remove the current options"): beat 6 is the two ways, left and right -->
-              <p class="mi-sentence wf-sentence wf-sentence--sk6" id="wfSentenceSk6">Workers <span class="city-short">Boston</span> receives or sends by sector, <span class="mi-nb"><span class="mi-pick wf-b6-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-b6show" id="wfB6Show" aria-label="Net alone, or net with the two counts it comes from" aria-describedby="wfB6Hint"><option value="net" selected>net</option><option value="both">net, with both counts</option></select></span>,</span> <span class="wf-s-year">in&nbsp;<span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-year" id="wfSYear6" aria-label="Year"><option value="2023" selected>2023</option><option value="2013">2013</option></select></span></span><span class="mi-sr" id="wfB6Hint">With both counts, every sector gets two thin bars behind its net bar: the jobs located in Boston to the right of the zero line, the jobs Boston&rsquo;s residents hold to the left, each with its count.</span></p>
+              <p class="mi-sentence wf-sentence wf-sentence--sk6" id="wfSentenceSk6"><span class="mi-s-place" data-place="admin"></span> workers received or sent by sector, <span class="mi-nb"><span class="mi-pick wf-b6-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-b6show" id="wfB6Show" aria-label="Net alone, or net with the two counts it comes from" aria-describedby="wfB6Hint"><option value="net" selected>net</option><option value="both">net, with both counts</option></select></span>,</span> <span class="wf-s-year">in&nbsp;<span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-year" id="wfSYear6" aria-label="Year"><option value="2023" selected>2023</option><option value="2013">2013</option></select></span></span><span class="mi-sr" id="wfB6Hint">With both counts, every sector gets two thin bars behind its net bar: the jobs located in Boston to the right of the zero line, the jobs Boston&rsquo;s residents hold to the left, each with its count.</span></p>
               <div class="mi-table wf-table"><button type="button" class="mi-table-btn" id="wfTableBtn" aria-expanded="false" aria-controls="wfTableWrap"><span class="mi-table-btn-txt">Show as table</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
             </div>
             <div class="tradable-split-header" id="miSplitHead">
@@ -11084,6 +11086,35 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
 <script src="industries-2014.js"></script>
 <script src="treemap.js?v=2026-11-17-type2"></script>
 <script>
+/* the place's locator before every chart's sentence (2026-12-01, Nil: "you see how we have Boston map icon in Now let's
+   look at Boston admin: who holds its jobs? try to implement there everywhere ... start the sentences like that for all
+   beats"): section 2's beat 5 locator (.mc-loc), the metro's outline with the city in it, moved in on the city when the
+   sentence is about Boston Admin; then the place's name. window.placeLead(adm) gives both as HTML, "" for the icon
+   without the outlines */
+window.placeLoc = (function(){
+  let G = null;
+  function geo(){
+    if (G !== null) return G;
+    const Q = window.WHO_COMMUTE_GEO; if (!Q || !Q.msa || !Q.boston) return (G = false);
+    const rings = fc => { const out = []; (fc.features || []).forEach(f => { const g = f.geometry; if (!g) return;
+      (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []).forEach(poly => poly.forEach(r => out.push(r))); }); return out; };
+    const mr = rings(Q.msa), cr = rings(Q.boston); let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    mr.forEach(r => r.forEach(c => { if (c[0] < x0) x0 = c[0]; if (c[0] > x1) x1 = c[0]; if (c[1] < y0) y0 = c[1]; if (c[1] > y1) y1 = c[1]; }));
+    const kx = Math.cos((y0 + y1) / 2 * Math.PI / 180), W = 60, H = 60, pad = 3, k = Math.min((W - 2 * pad) / ((x1 - x0) * kx), (H - 2 * pad) / (y1 - y0));
+    const ox = (W - (x1 - x0) * kx * k) / 2, oy = (H - (y1 - y0) * k) / 2, pt = c => [ox + (c[0] - x0) * kx * k, oy + (y1 - c[1]) * k];
+    const dOf = rs => rs.map(r => "M" + r.map(c => { const q = pt(c); return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("L") + "Z").join("");
+    let big = cr[0] || []; cr.forEach(r => { if (r.length > big.length) big = r; });
+    let cx = 0, cy = 0; big.forEach(c => { const q = pt(c); cx += q[0]; cy += q[1]; }); const n = big.length || 1, Z = 6;
+    return (G = { m: dOf(mr), c: dOf(cr), z: "translate(" + (W / 2 - cx / n * Z).toFixed(1) + "px," + (H / 2 - cy / n * Z).toFixed(1) + "px) scale(" + Z + ")" });
+  }
+  return function(adm){
+    const g = geo(); if (!g) return "";
+    return '<span class="mc-loc place-loc" data-geo="' + (adm ? "admin" : "metro") + '" aria-hidden="true"><svg class="mc-loc-map" width="36" height="36" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">' +
+      '<g class="mc-loc-g"' + (adm ? ' style="transform:' + g.z + '"' : '') + '><path class="mc-loc-metro" d="' + g.m + '"/><path class="mc-loc-city" d="' + g.c + '"/></g></svg></span>';
+  };
+})();
+window.placeLead = (adm, poss) => window.placeLoc(adm) + '<span class="mc-place' + (adm ? ' mc-place--admin' : '') + '"><span class="city-short">Boston</span> ' + (adm ? "Admin" : "Metro") + (poss ? "&rsquo;s" : "") + '</span>';
+document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".mi-s-place[data-place]").forEach(e => { e.innerHTML = window.placeLead(e.dataset.place === "admin", true); }));
   /* every commuting count is rounded (2026-10-23, Nil: "round all commuting numbers, instead of 708101 say 708K"): under a
      thousand as it is, then thousands with one decimal to 10K (6K, 1.2K), whole thousands to a million (528K), then
      millions with one decimal (1.2M); a negative keeps its minus sign */
@@ -11416,7 +11447,8 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
       const list = names.length < 2 ? names[0] : names.slice(0, -1).join(", ") + " and " + names[names.length - 1];
       let w = s.querySelector(".dd-fig-who"); if (!w){ w = document.createElement("span"); w.className = "dd-fig-who"; s.insertBefore(w, s.firstChild); }
       /* 2026-11-16, Nil: the title is "US admins, by average salary and population, in 2024"; the names stand on the plot and in the chips */
-      const h0 = s.offsetHeight; w.textContent = "";
+      /* since 2026-12-01 the place and its locator lead it (Nil): "Boston Admin among US admins, by ..." */
+      const h0 = s.offsetHeight; w.innerHTML = window.placeLead ? window.placeLead(set !== "metro", false) + " among " : "";
       /* a narrow box's sentence outgrew its reserve: the plot fits the new room */
       if (h0 && s.offsetHeight !== h0 && figSet === set){ const c = window.WHO_SC && window.WHO_SC[set]; if (c && c.rearrange) requestAnimationFrame(() => c.rearrange()); }
       fig.dataset.who = list;
@@ -15426,8 +15458,8 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
     function build(){
       if (!fig || !D) return;
       fig.innerHTML =
-        '<div class="mc-head"><p class="mi-sentence mc-title" id="dgSentence"><span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span>' +
-          '<select id="dgMeasure" aria-label="The measure the chart draws"></select></span> in <span class="city-short">Boston</span>, each year from ' + D.years[0] + ' to ' + D.years[iEnd] + '</p></div>' +
+        '<div class="mc-head"><p class="mi-sentence mc-title" id="dgSentence">' + (window.placeLead ? window.placeLead(true, true) + ' ' : '') + '<span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span>' +
+          '<select id="dgMeasure" aria-label="The measure the chart draws"></select></span> each year from ' + D.years[0] + ' to ' + D.years[iEnd] + '</p></div>' +
         '<div class="mc-plot dg-plot" tabindex="0" role="application" aria-label="The chart, read year by year" aria-describedby="dgHow"><div class="dg-svg"></div><div class="rca-tip dg-tip" role="tooltip" hidden></div></div>' +
         '<span class="mi-sr" id="dgHow">Use the left and right arrow keys to read each year, Home and End for the first and last year, Escape to close.</span>' +
         '<div class="placeholder-frame dg-none" hidden><span class="ph-title">Not in the reference yet</span><span class="ph-sub">The reference data has no wages by place of work, so this chart cannot be drawn.</span></div>' +
@@ -15513,7 +15545,7 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
         const rb = li.querySelector("button"); if (rb){ if (j === i) rb.setAttribute("aria-current", "true"); else rb.removeAttribute("aria-current"); } });
       if (v.beat === i && v.sel.options.length){ return; }
       v.beat = i;
-      v.sel.innerHTML = BEATS[ORDER[i]].map(k => '<option value="' + k + '">' + MEASURES[k].pick + '</option>').join("");
+      v.sel.innerHTML = BEATS[ORDER[i]].map(k => '<option value="' + k + '">' + MEASURES[k].pick.charAt(0).toLowerCase() + MEASURES[k].pick.slice(1) + '</option>').join("");
       figure();
     }
     function figure(){
