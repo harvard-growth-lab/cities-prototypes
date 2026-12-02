@@ -905,16 +905,6 @@
   .sec-seal.is-in .sk-bar i{width:var(--w);}
   .sk-bar--out i{background:var(--on-dark-soft);}
   .sk-bar b{display:block;margin-top:5px;font-size:15px;font-weight:600;line-height:1.3;color:var(--white);white-space:nowrap;}
-  /* the needle on the close's teal: the zone Boston lands in white, the others faint; the needle swings in from the
-     residential end as the close arrives. Drawn 320 units into 210px: its type is 20 units to land at 13px */
-  .sk-viz--dial{width:210px;}
-  .skd{display:block;width:210px;height:auto;overflow:visible;}
-  .skd-zone{fill:var(--on-dark-line);stroke:var(--teal-dark);stroke-width:3;} .skd-zone.is-on{fill:var(--white);}
-  .skd-lab{font-size:21.5px;font-weight:600;fill:var(--on-dark-soft);} .skd-lab.is-on{fill:var(--white);font-weight:700;}
-  .skd-needle{stroke:var(--white);stroke-width:4;stroke-linecap:round;transform-box:view-box;transform-origin:160px 168px;transform:rotate(-180deg);transition:transform 1.1s cubic-bezier(.32,.72,.24,1) .2s;}
-  .sec-seal.is-in .skd-needle{transform:rotate(var(--a));}
-  .skd-pivot{fill:var(--white);}
-  .skd-big{font-size:44px;font-weight:700;fill:var(--white);font-variant-numeric:tabular-nums;}
   /* the anchor: the five most populous admins as bars on one scale, the admin's own white and named in bold */
   .sk-viz--rank{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:8px 10px;width:min(100%, 340px);}
   .skr-row{display:contents;}
@@ -942,7 +932,7 @@
   .sk-head{margin:8px 0 0;font-size:20px;font-weight:700;line-height:1.25;color:var(--white);}
   .sk-fig{margin:6px 0 0;font-size:16px;line-height:1.4;color:var(--on-dark);}
   .sk-sub{margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--on-dark-soft);}
-  @media (prefers-reduced-motion: reduce){ .sk-share,.sk-bar i,.skd-needle,.skr-t i{transition:none;} }
+  @media (prefers-reduced-motion: reduce){ .sk-share,.sk-bar i,.skr-t i{transition:none;} }
   /* Who am I?'s comparison card (2026-11-07, whole width; 2026-11-08 the first of two, then a list, Nil: "consolidate
      ... this should be summary and takeaway"): under the head, a line a measure: its name in white, the gap from the
      metro in quiet words, the rank at the right with its ordinal in white */
@@ -956,7 +946,13 @@
   #seal-0 .sk-body{text-align:left;}   /* the question over its head, both left (2026-11-08, Nil: "left align the title as well") */
   /* the comparison's head sits left, over its list (2026-11-08, Nil) */
   #seal-0 .sk-head{text-align:left;}
-  #seal-0 .seal-key--dial > .sk-fig{margin:0;text-align:center;}
+  /* the hub card (2026-12-01): its two bars at the card's full width, names with their icons, the sentence under them */
+  #seal-0 .seal-key--hub > .sk-viz--rank{width:100%;justify-self:stretch;gap:12px 12px;}
+  #seal-0 .seal-key--hub .skr-n{display:inline-flex;align-items:center;gap:8px;font-size:15px;}
+  #seal-0 .seal-key--hub .skr-n svg{flex:none;width:18px;height:18px;}
+  #seal-0 .seal-key--hub .skr-row > b{font-size:15px;font-weight:700;color:var(--white);}
+  #seal-0 .seal-key--hub .skr-t i{height:14px;}
+  #seal-0 .seal-key--hub > .sk-fig{margin:0;} #seal-0 .seal-key--hub > .sk-fig b{font-weight:700;color:var(--white);}
   /* the question flows as a line of text with its icon inline, so a wrapped question stays centred under its icon's line */
   #seal-0 .sk-eyebrow{display:block;} #seal-0 .sk-eyebrow .sk-ico{display:inline-flex;vertical-align:middle;margin:-2px 8px 0 0;}
   /* the three columns line up across the rows (2026-11-08, Nil: "align the three column accordingly"): the list holds
@@ -2377,6 +2373,87 @@
   .who-why-nums b{font-weight:700;font-variant-numeric:tabular-nums;}
   .who-why-sum{margin-top:10px !important;font-size:15px;line-height:1.4;}
   .who-why-sum b{font-weight:700;color:var(--teal);}
+  /* the View study's opt-2 (.fl-v2 on the beat): the block is a door, in beat 1's rows' dress; its cue at the block's foot */
+  .who-why-go{appearance:none;display:flex;align-items:center;gap:8px;margin:12px 0 0 auto;padding:0;border:0;background:none;font:inherit;font-size:14px;font-weight:400;line-height:1.2;color:var(--ink-soft);cursor:pointer;}
+  .who-why-go[hidden]{display:none;}
+  .who-why-go:focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:2px;}
+  .who-why-go .who-why-close,.who-why.is-pick .who-why-go .who-why-open{display:none;}
+  .who-why.is-pick .who-why-go .who-why-close{display:inline;}
+  .who-why-chart{flex:none;} .who-why-chart .o{fill:currentColor;}
+  .fl-v2 > .who-why{padding-left:12px;padding-right:12px;cursor:pointer;transition:background-color .15s ease;}
+  .fl-v2 > .who-why:hover,.fl-v2 > .who-why.is-pick{background:var(--teal-tint);}
+  .fl-v2 > .who-why.is-pick{box-shadow:inset 3px 0 0 var(--teal);}
+  /* the chart open in the panel: the dots and the share bars give it the panel; its bar holds the way back and the search box */
+  .fl-hist-bar{display:none;}
+  .fl-hist-head{display:none;margin:0 0 12px;}
+  .fl-v2 .fl-hist-head,.fl-v3 .fl-hist-head{display:block;}
+  /* ---- the View study's opt-3: the second beat's words, a screen lower in the column; the dots' steps ---- */
+  .fl-b2{display:none;}
+  .fl-v3 > .fl-b2{display:block;margin-top:24px;}
+  .fl-b2-h{margin:0 0 14px;font-size:var(--t-h2);font-weight:700;line-height:1.16;letter-spacing:-.4px;color:var(--ink);}
+  .fl-b2 .lede{margin:0;}
+  @media (min-width:900px){ #ovWrap #page-overview-flows.fl-v3 > .fl-b2{margin-top:60vh;} }
+  /* the block a screen longer, so the chart stays docked through its beat (its box's height, not its padding: the card
+     docks within the content box) */
+  @media (min-width:1200px){ #ovWrap #page-overview-flows.wide-beat.fl-v3{min-height:calc(var(--wide-h) + 200vh);} }
+  .fl-v3 .fl-hist-back{visibility:hidden;}
+  .fl-v3 .who-fl-replay{display:none;}
+  .fl-steps{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:20px;}
+  .fl-steps[hidden]{display:none;}
+  .fl-step-say{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;margin:0;font-size:18px;line-height:1.3;color:var(--ink);text-align:left;}
+  .fl-step-say .who-why-ico{width:24px;height:24px;}
+  .fl-step-say b{font-weight:700;font-variant-numeric:tabular-nums;}
+  .fl-step-say .c-out{color:var(--flow-out-text);} .fl-step-say .c-in{color:var(--flow-in);} .fl-step-say .c-both{color:var(--flow-both-text);}
+  .fl-step-ctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;}
+  .fl-step-play,.fl-step-n{appearance:none;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--border-strong);border-radius:4px;background:var(--white);font:inherit;font-size:13px;font-weight:400;line-height:1;color:var(--ink);cursor:pointer;}
+  .fl-step-play{margin-right:8px;font-weight:600;color:var(--teal);border-color:var(--teal);}
+  .fl-step-play svg{fill:currentColor;} .fl-step-play .pa,.fl-step-play.is-playing .pl{display:none;} .fl-step-play.is-playing .pa{display:inline;}
+  .fl-step-n i{font-style:normal;font-weight:700;color:var(--ink-soft);}
+  .fl-step-n:hover,.fl-step-play:hover{background:var(--teal-tint);}
+  .fl-step-n.is-on{border-color:var(--teal);background:var(--teal-tint);font-weight:600;} .fl-step-n.is-on i{color:var(--teal);}
+  :is(.fl-step-play,.fl-step-n):focus-visible{outline:2px solid var(--teal);outline-offset:2px;}
+  /* what each step shows of the figure's last frame: 1 the working residents, one colour; 2 those who leave take their
+     orange, the two parts are named; 3 the commuters come in; 4 the jobs they and the stayers fill */
+  .who-fl[data-step] svg circle,.who-fl[data-step] :is(.vn-frame,.vn-brk,.vn-sbrk,.vn-ldr,.vn-set,.vn-reg){transition:opacity .9s ease, fill .9s ease, transform 1.1s cubic-bezier(.2,.7,.2,1);transition-delay:0s;}
+  .who-fl:is([data-step="1"],[data-step="2"]) svg circle[data-k="in"]{opacity:0 !important;transform:translateX(-40px);}
+  .who-fl[data-step="1"] svg circle[data-k="out"]{fill:var(--step-res) !important;}
+  .who-fl[data-step="1"] :is(.vn-brk,.vn-ldr,.vn-reg){opacity:0 !important;}
+  .who-fl[data-step="2"] :is(.vn-brk--in,.vn-reg--in){opacity:0 !important;}
+  .who-fl:is([data-step="1"],[data-step="2"],[data-step="3"]) :is(.vn-frame--work,.vn-sbrk--work,.vn-set--work){opacity:0 !important;}
+  @media (prefers-reduced-motion: reduce){ .who-fl[data-step] svg circle,.who-fl[data-step] :is(.vn-frame,.vn-brk,.vn-sbrk,.vn-ldr,.vn-set,.vn-reg){transition:none;} }
+  /* opt-2's steps (2026-12-01): the crossing told in four. Once the groups have crossed, the part a step tells and those
+     before it stand full; the parts still to come step back, their dots faint and their names and brackets away */
+  .fl-xs .who-fl-replay{display:none;}
+  .fl-step-say .vn-ico{flex:none;width:34px;height:24px;} .fl-step-say .vn-ico--both{width:20px;}
+  .fl-step-say .vn-bld{stroke:var(--ink);} .fl-step-say .vn-arr--in{stroke:var(--flow-in);} .fl-step-say .vn-arr--out{stroke:var(--flow-out);}
+  .who-fl[data-xs] > svg circle{transition:opacity .7s ease, fill .8s ease;}
+  .who-fl[data-xs][data-vn="named"] :is(.vn-reg,.vn-brk){transition-delay:.15s;}
+  .who-fl[data-xs="2"][data-vn="named"] > svg circle:is([data-k="in"],[data-k="out"]),
+  .who-fl[data-xs="3"][data-vn="named"] > svg circle[data-k="out"]{opacity:.28;}
+  .who-fl[data-xs="2"] :is(.vn-reg--in,.vn-reg--out,.vn-brk--in,.vn-brk--out),
+  .who-fl[data-xs="3"] :is(.vn-reg--out,.vn-brk--out){opacity:0 !important;}
+  @media (prefers-reduced-motion: reduce){ .who-fl[data-xs] > svg circle{transition:none;} }
+  .fl-hist-head p{margin:0;}
+  .fl-hist-title{font-size:var(--fig-title-size);font-weight:var(--fig-title-weight);line-height:1.3;color:var(--ink);}
+  .fl-hist-take{margin-top:4px !important;font-size:15px;line-height:1.4;color:var(--ink);}
+  .fl-hist-take b{font-weight:700;color:var(--teal);}
+  .fl-hist-bar .fl-find{margin-left:auto;}
+  @media (min-width:1200px){
+    #ovWrap:not(.is-presenting) .who-fl-panel.hist-open > .who-fl,
+    #ovWrap:not(.is-presenting) .who-fl-panel.hist-open > .fl-steps,
+    #ovWrap:not(.is-presenting) .who-fl-panel.hist-open > .fl-detail:not(.fl-detail--hist){display:none !important;}
+    #ovWrap:not(.is-presenting) .who-fl-panel.hist-open > .fl-detail--hist:not([hidden]){flex:1 1 auto;margin-top:0 !important;animation:fl-hist-in .3s ease both;}
+    #ovWrap:not(.is-presenting) .who-fl-panel.hist-open > .fl-detail--hist .who-ref-dist{flex:1 1 auto;}
+    #ovWrap:not(.is-presenting) .who-fl-panel.hist-open > .fl-detail--hist .rh-row{flex:1 1 auto;min-height:0;}
+    #ovWrap:not(.is-presenting) .who-fl-panel.hist-open .fl-hist-bar{display:flex;align-items:center;gap:16px;margin:0 0 14px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel.hist-open .who-ref-dist .wt-peers{margin-top:12px;}
+  }
+  @keyframes fl-hist-in{from{opacity:0;}to{opacity:1;}}
+  @keyframes rh-grow{from{transform:scaleY(0);}to{transform:scaleY(1);}}
+  .who-ref-dist.rh-growing .rh-bar{transform-box:fill-box;transform-origin:50% 100%;animation:rh-grow .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i, 0) * 16ms);}
+  @media (prefers-reduced-motion: reduce){ .who-ref-dist.rh-growing .rh-bar,#ovWrap .who-fl-panel.hist-open > .fl-detail--hist{animation:none !important;} }
+  .rh-zshare{font-size:13px;fill:var(--ink-soft);pointer-events:none;}
+  .rh-fd{stroke:var(--ink);stroke-width:1.5;} .rh-fd-t{font-size:13px;font-weight:600;fill:var(--ink);stroke:var(--white);stroke-width:3px;paint-order:stroke;pointer-events:none;}
   .rh-row > .who-ref-hist{flex:1 1 0;min-width:0;}
   .fl-detail--col .rh-row,.who-ref-col .rh-row{display:block;}
   .who-ref-venn > svg,.who-ref-hist > svg{position:absolute;left:0;top:0;display:block;overflow:visible;}
@@ -9399,7 +9476,7 @@
 /* and ?voice=short (2026-12-01): section 1's Where does Boston Admin stand? in the takeaways' short sentences (the
    tables' ?table=band and ?table=lines went with their options the same day); ?b1map=wide, that beat's map as wide as the commuting beats' */
 /* and a fourth (2026-11-16): ?rest=frame|quiet|dash|faint, how "Neither live nor work in Boston" steps back in section 2's beat 4 */
-if (location.search){ const keep = [/[?&]b6=both\b/.test(location.search) ? "b6=both" : "", /[?&]deep=beats\b/.test(location.search) ? "deep=beats" : "", /[?&]dd=2\b/.test(location.search) ? "dd=2" : "", (location.search.match(/[?&](rest=(?:grey|frame|quiet|dash|faint))\b/) || [])[1] || "", /[?&]held=four\b/.test(location.search) ? "held=four" : "", /[?&]voice=long\b/.test(location.search) ? "voice=long" : "", /[?&]b1map=wide\b/.test(location.search) ? "b1map=wide" : "", (location.search.match(/[?&](rows=(?:slider|dumbbell|table|v2))\b/) || [])[1] || ""].filter(Boolean);
+if (location.search){ const keep = [/[?&]b6=both\b/.test(location.search) ? "b6=both" : "", /[?&]deep=beats\b/.test(location.search) ? "deep=beats" : "", /[?&]dd=2\b/.test(location.search) ? "dd=2" : "", (location.search.match(/[?&](rest=(?:grey|frame|quiet|dash|faint))\b/) || [])[1] || "", /[?&]held=four\b/.test(location.search) ? "held=four" : "", /[?&]voice=long\b/.test(location.search) ? "voice=long" : "", /[?&]b1map=wide\b/.test(location.search) ? "b1map=wide" : "", (location.search.match(/[?&](view=[23])\b/) || [])[1] || "", (location.search.match(/[?&](rows=(?:slider|dumbbell|table|v2))\b/) || [])[1] || ""].filter(Boolean);
   history.replaceState(null, "", location.pathname + (keep.length ? "?" + keep.join("&") : "") + location.hash); }</script>
 <script>/* ?colours=16, 11, 10 or 9 shows that colour system beside the thirteen (HANDOFF §6c) */
 (function(){ var m = /[?&]colours=(16|11|10|9)\b/.exec(location.search); if (m) document.documentElement.dataset.colours = m[1]; })();</script>
@@ -11337,6 +11414,10 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
   /* opt-2's first commuting beat: the three groups as a rectangle Venn ("venn", the default since 2026-10-20, Nil:
      "v-6 by default, use the rectangle venn diagram"), as circles ("circles") or as a classic circle Venn ("classic") */
   const GROUPS_DEFAULT = "venn";
+  /* "Who works here, who lives here", the View study (2026-12-01, Nil: "Make the histogram optional view, similar to scatter
+     plots in the first beat"): "1" the histogram under the dots, as it was; "2" the histogram on request, opened from the
+     words (?view=2) */
+  const VIEW_DEFAULT = "1";
   const UNDER_DEFAULT = "hist";  /* 2026-11-04, Nil: the histogram under the Venn; "bars" the two bars as before */
   /* the Venn's dot key, "One dot is about 2K people" with a dot drawn at the figure's size (2026-11-02, Nil: "try to
      find a better plot for 'One dot is 2K people'. maybe try to show it visually as well"): "row" at the right end of
@@ -14158,8 +14239,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
             opts: [["About a quarter",1],["About half",0],["Nearly all of them",0]],
             fb: "About a quarter, 26%. Only 14% of the metro\u2019s working residents live in Boston, which is why it hosts 2.1 jobs for every one its residents hold." },
           { q: "Boston is a \u2026",
-            opts: [["business admin: 2.1 jobs inside the city for every job its residents hold",1],["residential admin: more residents leave for work than workers arrive",0],["balanced admin: the two counts match",0]],
-            fb: "A business admin: 719K jobs inside Boston against 348K its residents hold, and the city receives 371K more workers than it sends on a working day. Only in manufacturing, management of companies, agriculture and mining do its residents out-work the city, by under 1,000 together." }
+            opts: [["business hub: 2.1 jobs for every working resident",1],["residential hub: more working residents than jobs",0],["balanced: about as many jobs as working residents",0]],
+            fb: "A business hub: 719K jobs in Boston and 348K working residents, and the city receives 371K more workers than it sends on a working day. Only in manufacturing, management of companies, agriculture and mining do its residents out-work the city, by under 1,000 together." }
         ],
         prompt: "Which part of your city’s economic mix surprised you, and what does it suggest about what the city could sell more of?",
         ph: "That Boston hosts half the metro\u2019s finance jobs suggests\u2026"
@@ -15988,7 +16069,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
   /* Who are you? closes on two verdicts, each drawn (2026-10-14): is the
      admin its metro's population anchor (2026-10-22, Nil: "Boston is the population anchor, number 1 admin with most
      population": the metro's most populous admin, drawn as its five largest), and is it a business or a
-     residential admin (a needle: commuters in for every one out; above 1.25
+     residential hub (since 2026-12-01 Who works here's words: jobs for every working resident; above 1.25
      business, below 0.8 residential, between balanced). From who-2024.js. */
   /* the metro's mark, as its icon circle draws it: in Who am I?'s snapshot card and in the produce chapter's first */
   const ICO_METRO = '<svg class="sk-ico-metro" viewBox="0 0 30 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="15" cy="11" rx="13" ry="8.6" stroke-dasharray="2.6 3"/><path d="M10.5 15.5h9"/><path d="M12.2 15.5V10h3v5.5"/><path d="M16.6 15.5V7h3v8.5"/></svg>';
@@ -16023,8 +16104,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       const v = (D, k) => (D.ind.find(r => r.key === k) || {}).value;
       const admin = v(W.place, "population"), metro = v(W.metro, "population");
       const places = 130;
-      const jobs = W.in.jobsHere, res = W.out.residentWorkers, inn = W.in.filledByCommuters, out = W.out.workElsewhere;
-      const ratio = inn / out;
+      const jobs = W.in.jobsHere, res = W.out.residentWorkers;
       const n = x => x.toLocaleString("en-US"), M = x => (x / 1e6).toFixed(1) + " million", K = x => Math.round(x / 1e3) + "K";
       /* the metro's admins by population: the scatter's rows (admins of about 25,000 people and up, 2024) that the
          commuting outlines place inside the metro, with the admin itself */
@@ -16033,37 +16113,28 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       if (S && G){ const C = Object.fromEntries(S.cols.map((c, i) => [c, i])), inM = new Set(G.places.features.filter(f => f.properties.inMsa).map(f => f.properties.place_id));
         top = S.rows.filter(r => r[C.id] === S.here || inM.has(r[C.id])).sort((a, b) => b[C.pop] - a[C.pop]).slice(0, 5).map(r => ({ here: r[C.id] === S.here, name: r[C.name], pop: r[C.pop] })); }
       const rank = top.findIndex(t => t.here) + 1, anchor = rank === 1, next = top[1];
-      /* business or residential (2026-10-22, Nil: "replace Sender or receiver? with Business or Residential admin
-         questions and show the needle graph"): the commuting beat's needle, commuters in for every one out on a log
-         half ring from a quarter to four times, small and white on the close's teal; it swings in as the close arrives */
-      const zone = ratio < .8 ? "res" : ratio <= 1.25 ? "bal" : "bus", ZW = { res: "residential", bal: "balanced", bus: "business" };
-      const dial = (() => {
-        const G = { cx: 160, cy: 168, r: 150, rIn: 122, min: .25, max: 4 };
-        const ang = v => Math.PI - (Math.log(v) - Math.log(G.min)) / (Math.log(G.max) - Math.log(G.min)) * Math.PI;
-        const pt = (a, r) => [G.cx + Math.cos(a) * r, G.cy - Math.sin(a) * r], f = x => x.toFixed(1);
-        const arc = (v0, v1) => { const a0 = ang(v0), a1 = ang(v1), p0 = pt(a0, G.r), p1 = pt(a1, G.r), p2 = pt(a1, G.rIn), p3 = pt(a0, G.rIn);
-          return "M" + f(p0[0]) + "," + f(p0[1]) + " A" + G.r + "," + G.r + " 0 0 1 " + f(p1[0]) + "," + f(p1[1]) + " L" + f(p2[0]) + "," + f(p2[1]) + " A" + G.rIn + "," + G.rIn + " 0 0 0 " + f(p3[0]) + "," + f(p3[1]) + "Z"; };
-        const Z = [{ v0: .25, v1: .8, k: "res", t: "Residential" }, { v0: .8, v1: 1.25, k: "bal", t: "Balanced" }, { v0: 1.25, v1: 4, k: "bus", t: "Business" }];
-        const r = Math.max(G.min, Math.min(G.max, ratio)), deg = -(ang(r) * 180 / Math.PI);
-        return '<svg class="skd" viewBox="0 0 320 200" role="img" aria-label="Boston Admin: ' + ratio.toFixed(1) + ' commute in for every one who commutes out, a ' + ZW[zone] + ' admin">' +
-          Z.map(z => '<path class="skd-zone' + (z.k === zone ? ' is-on' : '') + '" d="' + arc(z.v0, z.v1) + '"/>').join("") +
-          Z.map(z => { const mid = Math.exp((Math.log(z.v0) + Math.log(z.v1)) / 2), a = ang(mid), q = pt(a, G.r + 16), d = -(a * 180 / Math.PI - 90);
-            return '<text class="skd-lab' + (z.k === zone ? ' is-on' : '') + '" x="' + f(q[0]) + '" y="' + f(q[1]) + '" text-anchor="middle" transform="rotate(' + d.toFixed(1) + ' ' + f(q[0]) + ' ' + f(q[1]) + ')">' + z.t + '</text>'; }).join("") +
-          '<line class="skd-needle" x1="' + G.cx + '" y1="' + G.cy + '" x2="' + (G.cx + G.rIn - 14) + '" y2="' + G.cy + '" style="--a:' + deg.toFixed(2) + 'deg"/>' +
-          '<circle class="skd-pivot" cx="' + G.cx + '" cy="' + G.cy + '" r="6"/>' +
-          '<text class="skd-big" x="' + G.cx + '" y="' + (G.cy - 30) + '" text-anchor="middle">' + ratio.toFixed(1) + '\u00d7</text></svg>'; })();
-      /* the city icon, as Boston wears it in the commuting figure */
-      const ICO_CITY = '<svg viewBox="0 0 24 30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + window.CITY_ICON + '</svg>';
+      /* the hub card (2026-12-01, Nil: "revise the needle, we do not need it anymore. use the new business hub icon,
+         langugae and takeaways in that summary"): Who works here's statement, its class's icon and words, the jobs and
+         the working residents as two bars on one scale, and the one sentence they come to; no needle, no thresholds */
+      const hr = jobs / res, hz = hr > 1.25 ? "bus" : hr < .8 ? "res" : "bal", fc = window.fmtCount || K;
+      const HICO = { bus: '<path d="M4 21V6l7-3v18M11 21V10h8v11M2.5 21h19M7 8.5v.01M7 12v.01M7 15.5v.01M15 13.5v.01M15 17v.01"/>',
+                     res: '<path d="M3 11.5 12 4l9 7.5M5.5 9.8V20h13V9.8M10 20v-5.5h4V20"/>',
+                     bal: '<path d="M12 4v16M7.5 20h9M5 7.5h14M5 7.5 2.6 13.5a2.5 2.5 0 0 0 4.8 0L5 7.5ZM19 7.5l-2.4 6a2.5 2.5 0 0 0 4.8 0L19 7.5Z"/>' };
+      const HSAY = { bus: "a business hub", res: "a residential hub", bal: "balanced" };
+      const hico = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+      const hrow = (d, name, v, here) => '<span class="skr-row' + (here ? ' is-here' : '') + '"><span class="skr-n">' + hico(d) + name + '</span>' +
+        '<span class="skr-t"><i style="--w:' + (v / Math.max(jobs, res) * 100).toFixed(1) + '%"></i></span><b>' + fc(v) + '</b></span>';
+      const hub = '<div class="seal-key seal-key--hub"><div class="sk-body"><p class="sk-eyebrow"><span class="sk-ico">' + hico(HICO[hz]) + '</span>Business or residential hub?</p>' +
+          '<p class="sk-head">Boston is ' + HSAY[hz] + '</p></div>' +
+          '<div class="sk-viz sk-viz--rank" role="img" aria-label="Boston: ' + fc(jobs) + ' jobs and ' + fc(res) + ' working residents">' +
+            hrow('<path d="M4 8h16v11H4zM9 8V5.5h6V8M4 13h16"/>', "Jobs in Boston", jobs, true) +
+            hrow('<circle cx="12" cy="7.5" r="3.2"/><path d="M5.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6"/>', "Working residents", res, false) + '</div>' +
+          '<p class="sk-fig">That is <b>' + hr.toFixed(1) + '</b> jobs for every working resident.</p></div>';
       return '<div class="seal-keys">' +
         /* the comparison first (2026-11-08, Nil); the population anchor's card went with it, the comparison's
            population row saying the same */
         whoSnapHtml(window.whoCompareSnap && window.whoCompareSnap()) +
-        /* the second card in the first's order (2026-11-08, Nil: "make sure the title and big font text is similar to
-           the first card, its order etc"): the question and its head on top, the needle under them, its reading last */
-        '<div class="seal-key seal-key--dial"><div class="sk-body"><p class="sk-eyebrow"><span class="sk-ico">' + ICO_CITY + '</span>Business or residential admin?</p>' +
-          '<p class="sk-head">' + (zone === "bal" ? "Boston Admin is balanced: as many commute in as out" : "Boston Admin is a " + ZW[zone] + " admin") + '</p></div>' +
-          '<div class="sk-viz sk-viz--dial">' + dial + '</div>' +
-          '<p class="sk-fig">' + ratio.toFixed(1) + ' commute in for every one who commutes out</p></div>' +
+        hub +
         '</div>';
     },
     /* What do my metro and I produce? closes on its two halves, each drawn as the anchor's ranked bars above (2026-10-28,
@@ -18932,7 +19003,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       '<span class="wt-pgrp">' + BAL.peers.map(p => '<button type="button" class="wt-peer" data-set="admin" data-p="' + pshort(p[0]) + '" aria-pressed="' + peerOn(p) + '" style="--pc:var(--pc-' + pslug(p[0]) + ')"><i aria-hidden="true"></i><span class="wt-pl" data-t="' + p[0].replace(",", "") + '">' + p[0].replace(",", "") + '</span></button>').join("") + '</span>' +
       '</p>';
     const TOP = 56;  /* over the plot: the zones' names, Boston's name over its line, whose top meets the longest bar; 48 until the heading went (2026-12-01) and the shade took its room */
-    function histLayout(Wd, Hd){
+    function histLayout(Wd, Hd, full){
       const plotW = Math.max(0, Wd - 32); if (!(plotW > 0) || !(Hd > 0)) return null;
       /* read business first (2026-11-09, Nil: "make the order business, balance and residence", as the Venn's dots run
          commute in, both, commute out): the axis runs from the most jobs per working resident on the left to the fewest */
@@ -18943,26 +19014,31 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       const la = Math.max(lo.length, hi.length), right = 16 + plotW;
       /* under the plot: the ticks (17) and the ends' words */
       const below = 17 + 17 * la + 14;
-      const plotH = Math.max(24, Hd - TOP - below), base = TOP + plotH;
-      return { Wd, plotW, plotH, base, x, one, lo, hi, la, right, y: c => base - c / MAX22 * plotH };
+      /* the full view (the View study's opt-2, the chart filling the panel) keeps a row under the zones' names for their shares */
+      const top = full ? TOP + 18 : TOP;
+      const plotH = Math.max(24, Hd - top - below), base = top + plotH;
+      /* in the full view the bars stop at three fifths of the plot (2026-12-01, Nil: "make the bars shorter so that you will
+         have more space for the labels"): Boston's, the peers' and a found admin's names stand over them, on their lines */
+      const barH = full ? Math.round(plotH * .6) : plotH;
+      return { Wd, plotW, plotH, base, x, one, lo, hi, la, right, top, full: !!full, y: c => base - c / MAX22 * barH };
     }
     function histSvg(L){
-      const x = L.x, base = L.base, right = 16 + L.plotW, B = x(BAL.me);
+      const x = L.x, base = L.base, right = 16 + L.plotW, B = x(BAL.me), TOP = L.top;
       let h = '';
       /* Boston's zone shaded behind its bars and its name, as the scatters shade the class a place is in; the zones are
          named over the plot (2026-12-01, Nil: "write business hub, balanced, and residential hub"), and every name keeps to
          its side of the shade's edges (2026-12-01, Nil: "make sure business hub and other labels would stay in the
-         highlighted region"): Boston's zone's name in the middle of the shade, at least ZP in from its edges, the other
+         highlighted region"): Boston's zone's name in the middle of the shade, at least ZPD in from its edges, the other
          two outside it, at their zones' middles where there is room, else slid toward the plot's end. The three names are
          all full or all short ("Business hub" or "Business"), whichever keeps Boston's inside the shade and leaves out
          fewer; a name with no room is left out, the narrowest zone's first: the bars' colours and the axis words name
          its zone (as the 2026-11-08 review had it). Boston's zone is named larger and bolder once the highlight is on,
          so its room is kept at that size from the start */
-      const ZS = { bus: [16, x(1.25)], bal: [x(1.25), x(.8)], res: [x(.8), right] }, zx = ZS[MEZ], ZP = 6, ZG = 10, ZY = 22;
+      const ZS = { bus: [16, x(1.25)], bal: [x(1.25), x(.8)], res: [x(.8), right] }, zx = ZS[MEZ], ZPD = 6, ZG = 10, ZY = 22;
       const zw = (t, k) => k === MEZ ? tw(t, 16, 700) : tw(t, 14, 600), mine = k => k === MEZ ? " is-mine" : "";
       const placeZ = T => {
         const mw = zw(T[MEZ], MEZ), mid = (zx[0] + zx[1]) / 2, at = { [MEZ]: mid - mw / 2 };
-        const fits = zx[1] - zx[0] - mw >= 2 * ZP, l0 = Math.min(zx[0], mid - mw / 2), r0 = Math.max(zx[1], mid + mw / 2);
+        const fits = zx[1] - zx[0] - mw >= 2 * ZPD, l0 = Math.min(zx[0], mid - mw / 2), r0 = Math.max(zx[1], mid + mw / 2);
         /* the others in a run left of the shade or right of it, left to right, each as near its zone's middle as the run allows */
         const run = (ks, a0, b0) => { ks = ks.slice();
           const w = k => zw(T[k], k), room = () => ks.reduce((t, k) => t + w(k), 0) + ZG * Math.max(0, ks.length - 1) <= b0 - a0;
@@ -18972,16 +19048,19 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
           for (let i = a.length - 1; i >= 0; i--) a[i] = Math.min(a[i], i === a.length - 1 ? b0 - w(ks[i]) : a[i + 1] - ZG - w(ks[i]));
           ks.forEach((k, i) => { at[k] = a[i]; }); };
         const ORD = ["bus", "bal", "res"], me = ORD.indexOf(MEZ);
-        run(ORD.slice(0, me), 16, l0 - ZP); run(ORD.slice(me + 1), r0 + ZP, right);
+        run(ORD.slice(0, me), 16, l0 - ZPD); run(ORD.slice(me + 1), r0 + ZPD, right);
         return { T, at, fits, n: Object.keys(at).length };
       };
       const FULLZ = placeZ({ bus: "Business hub", bal: "Balanced", res: "Residential hub" }), SHORTZ = placeZ({ bus: "Business", bal: "Balanced", res: "Residential" });
       const ZN = FULLZ.fits && (!SHORTZ.fits || FULLZ.n >= SHORTZ.n) ? FULLZ : SHORTZ;
       h += '<rect class="rh-mine" x="' + q(zx[0]) + '" y="0" width="' + q(Math.max(0, zx[1] - zx[0])) + '" height="' + q(base) + '"/>';
       ["res", "bal", "bus"].forEach(k => { if (ZN.at[k] != null) h += '<text class="rh-zone rh-zone--' + k + mine(k) + '" x="' + q(ZN.at[k] + zw(ZN.T[k], k) / 2) + '" y="' + ZY + '" text-anchor="middle">' + ZN.T[k] + '</text>'; });
+      /* the full view: under each name, its zone's share of the admins, where it keeps to the name's width or the zone's */
+      if (L.full) ["res", "bal", "bus"].forEach(k => { if (ZN.at[k] == null) return; const t = ZP[k] + "% of admins", w = tw(t, 13, 400), nw = zw(ZN.T[k], k), c = ZN.at[k] + nw / 2;
+        if (w <= nw || (c - w / 2 >= ZS[k][0] + 2 && c + w / 2 <= ZS[k][1] - 2)) h += '<text class="rh-zshare" x="' + q(c) + '" y="' + (ZY + 17) + '" text-anchor="middle">' + t + '</text>'; });
       /* Boston's own bin is split at its line, so the full blue starts where the bracket does and holds the bracket's share */
       C22.forEach((c, i) => { const a = Math.min(x(edge(i)), x(edge(i + 1))), b = Math.max(x(edge(i)), x(edge(i + 1))), y = L.y(c), z = zoneOf(Math.sqrt(edge(i) * edge(i + 1))), me = edge(i) < BAL.me && BAL.me < edge(i + 1);
-        const bar = (x0, x1, beyond) => '<rect data-i="' + i + '" class="rh-bar rh-bar--' + z + mine(z) + (beyond ? ' rh-bar--beyond' : '') + '" x="' + q(x0) + '" y="' + q(y) + '" width="' + q(Math.max(0, x1 - x0)) + '" height="' + q(base - y) + '"/>';
+        const bar = (x0, x1, beyond) => '<rect data-i="' + i + '" class="rh-bar rh-bar--' + z + mine(z) + (beyond ? ' rh-bar--beyond' : '') + '" style="--i:' + i + '" x="' + q(x0) + '" y="' + q(y) + '" width="' + q(Math.max(0, x1 - x0)) + '" height="' + q(base - y) + '"/>';
         h += me ? bar(a + .5, B - .5, true) + bar(B + .5, b - .5, false) : bar(a + .5, b - .5, edge(i) >= BAL.me); });
       h += '<line class="rh-base" x1="16" x2="' + q(right) + '" y1="' + q(base) + '" y2="' + q(base) + '"/>' +
         '<line class="rh-one" x1="' + q(L.one) + '" x2="' + q(L.one) + '" y1="' + TOP + '" y2="' + q(base + 4) + '"/>';
@@ -18992,16 +19071,18 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       h += words("rh-arr--hi", L.hi, L.one - 8, "end") + words("rh-arr--lo", L.lo, L.one + 8, "start");
       /* Boston's line and name; the bracket over the places beyond it with their share, in the short form where the room is small */
       /* Boston's name and its info mark stay inside the shade too (2026-12-01): left of its line where they fit, else right
-         of it, else over the line, held ZP in from the shade's edges (centred on the shade where even that is too narrow) */
+         of it, else over the line, held ZPD in from the shade's edges (centred on the shade where even that is too narrow) */
       const meW = tw("Boston " + fx1(BAL.me), 15, 700) + 4 + INFO;  /* drawn at 15px (.rh-me-t, the Under study's size) */
-      const meL = Math.max(16, Math.min(right - meW, B - 8 - meW >= zx[0] + ZP ? B - 8 - meW : B + 8 + meW <= zx[1] - ZP ? B + 8 :
-        meW + 2 * ZP > zx[1] - zx[0] ? (zx[0] + zx[1] - meW) / 2 : Math.max(zx[0] + ZP, Math.min(zx[1] - ZP - meW, B - meW / 2))));
+      const meL = Math.max(16, Math.min(right - meW, B - 8 - meW >= zx[0] + ZPD ? B - 8 - meW : B + 8 + meW <= zx[1] - ZPD ? B + 8 :
+        meW + 2 * ZPD > zx[1] - zx[0] ? (zx[0] + zx[1] - meW) / 2 : Math.max(zx[0] + ZPD, Math.min(zx[1] - ZPD - meW, B - meW / 2))));
       /* the peer average and the peers chosen (2026-11-08, Nil: the peers drawn as the peer average is): each a line
          from its name down to the baseline, the average dashed in its ink, a peer solid in its colour; the name beside
          the top of its line, left where it fits, else right, on the first row (12 under the plot's top, then every 17) where it meets no other name,
          one crossing no line already drawn through that row (Boston's included) preferred within the first three rows */
       const mks = (avgOn() ? [{ v: BAL.avg, pre: "Peer average ", cls: "rh-pa", tcls: "rh-pa-t", w0: 400, col: "" }] : [])
         .concat(BAL.peers.map((p, j) => [p, j]).filter(([p]) => peerOn(p)).map(([p, j]) => ({ v: p[1], pre: pshort(p[0]) + " ", cls: "rh-pl", tcls: "rh-pl-t", w0: 600, col: "var(--pc-" + pslug(p[0]) + ")", j })))
+        /* an admin found through the full view's search box, drawn as a peer is, its line in ink */
+        .concat(found ? [{ v: found.v, pre: found.name + " ", cls: "rh-fd", tcls: "rh-fd-t", w0: 600, col: "" }] : [])
         .sort((a, b) => a.v - b.v);
       const placed = [], lines0 = [{ x: B, row: -1 }];
       mks.forEach(m => { const S = x(m.v), w = tw(m.pre, 13, m.w0) + tw(fx1(m.v), 13, 700);
@@ -19033,7 +19114,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
        each zone named with its share, Boston's mark saying only 2.1 (its card says what that is), the peer average and
        the peers chosen through the chips as lines, as the histogram draws them. The zones count the 44 bins by their
        middles, so the shares are close, not exact (a bin can straddle 0.8 or 1.25) */
-    let look = "hist";
+    let look = "hist", found = null;
     const ZK = ["res", "bal", "bus"], ZC = { res: 0, bal: 0, bus: 0 };
     BAL.counts.forEach((c, i) => { ZC[zoneOf(Math.pow(10, -1 + (i + .5) * 2 / BAL.counts.length))] += c; });
     /* whole percents that add to 100 (largest remainder) */
@@ -19185,7 +19266,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     }
     function drawHist(H){
       const Wp = H.box.clientWidth, Hp = H.box.clientHeight; if (!Wp || !Hp) return;
-      const s = scale(), L = (look === "zones" ? zonesLayout : look === "strip" ? stripLayout : histLayout)(Wp / s, Hp / s); if (!L) return; H.L = L; size(H.svg, Wp, Hp, s);
+      const s = scale(), L = (look === "zones" ? zonesLayout : look === "strip" ? stripLayout : histLayout)(Wp / s, Hp / s, !!H.box.closest(".hist-open")); if (!L) return; H.L = L; size(H.svg, Wp, Hp, s);
       H.svg.innerHTML = look === "zones" ? zonesSvg(L) : look === "strip" ? stripSvg(L) : histSvg(L); H.svg.setAttribute("aria-label", ARIA_H()); H.key = null; H.tip.hidden = true;
     }
     function draw(){ if (!on) return; ensure(); drawVenn(); hists.forEach(drawHist); }
@@ -19217,7 +19298,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         H.tip.style.top = q(key[0] === "m" ? Math.max(oy, Math.min(oy + H.box.clientHeight - H.tip.offsetHeight, hb.top - pr.top)) : oy + (L.look === "strip" ? (L.sb + 10) * s : 4)) + "px"; H.svg.classList.toggle("is-me", key[0] === "m"); return; }
       if (key[0] === "b"){ const a = edge(n), b = edge(n + 1); H.svg.querySelectorAll('.rh-bar[data-i="' + n + '"]').forEach(r => r.classList.add("is-on"));
         showTip(H.tip, tipHtml(FULL(C22[n]) + (C22[n] === 1 ? " admin" : " admins"), [["Jobs per working resident", n === 0 ? "up to " + b.toFixed(2) + "\u00d7" : n === NB - 1 ? a.toFixed(2) + "\u00d7 or more" : a.toFixed(2) + "\u00d7 to " + b.toFixed(2) + "\u00d7"]]));
-        H.tip.style.left = q(ox + Math.max(0, Math.min(Math.max(L.x(a), L.x(b)) * s + 8, H.box.clientWidth - H.tip.offsetWidth))) + "px"; H.tip.style.top = q(oy + TOP * s) + "px"; return; }
+        H.tip.style.left = q(ox + Math.max(0, Math.min(Math.max(L.x(a), L.x(b)) * s + 8, H.box.clientWidth - H.tip.offsetWidth))) + "px"; H.tip.style.top = q(oy + ((H.L && H.L.top) || TOP) * s) + "px"; return; }
       const pr = BAL.peers[n]; showTip(H.tip, tipHtml(pr[0], [["Jobs per working resident", fx1(pr[1]) + "\u00d7"]]));
       H.tip.style.left = q(ox + Math.max(0, Math.min(L.x(pr[1]) * s + 8, H.box.clientWidth - H.tip.offsetWidth))) + "px";
       H.tip.style.top = q(oy + Math.max(0, L.base * s - H.tip.offsetHeight - 16)) + "px";
@@ -19305,7 +19386,10 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     function setLook(v){ if (!/^(zones|hist|strip)$/.test(v)) return; look = v;
       document.querySelectorAll(".who-ref-dist").forEach(d => { d.dataset.look = v; }); document.querySelectorAll(".wt-look-opt").forEach(sl => { sl.value = v; });
       hists.forEach(H => { if (H.key) hHover(H, null); drawHist(H); }); }
-    window.whoFlowsRef = { show, play, still, stop, histHtml: () => DIST(), addHist, drawHists: () => hists.forEach(drawHist), look: () => look, setLook };
+    window.whoFlowsRef = { show, play, still, stop, histHtml: () => DIST(), addHist, drawHists: () => hists.forEach(drawHist), look: () => look, setLook,
+      /* for the full view's search box: the peers and their numbers, and the admin it found (null to clear) */
+      stats: () => ({ n: BAL.n, above: ABOVE, me: BAL.me }),
+      peers: () => BAL.peers.slice(), setFound: f => { found = f && isFinite(f.v) ? { name: String(f.name), v: +f.v } : null; hists.forEach(drawHist); } };
   })();
   /* ---- Who are you?: opt-2's first commuting beat as a rectangle Venn
      (2026-10-20, Nil). The "Groups" study in beat A's counter: opt-1 the
@@ -19644,7 +19728,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     function best(Wd, B, g){
       /* the dots are capped near opt-1's size (2026-10-20, Nil: "the dots don't need to be that big"); a short panel
          shrinks them, a phone keeps its own cap */
-      const pW = Math.min(phone() ? 9 : 14, (Wd - 2) / g.colsApart);
+      /* the View study's opt-2 gives the dots the panel: they may grow to 20 (host.dataset.big, set by the beat) */
+      const pW = Math.min(phone() ? 9 : host.dataset.big ? 20 : 14, (Wd - 2) / g.colsApart);
       /* the out part's name stands right of its part: in "full" the pitch leaves it room */
       reg.out.style.maxWidth = reg.in.style.maxWidth = "none"; const outW = reg.out.querySelector(".vn-n").offsetWidth;
       let L = null;
@@ -19695,7 +19780,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
            phone, a short panel), 6 rows or more and dots within a twentieth of the pick's, and only for a figure a
            twentieth wider */
         const big = !phone() && pick.p >= 10;
-        const wide = pool.filter(c => c.g.R >= (big ? 8 : 6) && c.p >= (big ? Math.max(10, .75 * pMax) : .95 * pick.p));
+        const wide = pool.filter(c => c.g.R >= (big ? 8 : 6) && c.p >= (big ? Math.max(10, (host.dataset.big ? .92 : .75) * pMax) : .95 * pick.p));
         if (wide.length){ const w = wide.reduce((a, b) => b.g.colsT * b.p > a.g.colsT * a.p + .5 ? b : a);
           if (big || w.g.colsT * w.p > pick.g.colsT * pick.p * 1.05) pick = w; }
       }
@@ -19783,6 +19868,21 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
           timers.push(setTimeout(() => { colour(true); setVn("named"); host.dataset.stage = "sorted"; if (stale){ stale = false; still(); } }, 250)); };
         raf = requestAnimationFrame(tick);
       }, +host.dataset.hold || 900));
+    }
+    /* the View study's opt-2 steps (2026-12-01): the crossing alone, from the two groups apart to the three parts named,
+       slower than play()'s, with no wait before it; the steps' row holds the frames either side of it */
+    function slide(){
+      stop(); pinned = null; build(); const L = layout(); if (!L) return; size(L); host.dataset.played = "1";
+      if (reduce()){ draw(L, 1); colour(true); setVn("named"); host.dataset.stage = "sorted"; return; }
+      host.classList.add("no-fade"); draw(L, 0); colour(false); setVn("apart"); host.dataset.stage = "all";
+      void host.offsetWidth; host.classList.remove("no-fade");
+      setVn("moving"); host.dataset.stage = "colour";
+      const t0 = performance.now(), dur = 2000;
+      const tick = now => { const u = Math.min(1, (now - t0) / dur); draw(L, ease(u));
+        if (u < 1){ raf = requestAnimationFrame(tick); return; }
+        raf = 0; setVn("met");
+        timers.push(setTimeout(() => { timers = []; colour(true); setVn("named"); host.dataset.stage = "sorted"; if (stale){ stale = false; still(); } }, 350)); };
+      raf = requestAnimationFrame(tick);
     }
     /* before the beat arrives, and on a resize: the stage as it stands */
     function still(){
@@ -19873,7 +19973,10 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       if (k && tip && !tip.hidden && tip.dataset.k === k) hideTip(); else showTip(k, ev.clientX, ev.clientY); });
     { const pages = document.getElementById("pages"); if (pages) pages.addEventListener("scroll", hideTip, { passive: true }); }
     window.whoFlowsAlt = { on: () => isVenn() || isRef(), mode: () => mode, set, key: () => keyMode, setKey,
-      play: () => isRef() ? REF.play() : play(), still: () => isRef() ? REF.still() : still(), stop: () => { stop(); if (REF) REF.stop(); } };
+      play: () => isRef() ? REF.play() : play(), still: () => isRef() ? REF.still() : still(), stop: () => { stop(); if (REF) REF.stop(); },
+      /* the View study's opt-2 steps: a frame held (0 apart, 2 named), the crossing, whether it is under way, letting go */
+      steps: () => isVenn(), frame: i => { if (isVenn()) show(i); }, slide: () => { if (isVenn()) slide(); },
+      busy: () => !!raf || timers.length > 0, unpin: () => { pinned = null; } };
     /* the labels are measured: lay out again once the web fonts are in (still() waits for a slide under way) */
     if (document.fonts){ const refit = () => { if (isVenn() && built) still(); };
       document.fonts.ready.then(refit); if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", refit); }
@@ -19911,6 +20014,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       const eye = sec && sec.querySelector(":scope > .ct-eyebrow"); if (!eye || eye.querySelector(".mi-studies")) return;
       const st = document.createElement("div"); st.className = "mi-studies";
       const ROW = {
+        /* the histogram always under the dots, or opened from the words (2026-12-01) */
+        view: '<label class="mi-study mi-study--keep"><span>View</span><select class="wt-view-opt" aria-label="Whether the histogram is always shown"><option value="1">opt-1 Histogram under the dots</option><option value="2">opt-2 The crossing step by step, histogram on request</option><option value="3">opt-3 Two beats: the dots step by step, then the histogram</option></select></label>',
         /* the Venn's dot key (2026-11-02): where "One dot is about 2K people" stands, with its dot */
         dotkey: '<label class="mi-study"><span>Dot key</span><select class="wt-dotkey-opt" aria-label="Where the dot key stands"><option value="row">1 Row, right end</option><option value="foot">2 Under the figure</option><option value="note">3 Before Play again</option></select></label>',
         /* opt-2's first beat: the three groups as circles, or as a rectangle Venn (2026-10-20) */
@@ -19932,6 +20037,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       if (bw){ bw.value = blueWay; bw.addEventListener("change", () => setBlue(bw.value)); }
       const ks = st.querySelector(".wt-dotkey-opt");
       if (ks){ if (window.whoFlowsAlt && window.whoFlowsAlt.key) ks.value = window.whoFlowsAlt.key(); ks.addEventListener("change", () => { if (window.whoFlowsAlt && window.whoFlowsAlt.setKey) window.whoFlowsAlt.setKey(ks.value); }); }
+      const vs = st.querySelector(".wt-view-opt");
+      if (vs){ vs.value = window.whoViewAlt ? window.whoViewAlt.mode() : ((location.search.match(/[?&]view=([23])\b/) || [])[1] || VIEW_DEFAULT); vs.addEventListener("change", () => { if (window.whoViewAlt) window.whoViewAlt.set(vs.value); }); }
       const us = st.querySelector(".wt-under-opt");
       if (us){ if (window.whoUnderAlt) us.value = window.whoUnderAlt.mode(); us.addEventListener("change", () => { if (window.whoUnderAlt) window.whoUnderAlt.set(us.value); }); }
       const ls = st.querySelector(".wt-look-opt");
@@ -19941,7 +20048,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       btn.addEventListener("click", () => { const open = panel.hidden; panel.hidden = !open; btn.setAttribute("aria-expanded", String(open)); });
       document.addEventListener("click", ev => { if (!st.contains(ev.target) && !panel.hidden){ panel.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
     }
-    const studies = () => { study(secA, ["groups", "under", "look", "dotkey"], ""); study(secB, ["blue"], "B"); };
+    const studies = () => { study(secA, ["view", "groups", "under", "look", "dotkey"], ""); study(secB, ["blue"], "B"); };
     studies(); setTimeout(studies, 0);
     /* the flow graphic, the day's totals in and out of Boston: in opt-2 it
        closes beat A once the dots have landed (showEnd); in opt-1 (Nil,
@@ -20000,7 +20107,10 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         '<li>' + ico('<path d="M4 8h16v11H4zM9 8V5.5h6V8M4 13h16"/>') + '<span><b>' + fmtN(JOBS) + '</b> jobs in <span class="city-short">Boston</span></span></li>' +
         '<li>' + ico('<circle cx="12" cy="7.5" r="3.2"/><path d="M5.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6"/>') + '<span><b>' + fmtN(RES) + '</b> working residents</span></li>' +
       '</ul>' +
-      '<p class="who-why-sum">That is <b>' + RATIO.toFixed(1) + '</b> jobs for every working resident.</p>';
+      '<p class="who-why-sum">That is <b>' + RATIO.toFixed(1) + '</b> jobs for every working resident.</p>' +
+      /* the View study's opt-2: the block is the door to the histogram, its cue as beat 1's rows have it */
+      '<button type="button" class="who-why-go" aria-expanded="false" hidden><span class="who-why-open">Compare</span><span class="who-why-close">Close chart</span>' +
+        '<svg class="who-why-chart" viewBox="0 0 18 18" width="18" height="18" fill="none" aria-hidden="true"><path d="M2.5 2v13.5H16" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path class="o" d="M4.6 13.3V10h2.2v3.3zM8.1 13.3V5.6h2.2v7.7zM11.6 13.3V8.2h2.2v5.1z"/></svg></button>';
     lede2.after(why);
     /* no map stands beside this beat, so no Map | Table choice either */
     secA.querySelectorAll(":scope > .who-view-ctl").forEach(c => c.remove());
@@ -20055,7 +20165,16 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     /* the Under study (2026-11-04): opt-4's histogram under the dots, in the panel and in the column as the bars stand */
     const REFH = window.whoFlowsRef && window.whoFlowsRef.histHtml ? window.whoFlowsRef : null;
     let under = REFH ? (location.search.match(/[?&]under=(bars|hist)\b/) || [, UNDER_DEFAULT])[1] : "bars";
-    const histHtml = col => '<div class="fl-detail fl-detail--hist' + (col ? ' fl-detail--col' : '') + '">' + REFH.histHtml() + '</div>';
+    /* the panel's copy carries a bar for the full view (the View study's opt-2): back to the dots, and a search box */
+    const histBar = '<div class="fl-hist-bar"><button type="button" class="dd-fig-back fl-hist-back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 8H3M7 4 3 8l4 4"/></svg>Back to the dots</button>' +
+      '<div class="sc-find fl-find"><label class="vh" for="flFind">Find an admin</label><div class="sc-find-box"><svg class="sc-find-ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.75" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' +
+      '<input type="text" id="flFind" role="combobox" aria-expanded="false" aria-controls="flFindList" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Find an admin">' +
+      '<button type="button" class="sc-find-clear" hidden>Clear</button><ul class="sc-find-list" id="flFindList" role="listbox" hidden></ul></div></div></div>';
+    /* over the open chart, its title and its takeaway (2026-12-01, Nil: "Put a title to the graph, a takeaway etc") */
+    const HS = REFH && REFH.stats ? REFH.stats() : null;
+    const histHead = HS ? '<div class="fl-hist-head"><p class="fl-hist-title">Jobs for every working resident, in ' + HS.n.toLocaleString("en-US") + ' US admins</p>' +
+      '<p class="fl-hist-take"><span class="city-short">Boston</span> has <b>' + HS.me.toFixed(1) + '</b>, more than ' + (100 - HS.above) + '% of them.</p></div>' : '';
+    const histHtml = col => '<div class="fl-detail fl-detail--hist' + (col ? ' fl-detail--col' : '') + '">' + (col ? '' : histBar) + histHead + REFH.histHtml() + '</div>';
     if (REFH) panel.insertAdjacentHTML("beforeend", histHtml(false));
     const door = document.createElement("button"); door.type = "button"; door.className = "pv-open pv-open--frame"; door.setAttribute("data-present", "");
     door.title = "Present the figure full screen (P)"; door.innerHTML = ICON_PRES + "<span>Present</span>"; panel.appendChild(door);
@@ -20063,6 +20182,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     /* on a phone the panel is the band and holds the dots alone: the details stand in the column */
     panel.insertAdjacentHTML("afterend", detailHtml(true));
     if (REFH) panel.nextElementSibling.insertAdjacentHTML("afterend", histHtml(true));
+    lede2.after(why);   /* the statement stays the words' last block, over the column's charts where they stand in the column */
     [panel.querySelector(".fl-detail"), panel.nextElementSibling].forEach(d => { if (d && d.classList.contains("fl-detail")) barTips(d); });
     const underBlocks = () => ({ bars: [panel.querySelector(":scope > .fl-detail:not(.fl-detail--hist)"), panel.parentElement.querySelector(":scope > .fl-detail--col:not(.fl-detail--hist)")],
       hist: [panel.querySelector(":scope > .fl-detail--hist"), panel.parentElement.querySelector(":scope > .fl-detail--hist.fl-detail--col")] });
@@ -20079,6 +20199,185 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       applyUnder(); fig.still();
     }
     window.whoUnderAlt = { mode: () => under, set: setUnder };
+    /* ---- the View study (2026-12-01, Nil: "Make the histogram optional view, similar to scatter plots in the first beat. On
+       the left side, put a similar feature that will open the histogram on the vis side ... since there will be more
+       space, you can put fun admin search box ... more space to show the venn diagram as well, detail it"). opt-2: the
+       panel holds the dots alone, larger, with the two share bars under them; the statement in the words is the door
+       ("Compare", then "Close chart", as beat 1's rows); open, the histogram fills the panel, its bars growing in, each
+       zone with its share of the admins, a search box to find an admin and mark it, the peers' chips under it. Under
+       1200 the histogram opens in the column, under the statement. opt-1 is the beat as it was */
+    let view = (REFH && (location.search.match(/[?&]view=([23])\b/) || [])[1]) || VIEW_DEFAULT, histOpen = false, growT = 0;
+    /* ---- opt-3 (2026-12-01, Nil: "there will be two beats for this. The first beat will be the diagram, the second beat
+       will be the histogram. In the first beat ... detail the venn diagram as animation. First, show there are x many
+       working resident in Boston. then show that many commutes out and that many stays. Then, that many commutes into
+       boston to show x many jobs in Boston. use icons, go slow, have an animation pause and show the frames for user to
+       go through"). Both beats stand in this one block, so the page's count of beats and its map hand-off are untouched:
+       the second beat's words (.fl-b2) come up a screen lower in the column, and the panel turns from the dots to the
+       histogram as they reach it (the open chart of opt-2, opened by the scroll, not by a door).
+       The dots' four steps are read off the figure's last frame: each step shows more of it (host.dataset.step, the
+       rules beside .fl-steps), a sentence with its icon says what it shows, and the reader can stop it and take any
+       step from the row under it. It holds each step about three and a half seconds */
+    const b2 = document.createElement("div"); b2.className = "fl-b2";
+    b2.innerHTML = '<h2 class="fl-b2-h">What kind of place is <span class="city-short">Boston</span>?</h2>' +
+      '<p class="lede">Places with many more jobs than working residents are business hubs. Places with fewer are residential hubs.</p>';
+    why.before(b2);
+    /* the steps' row, shared by opt-3 (the dots step by step) and opt-2 (the crossing, explained): a sentence with its
+       icon over Play or Pause and the numbered steps; the reader can stop it and take any step. cfg.attr names the
+       figure's data attribute the CSS reads; cfg.show moves the figure itself where a step needs more than CSS */
+    const person = '<circle cx="12" cy="7.5" r="3.2"/><path d="M5.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6"/>', brief = '<path d="M4 8h16v11H4zM9 8V5.5h6V8M4 13h16"/>';
+    const reduce3 = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function makeSteps(cfg){
+      const N = cfg.say.length - 1; let n = 0, timer = 0, playing = false;
+      const el = document.createElement("div"); el.className = "fl-steps" + (cfg.cls ? " " + cfg.cls : ""); el.hidden = true;
+      el.innerHTML = '<p class="fl-step-say" aria-live="polite"></p><div class="fl-step-ctl" role="group" aria-label="' + cfg.label + '">' +
+        '<button type="button" class="fl-step-play"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path class="pl" d="M4.5 3v10l8.5-5z"/><path class="pa" d="M4 3h3v10H4zM9 3h3v10H9z"/></svg><span></span></button>' +
+        cfg.names.map((t, k) => k ? '<button type="button" class="fl-step-n" data-n="' + k + '"><i>' + k + '</i>' + t + '</button>' : '').join("") + '</div>';
+      fig.host.after(el);
+      const say = el.querySelector(".fl-step-say"), playB = el.querySelector(".fl-step-play"), nums = [...el.querySelectorAll(".fl-step-n")];
+      const sync = () => { playB.classList.toggle("is-playing", playing); playB.querySelector("span").textContent = playing ? "Pause" : n >= N ? "Play again" : "Play";
+        nums.forEach(b => { const on = +b.dataset.n === n; b.classList.toggle("is-on", on); if (on) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }); };
+      const base = () => { fig.circles.forEach((c, i) => { if (fig.dots[i]) c.dataset.k = fig.dots[i].k; }); if (cfg.base) cfg.base(); };
+      /* anim: the step is reached by playing on from the one before it (the figure may move there rather than jump) */
+      const set = (k, anim) => { const was = n; n = Math.max(1, Math.min(N, k)); fig.host.dataset[cfg.attr] = String(n);
+        if (say.dataset.n !== String(n)){ say.dataset.n = String(n); say.innerHTML = cfg.say[n]; }
+        if (cfg.show) cfg.show(n, was, !!anim); sync(); };
+      const clear = () => { clearTimeout(timer); timer = 0; };
+      const queue = () => { clear(); if (!playing) return; if (n >= N){ playing = false; sync(); return; } timer = setTimeout(() => { set(n + 1, true); queue(); }, cfg.hold[n] || 3500); };
+      return {
+        el,
+        on(){ el.hidden = false; base(); if (!n) set(reduce3() ? N : 1); else set(n); },
+        off(){ clear(); playing = false; n = 0; el.hidden = true; delete fig.host.dataset[cfg.attr]; delete say.dataset.n; if (cfg.off) cfg.off(); },
+        play(){ base(); if (reduce3()){ playing = false; clear(); set(N); return; } playing = true; n = 0; set(1); queue(); },
+        pause(){ playing = false; clear(); sync(); },
+        go(k){ playing = false; clear(); base(); set(k, k === n + 1); },
+        end(){ playing = false; clear(); if (n) set(N); },
+        toggle(){ if (playing) this.pause(); else if (n >= N) this.play(); else { playing = true; sync(); queue(); } },
+        wire(){ playB.addEventListener("click", () => this.toggle()); nums.forEach(b => b.addEventListener("click", () => this.go(+b.dataset.n))); } };
+    }
+    /* opt-3's four steps are read off the figure's last frame: each shows more of it (the rules beside .fl-steps) */
+    const steps = (() => {
+      const outI = '<path d="M9 5H5v14h4M11 12h9M16.5 8.5 20 12l-3.5 3.5"/>', inI = '<path d="M15 5h4v14h-4M4 12h9M9.5 8.5 13 12l-3.5 3.5"/>';
+      return makeSteps({ attr: "step", label: "The figure, step by step", hold: [], names: ["", "Residents", "Out or stay", "Coming in", "Jobs"],
+        say: [ "",
+          ico(person) + '<span><b>' + fmtN(RES) + '</b> working residents live in <span class="city-short">Boston</span>.</span>',
+          ico(outI) + '<span><b class="c-out">' + fmtN(OUT) + '</b> of them commute out. <b class="c-both">' + fmtN(BOTH) + '</b> stay and work in <span class="city-short">Boston</span>.</span>',
+          ico(inI) + '<span><b class="c-in">' + fmtN(IN) + '</b> more people commute in.</span>',
+          ico(brief) + '<span>That makes <b>' + fmtN(JOBS) + '</b> jobs in <span class="city-short">Boston</span>.</span>' ],
+        /* the figure's last frame under the steps: every dot in its place and colour, the parts named */
+        base(){ if (window.whoFlowsAlt && window.whoFlowsAlt.stop) window.whoFlowsAlt.stop();
+          fig.host.style.setProperty("--step-res", fig.COL.both); fig.host.dataset.stage = "sorted"; fig.host.dataset.played = "1"; fig.still(); },
+        off(){ fig.host.style.removeProperty("--step-res"); } });
+    })();
+    /* ---- opt-2's steps (2026-12-01, Nil: "opt-3 animation with its explainers work great. try to apply the same methods to
+       the existing venn diagram in opt-2. remove the bars here. the interaction still should be crossing, but try to add
+       explainers similar to opt-3"): the two groups cross as they always have, told in four steps. 1 the two groups apart,
+       the jobs and the working residents; 2 they slide together and cross, the overlap greys and the rest steps back;
+       3 the commuters in are named; 4 those who commute out, the whole figure. Each step's part in its colour, with the
+       icon its name carries in the figure; the part not yet told stays back (the rules beside .fl-steps--x) ---- */
+    const xsteps = (() => {
+      const F = window.FLOW_ICO || {}, A = () => window.whoFlowsAlt;
+      return makeSteps({ attr: "xs", cls: "fl-steps--x", label: "The two groups, step by step", hold: [0, 3500, 5200, 3800],
+        names: ["", "Two groups", "Crossing", "Commute in", "Commute out"],
+        say: [ "",
+          ico(brief) + '<span><b class="c-in">' + fmtN(JOBS) + '</b> jobs in <span class="city-short">Boston</span> and <b class="c-out">' + fmtN(RES) + '</b> working residents.</span>',
+          (F.both || '') + '<span>Where the two groups cross, <b class="c-both">' + fmtN(BOTH) + '</b> people live and work in <span class="city-short">Boston</span>.</span>',
+          (F.in || '') + '<span>The other <b class="c-in">' + fmtN(IN) + '</b> jobs go to people who commute in.</span>',
+          (F.out || '') + '<span><b class="c-out">' + fmtN(OUT) + '</b> working residents commute out to jobs elsewhere.</span>' ],
+        /* step 1 holds the first frame; 2 plays the crossing when reached from 1, else stands joined; 3 and 4 stand joined */
+        show(k, was, anim){ const a = A(); if (!a || !a.frame) return;
+          if (k === 1) a.frame(0);
+          else if (k === 2 && anim && was === 1) a.slide();
+          else if (fig.host.dataset.vn !== "named" || a.busy()) a.frame(2); },
+        off(){ const a = A(); if (a && a.unpin) a.unpin(); } });
+    })();
+    const crossOk = () => !!REFH && !!(window.whoFlowsAlt && window.whoFlowsAlt.steps && window.whoFlowsAlt.steps());
+    /* the steps the beat plays now, if any */
+    const stepsNow = () => view === "3" ? steps : view === "2" && crossOk() ? xsteps : null;
+    steps.wire(); xsteps.wire();
+    /* the dots play as their beat does: the built-in two-sets animation, or opt-3's steps */
+    const playFig = () => { const S = stepsNow(); if (S) S.play(); else fig.play(); };
+    const goBtn = why.querySelector(".who-why-go"), panelHist = panel.querySelector(":scope > .fl-detail--hist");
+    function applyView(){
+      const v2 = view === "2" && !!REFH, v3 = view === "3" && !!REFH, open = (v2 || v3) && histOpen, b = underBlocks();
+      secA.classList.toggle("fl-v2", v2); secA.classList.toggle("fl-v3", v3); panel.classList.toggle("hist-open", open); why.classList.toggle("is-pick", v2 && open);
+      if (v2 || v3) fig.host.dataset.big = "1"; else delete fig.host.dataset.big;   /* larger dots where they have the panel */
+      if (goBtn){ goBtn.hidden = !v2; goBtn.setAttribute("aria-expanded", String(open)); }
+      /* opt-2: no share bars since the crossing tells the parts (2026-12-01, Nil: "remove the bars here") */
+      if (v2){ b.bars.forEach(el => { if (el) el.hidden = true; }); b.hist.forEach(el => { if (el) el.hidden = !open; }); if (REFH) REFH.drawHists(); }
+      /* opt-3: no share bars; the panel's chart when its beat is up, the column's copy always (it shows only under 1200) */
+      else if (v3){ b.bars.forEach(el => { if (el) el.hidden = true; }); if (b.hist[0]) b.hist[0].hidden = !open; if (b.hist[1]) b.hist[1].hidden = false; if (REFH) REFH.drawHists(); }
+      else applyUnder();
+      const x2 = v2 && crossOk(); secA.classList.toggle("fl-xs", x2);
+      if (!v3) steps.off(); if (!x2) xsteps.off();
+      if (v3){ steps.on(); if (open) steps.pause(); }
+      else if (x2){ xsteps.on(); if (open) xsteps.pause(); }
+      else fig.still();
+    }
+    function setHistOpen(on){
+      on = !!on && (view === "2" || view === "3"); if (on === histOpen){ applyView(); return; }
+      histOpen = on; applyView();
+      /* the bars grow in from the baseline as the chart opens (not for reduced motion: the rule is under that query) */
+      clearTimeout(growT); document.querySelectorAll("#page-overview-flows .who-ref-dist").forEach(d => d.classList.toggle("rh-growing", on));
+      if (on) growT = setTimeout(() => document.querySelectorAll("#page-overview-flows .who-ref-dist").forEach(d => d.classList.remove("rh-growing")), 1100);
+      else if (REFH){ REFH.setFound(null); const fi = panel.querySelector("#flFind"); if (fi){ fi.value = ""; const c = panel.querySelector(".fl-find .sc-find-clear"); if (c) c.hidden = true; } }
+    }
+    function setViewOpt(v){
+      if (!/^[123]$/.test(v) || v === view || !REFH) return;
+      view = v; histOpen = false; document.querySelectorAll(".wt-view-opt").forEach(sel => { sel.value = view; });
+      const u = new URL(location.href); if (view === VIEW_DEFAULT) u.searchParams.delete("view"); else u.searchParams.set("view", view);
+      history.replaceState(null, "", u.pathname + u.search + u.hash);
+      setHistOpen(false); if (view === "3"){ aOn = true; steps.play(); b2check(); } else if (!hand){ aOn = true; playFig(); }
+    }
+    /* opt-3's second beat: the chart takes the panel once its words are well up the screen, and gives it back above that */
+    function b2check(){
+      if (view !== "3" || hand) return;
+      const want = matchMedia("(min-width:1200px)").matches && b2.getBoundingClientRect().top < innerHeight * .62;
+      if (want !== histOpen) setHistOpen(want);
+    }
+    { const pg = document.getElementById("pages"); let q3 = 0; if (pg) pg.addEventListener("scroll", () => { if (view === "3" && !q3) q3 = requestAnimationFrame(() => { q3 = 0; b2check(); }); }, { passive: true }); }
+    window.whoViewAlt = { mode: () => view, set: setViewOpt, open: setHistOpen, isOpen: () => histOpen };
+    document.querySelectorAll(".wt-view-opt").forEach(sel => { sel.value = view; });
+    why.addEventListener("click", () => { if (view === "2") setHistOpen(!histOpen); });
+    const backBtn = panel.querySelector(".fl-hist-back"); if (backBtn) backBtn.addEventListener("click", () => { setHistOpen(false); if (goBtn) goBtn.focus(); });
+    /* the search box: beat 1's finder (its classes and keys). The admins it knows: every US admin once
+       who-balance-admins-2024.js is built from the reference (window.WHO_BAL_ADMINS); until then the four peers and the
+       Boston-area admins the commuting map holds, whose jobs and working residents follow from their flows with Boston
+       and those flows' shares, so approximate (Cambridge 2.7 either way) */
+    (function(){
+      const box = panel.querySelector(".fl-find"); if (!box || !REFH) return;
+      const inp = box.querySelector("input"), list = box.querySelector(".sc-find-list"), clr = box.querySelector(".sc-find-clear");
+      const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), zname = v => v > 1.25 ? "Business hub" : v < .8 ? "Residential hub" : "Balanced";
+      let rows = null, all = false, shown = [], hi = -1;
+      const data = () => { if (rows) return rows; const src = window.WHO_BAL_ADMINS, seen = new Set(); rows = [];
+        const add = (name, st, v, size, peer) => { const k = name + "|" + st; if (seen.has(k) || !(v > 0) || !isFinite(v)) return; seen.add(k); rows.push({ name, st, v, size: size || 0, peer: !!peer, n: norm(name) }); };
+        REFH.peers().forEach(pr => { const a = pr[0].split(","); add(a[0].trim(), (a[1] || "").trim(), pr[1], 1e9, true); });
+        if (src && src.rows){ all = true; src.rows.forEach(a => add(a[0], a[1], a[2], a[3])); }
+        else { const g = window.WHO_COMMUTE_GEO, fs = g && g.places && g.places.features || [];
+          fs.forEach(f => { const q0 = f.properties; if (q0.inWorkers > 0 && q0.inShare > 0 && q0.outWorkers > 0 && q0.outShare > 0) add(q0.name, q0.state, (q0.outWorkers / q0.outShare) / (q0.inWorkers / q0.inShare), q0.outWorkers / q0.outShare); }); }
+        inp.placeholder = all ? "Find an admin" : "Find an admin near Boston"; return rows; };
+      const close = () => { list.hidden = true; inp.setAttribute("aria-expanded", "false"); inp.removeAttribute("aria-activedescendant"); hi = -1; };
+      const show = () => { const R = data(), qy = norm(inp.value.trim());
+        shown = (qy ? R.map(r => ({ r, k: r.n.startsWith(qy) ? 0 : r.n.split(/[\s-]/).some(w => w.startsWith(qy)) ? 1 : r.n.includes(qy) ? 2 : 9 })).filter(o => o.k < 9).sort((a, c) => a.k - c.k || c.r.size - a.r.size).map(o => o.r)
+          : R.slice().sort((a, c) => c.size - a.size)).slice(0, 8);
+        if (hi >= shown.length) hi = shown.length - 1;
+        list.innerHTML = shown.length ? shown.map((r, j) => '<li role="option" id="flFindOpt' + j + '" data-j="' + j + '"' + (j === hi ? ' aria-selected="true"' : '') + '><span>' + r.name + (r.st ? ', ' + r.st : '') + '</span><span class="sc-opt-pop">' + r.v.toFixed(1) + ', ' + zname(r.v).toLowerCase() + '</span></li>').join("")
+          : '<li class="sc-opt-none">' + (all ? "No US admin by that name." : "No admin by that name near Boston.") + '</li>';
+        list.hidden = false; inp.setAttribute("aria-expanded", "true"); if (hi >= 0) inp.setAttribute("aria-activedescendant", "flFindOpt" + hi); else inp.removeAttribute("aria-activedescendant"); };
+      const pick = r => { close();
+        /* a peer turns its chip on, as beat 1's finder does; any other admin is marked on the chart */
+        const T = window.whoTables && window.whoTables.admin;
+        if (r.peer && T){ T.on.add(r.name); if (T.render) T.render(); document.dispatchEvent(new CustomEvent("who:peers", { detail: { set: "admin" } })); inp.value = ""; clr.hidden = true; REFH.setFound(null); return; }
+        inp.value = r.name + (r.st ? ", " + r.st : ""); clr.hidden = false; REFH.setFound({ name: r.name, v: r.v }); };
+      inp.addEventListener("focus", show); inp.addEventListener("input", () => { hi = -1; show(); });
+      inp.addEventListener("keydown", ev => {
+        if (ev.key === "ArrowDown" || ev.key === "ArrowUp"){ ev.preventDefault(); if (list.hidden) show(); if (shown.length){ hi = (hi + (ev.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length; show(); } }
+        else if (ev.key === "Enter"){ if (!list.hidden && shown.length){ ev.preventDefault(); pick(shown[hi >= 0 ? hi : 0]); } }
+        else if (ev.key === "Escape"){ if (!list.hidden){ ev.stopPropagation(); close(); } } });
+      inp.addEventListener("blur", () => setTimeout(close, 150));
+      list.addEventListener("mousedown", ev => { const li = ev.target.closest("li[data-j]"); if (li){ ev.preventDefault(); pick(shown[+li.dataset.j]); } });
+      clr.addEventListener("click", () => { inp.value = ""; clr.hidden = true; REFH.setFound(null); inp.focus(); });
+    })();
+    applyView();
     document.querySelectorAll(".wt-under-opt").forEach(s => { s.value = under; });
     /* the panel is roomy on a desk (and in the presenter): the dots take a size up to fill it; the circles still compare by area */
     const fitK = () => { const stack = matchMedia("(max-width:899px)").matches && !wrap.classList.contains("is-presenting");
@@ -20371,6 +20670,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       laid = ""; finish();
     }
     async function handOffFromCard(){
+      { const S = stepsNow(); if (S) S.end(); }   /* opt-3 and opt-2: every dot shown and named before they fly */
+      if (histOpen) setHistOpen(false);   /* the View study's chart closes: the dots stand in the panel again, to fly */
       hand = true; const my = ++run2; laid = ""; wrap.classList.add("who-hand");
       const r = panel.getBoundingClientRect(), seen = r.bottom > 140 && r.top < innerHeight - 80;
       prepMap();
@@ -20448,18 +20749,18 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       wideMap();
       const r = panel.getBoundingClientRect(); if (!r.height) return;
       const dock = parseFloat(getComputedStyle(panel).top) || 0;
-      if (!aOn && !hand && (secA.classList.contains("is-on") || seenA() >= .5 || seen(fig.svg) >= .5)){ aOn = true; fig.play(); }
-      else if (aOn && !hand && r.top > innerHeight){ aOn = false; fig.reset(); }
+      if (!aOn && !hand && (secA.classList.contains("is-on") || seenA() >= .5 || seen(fig.svg) >= .5)){ aOn = true; playFig(); }
+      else if (aOn && !hand && r.top > innerHeight){ aOn = false; const S = stepsNow(); if (S) S.pause(); else fig.reset(); }
       /* the hand-off runs as the card starts to leave its dock, while its dots are all still on screen (2026-11-08,
          Nil: "I want to visibly see the nodes go and transition into those filled areas"); the beat is long enough
          that this comes only once the next beat's title is at the screen's foot (its min-height below) */
       if (!hand && r.top < dock - 8) handOffFromCard();
-      else if (hand && r.top >= dock - 1 && !secB.classList.contains("is-on")){ takeBack(); if (fig.host.dataset.stage !== "sorted"){ aOn = true; fig.play(); } else fig.still(); }
+      else if (hand && r.top >= dock - 1 && !secB.classList.contains("is-on")){ takeBack(); if (fig.host.dataset.stage !== "sorted"){ aOn = true; playFig(); } else fig.still(); }
     }
     const soon = () => { if (!q2) q2 = requestAnimationFrame(tick); };
     document.getElementById("pages").addEventListener("scroll", soon, { passive: true });
     addEventListener("resize", soon);
-    panel.querySelector(".who-fl-replay").addEventListener("click", () => { if (!hand){ aOn = true; fig.play(); } });
+    panel.querySelector(".who-fl-replay").addEventListener("click", () => { if (!hand){ aOn = true; playFig(); } });
     function setView(v, quiet){
       views.cur = v === "in" || v === "out" ? v : "net"; window.whoNetMode = views.cur;
       ctlN.querySelectorAll(".seg-btn").forEach(b => { const on = b.dataset.v === views.cur; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", String(on)); });
