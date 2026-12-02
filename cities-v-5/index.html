@@ -2397,7 +2397,7 @@
      docks within the content box) */
   @media (min-width:1200px){ #ovWrap #page-overview-flows.wide-beat.fl-v3{min-height:calc(var(--wide-h) + 200vh);} }
   .fl-v3 .fl-hist-back{visibility:hidden;}
-  .fl-v3 .who-fl-replay{display:none;}
+  .fl-v3 .who-fl-replay,.fl-v4 .who-fl-replay{display:none;}
   .fl-steps{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:20px;}
   .fl-steps[hidden]{display:none;}
   .fl-step-say{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;margin:0;font-size:18px;line-height:1.3;color:var(--ink);text-align:left;}
@@ -2426,12 +2426,32 @@
   .fl-xs .who-fl-replay{display:none;}
   .fl-step-say .vn-ico{flex:none;width:34px;height:24px;} .fl-step-say .vn-ico--both{width:20px;}
   .fl-step-say .vn-bld{stroke:var(--ink);} .fl-step-say .vn-arr--in{stroke:var(--flow-in);} .fl-step-say .vn-arr--out{stroke:var(--flow-out);}
-  .who-fl[data-xs] > svg circle{transition:opacity .7s ease, fill .8s ease;}
+  .who-fl[data-xs] > svg circle:not(.vn-twin){transition:opacity .7s ease, fill .8s ease;}
+  .who-fl.no-fade:is([data-xs],[data-step]) > svg circle{transition:none;}
   .who-fl[data-xs][data-vn="named"] :is(.vn-reg,.vn-brk){transition-delay:.15s;}
   .who-fl[data-xs="2"][data-vn="named"] > svg circle:is([data-k="in"],[data-k="out"]),
   .who-fl[data-xs="3"][data-vn="named"] > svg circle[data-k="out"]{opacity:.28;}
   .who-fl[data-xs="2"] :is(.vn-reg--in,.vn-reg--out,.vn-brk--in,.vn-brk--out),
   .who-fl[data-xs="3"] :is(.vn-reg--out,.vn-brk--out){opacity:0 !important;}
+  .who-fl[data-xs="2"] :is(.vn-reg--in,.vn-reg--out),.who-fl[data-xs="3"] .vn-reg--out{pointer-events:none !important;}
+  /* the play button keeps one width, so the steps beside it do not shift when it turns to Play again */
+  .fl-step-play{min-width:108px;justify-content:center;}
+  /* the phone's band (under 900, not presenting): the steps in one row by their numbers, the sentence smaller, both at
+     the left, clear of the Present door at the band's foot */
+  @media (max-width:899px){
+    #ovWrap:not(.is-presenting) .who-fl-panel > .fl-steps{align-items:flex-start;gap:6px;margin-top:6px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel .fl-step-say{justify-content:flex-start;min-height:0;font-size:15px;gap:8px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel .fl-step-say .who-why-ico{width:20px;height:20px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel .fl-step-say .vn-ico{width:28px;height:20px;} #ovWrap:not(.is-presenting) .who-fl-panel .fl-step-say .vn-ico--both{width:16px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel .fl-step-ctl{flex-wrap:nowrap;justify-content:flex-start;gap:4px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel :is(.fl-step-play,.fl-step-n){height:28px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel .fl-step-play{min-width:96px;margin-right:4px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel .fl-step-n{padding:0 10px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel .fl-step-t{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+    /* the band is short: while the steps tell the parts in their sentence, the parts' names over the dots give way, so the
+       dots keep their size (their brackets stay, in the parts' colours) */
+    #ovWrap:not(.is-presenting) #page-overview-flows:is(.fl-xs,.fl-v3,.fl-v4) .who-fl-panel .who-fl :is(.vn-reg,.vn-ldr){display:none;}
+  }
   @media (prefers-reduced-motion: reduce){ .who-fl[data-xs] > svg circle{transition:none;} }
   .fl-hist-head p{margin:0;}
   .fl-hist-title{font-size:var(--fig-title-size);font-weight:var(--fig-title-weight);line-height:1.3;color:var(--ink);}
@@ -9476,7 +9496,7 @@
 /* and ?voice=short (2026-12-01): section 1's Where does Boston Admin stand? in the takeaways' short sentences (the
    tables' ?table=band and ?table=lines went with their options the same day); ?b1map=wide, that beat's map as wide as the commuting beats' */
 /* and a fourth (2026-11-16): ?rest=frame|quiet|dash|faint, how "Neither live nor work in Boston" steps back in section 2's beat 4 */
-if (location.search){ const keep = [/[?&]b6=both\b/.test(location.search) ? "b6=both" : "", /[?&]deep=beats\b/.test(location.search) ? "deep=beats" : "", /[?&]dd=2\b/.test(location.search) ? "dd=2" : "", (location.search.match(/[?&](rest=(?:grey|frame|quiet|dash|faint))\b/) || [])[1] || "", /[?&]held=four\b/.test(location.search) ? "held=four" : "", /[?&]voice=long\b/.test(location.search) ? "voice=long" : "", /[?&]b1map=wide\b/.test(location.search) ? "b1map=wide" : "", (location.search.match(/[?&](view=[23])\b/) || [])[1] || "", (location.search.match(/[?&](rows=(?:slider|dumbbell|table|v2))\b/) || [])[1] || ""].filter(Boolean);
+if (location.search){ const keep = [/[?&]b6=both\b/.test(location.search) ? "b6=both" : "", /[?&]deep=beats\b/.test(location.search) ? "deep=beats" : "", /[?&]dd=2\b/.test(location.search) ? "dd=2" : "", (location.search.match(/[?&](rest=(?:grey|frame|quiet|dash|faint))\b/) || [])[1] || "", /[?&]held=four\b/.test(location.search) ? "held=four" : "", /[?&]voice=long\b/.test(location.search) ? "voice=long" : "", /[?&]b1map=wide\b/.test(location.search) ? "b1map=wide" : "", (location.search.match(/[?&](view=[1234])\b/) || [])[1] || "", (location.search.match(/[?&](rows=(?:slider|dumbbell|table|v2))\b/) || [])[1] || ""].filter(Boolean);
   history.replaceState(null, "", location.pathname + (keep.length ? "?" + keep.join("&") : "") + location.hash); }</script>
 <script>/* ?colours=16, 11, 10 or 9 shows that colour system beside the thirteen (HANDOFF §6c) */
 (function(){ var m = /[?&]colours=(16|11|10|9)\b/.exec(location.search); if (m) document.documentElement.dataset.colours = m[1]; })();</script>
@@ -11417,7 +11437,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
   /* "Who works here, who lives here", the View study (2026-12-01, Nil: "Make the histogram optional view, similar to scatter
      plots in the first beat"): "1" the histogram under the dots, as it was; "2" the histogram on request, opened from the
      words (?view=2) */
-  const VIEW_DEFAULT = "1";
+  const VIEW_DEFAULT = "4";   /* opt-4 the default (2026-12-01, Nil) */
   const UNDER_DEFAULT = "hist";  /* 2026-11-04, Nil: the histogram under the Venn; "bars" the two bars as before */
   /* the Venn's dot key, "One dot is about 2K people" with a dot drawn at the figure's size (2026-11-02, Nil: "try to
      find a better plot for 'One dot is 2K people'. maybe try to show it visually as well"): "row" at the right end of
@@ -19865,7 +19885,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         const tick = now => { const u = Math.min(1, (now - t0) / dur); draw(L, ease(u));
           if (u < 1){ raf = requestAnimationFrame(tick); return; }
           raf = 0; setVn("met");
-          timers.push(setTimeout(() => { colour(true); setVn("named"); host.dataset.stage = "sorted"; if (stale){ stale = false; still(); } }, 250)); };
+          timers.push(setTimeout(() => { timers = []; colour(true); setVn("named"); host.dataset.stage = "sorted"; if (stale){ stale = false; still(); } }, 250)); };
         raf = requestAnimationFrame(tick);
       }, +host.dataset.hold || 900));
     }
@@ -19926,6 +19946,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       history.replaceState(null, "", u.pathname + u.search + u.hash);
       apply(); fig.reset();
       if (played && !handing) fig.play(); else fig.still();
+      document.dispatchEvent(new CustomEvent("who:groups"));   /* the View study's steps follow (opt-2 tells only the Venn) */
     }
     /* the counts behind the shares: a card under the pointer over a part, a set's name or a part's name, or where a
        finger taps (a second tap on the same part puts it away). Only once the parts are named */
@@ -20015,7 +20036,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       const st = document.createElement("div"); st.className = "mi-studies";
       const ROW = {
         /* the histogram always under the dots, or opened from the words (2026-12-01) */
-        view: '<label class="mi-study mi-study--keep"><span>View</span><select class="wt-view-opt" aria-label="Whether the histogram is always shown"><option value="1">opt-1 Histogram under the dots</option><option value="2">opt-2 The crossing step by step, histogram on request</option><option value="3">opt-3 Two beats: the dots step by step, then the histogram</option></select></label>',
+        view: '<label class="mi-study mi-study--keep"><span>View</span><select class="wt-view-opt" aria-label="Whether the histogram is always shown"><option value="1">opt-1 Histogram under the dots</option><option value="2">opt-2 The crossing step by step, histogram on request</option><option value="3">opt-3 Two beats: the dots step by step, then the histogram</option><option value="4">opt-4 One beat: the dots step by step, histogram on request</option></select></label>',
         /* the Venn's dot key (2026-11-02): where "One dot is about 2K people" stands, with its dot */
         dotkey: '<label class="mi-study"><span>Dot key</span><select class="wt-dotkey-opt" aria-label="Where the dot key stands"><option value="row">1 Row, right end</option><option value="foot">2 Under the figure</option><option value="note">3 Before Play again</option></select></label>',
         /* opt-2's first beat: the three groups as circles, or as a rectangle Venn (2026-10-20) */
@@ -20038,7 +20059,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       const ks = st.querySelector(".wt-dotkey-opt");
       if (ks){ if (window.whoFlowsAlt && window.whoFlowsAlt.key) ks.value = window.whoFlowsAlt.key(); ks.addEventListener("change", () => { if (window.whoFlowsAlt && window.whoFlowsAlt.setKey) window.whoFlowsAlt.setKey(ks.value); }); }
       const vs = st.querySelector(".wt-view-opt");
-      if (vs){ vs.value = window.whoViewAlt ? window.whoViewAlt.mode() : ((location.search.match(/[?&]view=([23])\b/) || [])[1] || VIEW_DEFAULT); vs.addEventListener("change", () => { if (window.whoViewAlt) window.whoViewAlt.set(vs.value); }); }
+      if (vs){ vs.value = window.whoViewAlt ? window.whoViewAlt.mode() : ((location.search.match(/[?&]view=([1234])\b/) || [])[1] || VIEW_DEFAULT); vs.addEventListener("change", () => { if (window.whoViewAlt) window.whoViewAlt.set(vs.value); }); }
       const us = st.querySelector(".wt-under-opt");
       if (us){ if (window.whoUnderAlt) us.value = window.whoUnderAlt.mode(); us.addEventListener("change", () => { if (window.whoUnderAlt) window.whoUnderAlt.set(us.value); }); }
       const ls = st.querySelector(".wt-look-opt");
@@ -20196,7 +20217,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       under = v; document.querySelectorAll(".wt-under-opt").forEach(s => { s.value = under; });
       const u = new URL(location.href); if (under === UNDER_DEFAULT) u.searchParams.delete("under"); else u.searchParams.set("under", under);
       history.replaceState(null, "", u.pathname + u.search + u.hash);
-      applyUnder(); fig.still();
+      if (view !== "1") applyView(); else { applyUnder(); fig.still(); }
     }
     window.whoUnderAlt = { mode: () => under, set: setUnder };
     /* ---- the View study (2026-12-01, Nil: "Make the histogram optional view, similar to scatter plots in the first beat. On
@@ -20206,7 +20227,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
        ("Compare", then "Close chart", as beat 1's rows); open, the histogram fills the panel, its bars growing in, each
        zone with its share of the admins, a search box to find an admin and mark it, the peers' chips under it. Under
        1200 the histogram opens in the column, under the statement. opt-1 is the beat as it was */
-    let view = (REFH && (location.search.match(/[?&]view=([23])\b/) || [])[1]) || VIEW_DEFAULT, histOpen = false, growT = 0;
+    let view = (REFH && (location.search.match(/[?&]view=([1234])\b/) || [])[1]) || VIEW_DEFAULT, histOpen = false, growT = 0;
     /* ---- opt-3 (2026-12-01, Nil: "there will be two beats for this. The first beat will be the diagram, the second beat
        will be the histogram. In the first beat ... detail the venn diagram as animation. First, show there are x many
        working resident in Boston. then show that many commutes out and that many stays. Then, that many commutes into
@@ -20231,7 +20252,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       const el = document.createElement("div"); el.className = "fl-steps" + (cfg.cls ? " " + cfg.cls : ""); el.hidden = true;
       el.innerHTML = '<p class="fl-step-say" aria-live="polite"></p><div class="fl-step-ctl" role="group" aria-label="' + cfg.label + '">' +
         '<button type="button" class="fl-step-play"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path class="pl" d="M4.5 3v10l8.5-5z"/><path class="pa" d="M4 3h3v10H4zM9 3h3v10H9z"/></svg><span></span></button>' +
-        cfg.names.map((t, k) => k ? '<button type="button" class="fl-step-n" data-n="' + k + '"><i>' + k + '</i>' + t + '</button>' : '').join("") + '</div>';
+        cfg.names.map((t, k) => k ? '<button type="button" class="fl-step-n" data-n="' + k + '"><i>' + k + '</i><span class="fl-step-t">' + t + '</span></button>' : '').join("") + '</div>';
       fig.host.after(el);
       const say = el.querySelector(".fl-step-say"), playB = el.querySelector(".fl-step-play"), nums = [...el.querySelectorAll(".fl-step-n")];
       const sync = () => { playB.classList.toggle("is-playing", playing); playB.querySelector("span").textContent = playing ? "Pause" : n >= N ? "Play again" : "Play";
@@ -20247,11 +20268,12 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         el,
         on(){ el.hidden = false; base(); if (!n) set(reduce3() ? N : 1); else set(n); },
         off(){ clear(); playing = false; n = 0; el.hidden = true; delete fig.host.dataset[cfg.attr]; delete say.dataset.n; if (cfg.off) cfg.off(); },
-        play(){ base(); if (reduce3()){ playing = false; clear(); set(N); return; } playing = true; n = 0; set(1); queue(); },
+        /* asked: Play again under reduced motion steps through too, every frame a cut; on arrival it stands on the last */
+        play(asked){ base(); if (reduce3() && !asked){ playing = false; clear(); set(N); return; } playing = true; n = 0; set(1); queue(); },
         pause(){ playing = false; clear(); sync(); },
         go(k){ playing = false; clear(); base(); set(k, k === n + 1); },
         end(){ playing = false; clear(); if (n) set(N); },
-        toggle(){ if (playing) this.pause(); else if (n >= N) this.play(); else { playing = true; sync(); queue(); } },
+        toggle(){ if (playing) this.pause(); else if (n >= N) this.play(true); else { playing = true; sync(); queue(); } },
         wire(){ playB.addEventListener("click", () => this.toggle()); nums.forEach(b => b.addEventListener("click", () => this.go(+b.dataset.n))); } };
     }
     /* opt-3's four steps are read off the figure's last frame: each shows more of it (the rules beside .fl-steps) */
@@ -20287,34 +20309,37 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         show(k, was, anim){ const a = A(); if (!a || !a.frame) return;
           if (k === 1) a.frame(0);
           else if (k === 2 && anim && was === 1) a.slide();
+          else if (k === was && a.busy()) return;   /* its own crossing under way: let it finish */
           else if (fig.host.dataset.vn !== "named" || a.busy()) a.frame(2); },
         off(){ const a = A(); if (a && a.unpin) a.unpin(); } });
     })();
     const crossOk = () => !!REFH && !!(window.whoFlowsAlt && window.whoFlowsAlt.steps && window.whoFlowsAlt.steps());
     /* the steps the beat plays now, if any */
-    const stepsNow = () => view === "3" ? steps : view === "2" && crossOk() ? xsteps : null;
+    const stepsNow = () => view === "3" || view === "4" ? steps : view === "2" && crossOk() ? xsteps : null;
     steps.wire(); xsteps.wire();
     /* the dots play as their beat does: the built-in two-sets animation, or opt-3's steps */
     const playFig = () => { const S = stepsNow(); if (S) S.play(); else fig.play(); };
     const goBtn = why.querySelector(".who-why-go"), panelHist = panel.querySelector(":scope > .fl-detail--hist");
     function applyView(){
-      const v2 = view === "2" && !!REFH, v3 = view === "3" && !!REFH, open = (v2 || v3) && histOpen, b = underBlocks();
-      secA.classList.toggle("fl-v2", v2); secA.classList.toggle("fl-v3", v3); panel.classList.toggle("hist-open", open); why.classList.toggle("is-pick", v2 && open);
-      if (v2 || v3) fig.host.dataset.big = "1"; else delete fig.host.dataset.big;   /* larger dots where they have the panel */
-      if (goBtn){ goBtn.hidden = !v2; goBtn.setAttribute("aria-expanded", String(open)); }
-      /* opt-2: no share bars since the crossing tells the parts (2026-12-01, Nil: "remove the bars here") */
-      if (v2){ b.bars.forEach(el => { if (el) el.hidden = true; }); b.hist.forEach(el => { if (el) el.hidden = !open; }); if (REFH) REFH.drawHists(); }
+      /* opt-4 (2026-12-01, Nil: "make opt 4. single beat, opt-3's venn. put the business bla bla feature on the left side
+         which will open the histogram"): opt-3's steps in one beat, opt-2's door; fl-v2 on the beat is the door's dress */
+      const v2 = view === "2" && !!REFH, v3 = view === "3" && !!REFH, v4 = view === "4" && !!REFH, door = v2 || v4, open = (door || v3) && histOpen, b = underBlocks();
+      secA.classList.toggle("fl-v2", door); secA.classList.toggle("fl-v3", v3); secA.classList.toggle("fl-v4", v4); panel.classList.toggle("hist-open", open); why.classList.toggle("is-pick", door && open);
+      if (door || v3) fig.host.dataset.big = "1"; else delete fig.host.dataset.big;   /* larger dots where they have the panel */
+      if (goBtn){ goBtn.hidden = !door; goBtn.setAttribute("aria-expanded", String(open)); }
+      /* opt-2 and opt-4: no share bars, the steps tell the parts (2026-12-01, Nil: "remove the bars here") */
+      if (door){ b.bars.forEach(el => { if (el) el.hidden = true; }); b.hist.forEach(el => { if (el) el.hidden = !open; }); if (REFH) REFH.drawHists(); }
       /* opt-3: no share bars; the panel's chart when its beat is up, the column's copy always (it shows only under 1200) */
       else if (v3){ b.bars.forEach(el => { if (el) el.hidden = true; }); if (b.hist[0]) b.hist[0].hidden = !open; if (b.hist[1]) b.hist[1].hidden = false; if (REFH) REFH.drawHists(); }
       else applyUnder();
       const x2 = v2 && crossOk(); secA.classList.toggle("fl-xs", x2);
-      if (!v3) steps.off(); if (!x2) xsteps.off();
-      if (v3){ steps.on(); if (open) steps.pause(); }
-      else if (x2){ xsteps.on(); if (open) xsteps.pause(); }
+      if (!v3 && !v4) steps.off(); if (!x2) xsteps.off();
+      if (v3 || v4){ steps.on(); if (open) steps.pause(); }
+      else if (x2){ fig.still(); xsteps.on(); if (open) xsteps.pause(); }
       else fig.still();
     }
     function setHistOpen(on){
-      on = !!on && (view === "2" || view === "3"); if (on === histOpen){ applyView(); return; }
+      on = !!on && view !== "1"; if (on === histOpen){ applyView(); return; }
       histOpen = on; applyView();
       /* the bars grow in from the baseline as the chart opens (not for reduced motion: the rule is under that query) */
       clearTimeout(growT); document.querySelectorAll("#page-overview-flows .who-ref-dist").forEach(d => d.classList.toggle("rh-growing", on));
@@ -20322,7 +20347,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       else if (REFH){ REFH.setFound(null); const fi = panel.querySelector("#flFind"); if (fi){ fi.value = ""; const c = panel.querySelector(".fl-find .sc-find-clear"); if (c) c.hidden = true; } }
     }
     function setViewOpt(v){
-      if (!/^[123]$/.test(v) || v === view || !REFH) return;
+      if (!/^[1234]$/.test(v) || v === view || !REFH) return;
       view = v; histOpen = false; document.querySelectorAll(".wt-view-opt").forEach(sel => { sel.value = view; });
       const u = new URL(location.href); if (view === VIEW_DEFAULT) u.searchParams.delete("view"); else u.searchParams.set("view", view);
       history.replaceState(null, "", u.pathname + u.search + u.hash);
@@ -20336,8 +20361,9 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     }
     { const pg = document.getElementById("pages"); let q3 = 0; if (pg) pg.addEventListener("scroll", () => { if (view === "3" && !q3) q3 = requestAnimationFrame(() => { q3 = 0; b2check(); }); }, { passive: true }); }
     window.whoViewAlt = { mode: () => view, set: setViewOpt, open: setHistOpen, isOpen: () => histOpen };
+    document.addEventListener("who:groups", () => { applyView(); if (view === "2" && crossOk() && fig.host.dataset.played === "1" && !hand){ aOn = true; playFig(); } });
     document.querySelectorAll(".wt-view-opt").forEach(sel => { sel.value = view; });
-    why.addEventListener("click", () => { if (view === "2") setHistOpen(!histOpen); });
+    why.addEventListener("click", () => { if (view === "2" || view === "4") setHistOpen(!histOpen); });
     const backBtn = panel.querySelector(".fl-hist-back"); if (backBtn) backBtn.addEventListener("click", () => { setHistOpen(false); if (goBtn) goBtn.focus(); });
     /* the search box: beat 1's finder (its classes and keys). The admins it knows: every US admin once
        who-balance-admins-2024.js is built from the reference (window.WHO_BAL_ADMINS); until then the four peers and the
@@ -20775,7 +20801,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
 
     window.whoHomePres = {
       /* the presenter's beat 1: the panel, playing */
-      a(){ takeBack(); aOn = true; fig.play(); },
+      a(){ takeBack(); aOn = true; playFig(); },
       /* its beat 2: the groups over Boston, then home */
       b(quick){ setView("net"); fromBoston(quick); },
       stop(){ timers.forEach(clearTimeout); timers = []; run2++; cancelFlight(); },
