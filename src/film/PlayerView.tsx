@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Caption } from "./Caption";
-import { FILMS, stopAt, stopIndex, timecode, type FlatStop, type TimedBeat } from "./beats";
+import { FILMS, stopAt, stopIndex, timecode, type Clip, type FlatStop, type TimedBeat } from "./beats";
 import {
   captureLive,
   canRecord,
@@ -149,7 +149,7 @@ export function PlayerView({ variant, target, onStop, notes, bindingId, onPickBi
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => () => closeCapture(capture.current), []);
 
-  const record = async (which: TimedBeat | "video") => {
+  const record = async (which: Clip | "video") => {
     if (rec) return;
     if (!canRecord()) {
       setMsg("Recording needs Chrome or Edge on a computer. Elsewhere: go fullscreen (F) and use a screen recorder.");
@@ -182,7 +182,7 @@ export function PlayerView({ variant, target, onStop, notes, bindingId, onPickBi
     await pb.play(to);
     await wait(POST * 1000);
     const blob = await recording.stop();
-    const name = clipName(vid, which);
+    const name = clipName(vid, which === "video" ? { from: 0, to: vid.duration } : which);
     saveBlob(blob, `${name}.${recording.ext}`);
     setRec(null);
     setMsg(
@@ -191,14 +191,13 @@ export function PlayerView({ variant, target, onStop, notes, bindingId, onPickBi
         (cap.cropped ? "" : " — this browser cannot crop to the stage, so the whole tab was recorded."),
     );
   };
-  /* the name a beat's clip is saved under, without its extension: one place,
-     so the cue sheet names the same files the recorder writes */
-  const clipName = (vid: (typeof film.videos)[number], which: TimedBeat | "video") =>
+  /* the name a clip is saved under, without its extension: the video, its in
+     and out timecodes ("video5_0m56-4m21"). One place, so the cue sheet
+     names the same files the recorder writes. */
+  const clipName = (vid: (typeof film.videos)[number], span: { from: number; to: number }) =>
     [
-      "decision-tree",
-      `v${vid.id}`,
-      which === "video" ? "full" : which.id,
-      `${timecode(which === "video" ? 0 : which.from).replace(":", "m")}-${timecode(which === "video" ? vid.duration : which.to).replace(":", "m")}`,
+      `video${vid.id}`,
+      `${timecode(span.from).replace(":", "m")}-${timecode(span.to).replace(":", "m")}`,
       variant === "revised" ? "revised" : null,
     ]
       .filter(Boolean)
@@ -221,7 +220,7 @@ export function PlayerView({ variant, target, onStop, notes, bindingId, onPickBi
           b.title,
           timecode(b.from),
           timecode(b.to),
-          clipName(vid, b),
+          clipName(vid, vid.clips.find((c) => c.beats.includes(b))!),
           `${base}/${s.id}`,
         ]);
       }),
@@ -287,8 +286,9 @@ export function PlayerView({ variant, target, onStop, notes, bindingId, onPickBi
 
   const atStart = !pb.playing && on < 0;
   const canRec = !rec;
-  /* "Record beat" is the beat on stage, or the video's first while it rests on its opening */
-  const recBeat = beat ?? video.beats[0];
+  /* "Record clip" is the clip the beat on stage is in, or the video's first
+     while it rests on its opening */
+  const recClip = (beat && video.clips.find((c) => c.beats.includes(beat))) ?? video.clips[0];
 
   return (
     <div className={cls("ft-playerwrap", !notes && "is-wide")}>
@@ -389,10 +389,10 @@ export function PlayerView({ variant, target, onStop, notes, bindingId, onPickBi
                     type="button"
                     className="ft-tp-btn is-rec"
                     disabled={!canRec}
-                    title={`Record ${timecode(recBeat.from)}–${timecode(recBeat.to)} (“${recBeat.title}”) to a file`}
-                    onClick={() => void record(recBeat)}
+                    title={`Record ${timecode(recClip.from)}–${timecode(recClip.to)} to a file`}
+                    onClick={() => void record(recClip)}
                   >
-                    <i /> Record beat
+                    <i /> Record clip
                   </button>
                   <button
                     type="button"

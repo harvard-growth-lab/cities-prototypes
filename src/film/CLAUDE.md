@@ -18,6 +18,10 @@ short.
 - **The first fork stays symmetrical** (the top node sits over the midpoint of its two
   branches), the suspects are plain question marks, and a branch the camera is not on greys
   out but stays visible. All three were explicit design calls.
+- **Wherever the whole tree is the subject (all of Video 4, the openings of 5 and 6) it is
+  whole in frame, with a margin each side** (`SIDE`). The first fork no longer pushes in: it
+  cut the right of the tree off. Only the branch zooms of Videos 5 and 6 crop the tree.
+- **Beats 10 seconds apart or closer are one clip** (`JOIN`): do not split them back up.
 - **Edit note text is quoted word for word from the spreadsheet.** Do not reword `note`.
 - No uppercase small text in the interface (Title Case instead), and nothing set under 13px.
 - **Do not run a formatter** (no Prettier config here: it would re-wrap untouched lines).

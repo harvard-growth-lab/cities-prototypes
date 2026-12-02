@@ -34,7 +34,7 @@ for the chosen video beside it.
 | **Previous / next cue** (← / →) | Jumps to a cue and plays its move. |
 | **Timeline** | One block per beat (a row of the notes) with its timecodes under it, a dot per cue, and a short dotted gap for each wait between beats. Click or drag in a block to put the clock there; click a dot to go to that cue. |
 | **Skip waits** (on by default) | Holds each state three seconds, then jumps to one second before the next cue. Timecodes are never changed, only skipped. Turn it off and the clock runs straight through, in sync with the cut from 0:00. |
-| **Record beat / Record video** | Saves a clip of the stage to a file. See below. |
+| **Record clip / Record video** | Saves a clip of the stage to a file. See below. |
 | **Fullscreen** (F) | The stage fills the screen. The transport shows while the pointer moves and hides when it rests. |
 | **Film notes** | Shows or hides the notes panel. Hidden, the stage takes the whole window. |
 | **Background** | Paper (white), or a flat key colour (green, blue, black) to pull the tree off its background in an editor. |
@@ -62,7 +62,10 @@ To move any of them, edit `beats.ts` (see "Changing things").
 1. Set the stage up the way you want the file: tick or untick **Film notes** (hidden gives a
    bigger picture), pick a **Background**, pick the tree.
 2. Go to the beat you want (click one of its cues in the notes panel, or its dot on the
-   timeline) and press **Record beat**. **Record video** takes the whole video.
+   timeline) and press **Record clip**. **Record video** takes the whole video.
+   A clip is the beat on stage, joined with the beats either side of it when no more than ten
+   seconds separate them (in Video 4, 0:06–0:23 and 0:23–0:51 are one clip, 0:06–0:51), so
+   there is no cut where the tree simply carries on.
 3. The first time, the browser asks to share **this tab**. Allow it. It keeps sharing until you
    press **Stop sharing this tab** or close the page, so later clips start at once.
 4. The page plays the clip and saves the file to your downloads when it ends. **Stop and save**
@@ -72,9 +75,9 @@ What you get:
 
 - **Only the stage.** The capture is cropped to the 16:9 frame, with no page controls in it.
 - **One second of handle at each end.** The clip opens on the state before its first cue, held
-  for a second, and holds the last state a second past the beat's end.
-- **File name:** `decision-tree_v5_supply-split_0m56-1m10.mp4` is the video, the beat, and the
-  beat's in and out timecodes. The revised tree adds `_revised`.
+  for a second, and holds the last state a second past the clip's end.
+- **File name:** `video5_0m56-4m21.mp4` is the video and the clip's in and out timecodes. The
+  revised tree adds `_revised`.
 - **Format:** MP4 (H.264) where the browser can write it, otherwise WebM. The MP4 plays in
   QuickTime and opens in Final Cut, Premiere and Resolve as it is.
 - **Size:** the stage as it is on screen, in device pixels. On a Retina display the default
@@ -122,6 +125,8 @@ Things to know:
 | Camera framings | `TreeStage.tsx`, `makeCams`. |
 | Skip-waits timing (hold 3s, land 1s early) | `usePlayback.ts`, `HOLD` and `LEAD`. |
 | Clip handles (1s before and after) | `PlayerView.tsx`, `PRE` and `POST`. |
+| Which beats are joined into one clip (10 seconds apart or closer) | `beats.ts`, `JOIN`. |
+| The margin around the whole tree | `TreeStage.tsx`, `SIDE`. |
 | Recording format and quality | `recorder.ts`. |
 
 How the pieces fit: `tree.ts` lays each tree out once in a 1280 × 720 stage. `beats.ts` says

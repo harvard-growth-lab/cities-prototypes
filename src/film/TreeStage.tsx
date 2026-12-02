@@ -25,24 +25,18 @@ type Cams = Record<Exclude<CamId, "mini">, Cam>;
 /** how far across the other branch's card a branch's frame reaches (used by
  *  makeCams, which runs as this file loads: keep it above) */
 const REACH = 0.75;
+/** the margin each side of the whole tree, and of the line-up, in the
+ *  stage's 1280: room to breathe, clear of the picture's edge (also read
+ *  by makeCams: keep it above) */
+const SIDE = 80;
 
 /** where the camera stands for each framing of a tree; the mini-map's
  *  depends on what has grown, so it is fitted per state */
 function makeCams(t: Tree): Cams {
   const root = t.node.root;
   const tree3 = t.bbox(t.idsOf((n) => n.level < 3));
-  const fork = t.bbox(["root", "demand", "supply"]);
-  const mods = t.nodes.filter((n) => n.level === 2).sort((a, b) => a.x - b.x);
-
-  /* the push-in on the first fork: the two branches whole, its left edge in
-     a gap between two cards (the nearest one clear of the left branch) so
-     none is cut down the middle, and low enough that the cards it does
-     show are whole */
-  const gaps = mods.map((m, i) => (i ? (mods[i - 1].x + mods[i - 1].w + m.x) / 2 : m.x - 12));
-  const left = Math.max(...gaps.filter((g) => g <= fork.x - 16));
-  const right = 2 * (fork.x + fork.w / 2) - left;
-  const top = root.y - 60;
-  const topfork: Rect = { x: left, y: top, w: right - left, h: mods[0].y + mods[0].h + 8 - top };
+  /* the whole tree, SIDE clear of the frame's edges */
+  const whole = fit(tree3, SIDE, 60);
 
   /* Down a branch: the branch and what hangs from it (`deep`: its measures
      too) — and, sideways, most of the way across the OTHER branch's card
@@ -71,9 +65,12 @@ function makeCams(t: Tree): Cams {
 
   return {
     root: fit(t.bbox(["root"]), 300, 220, 1.35),
-    tree: fit(tree3, 28, 60),
-    lineup: fit({ x: 9, y: root.y, w: STAGE_W - 18, h: LINEUP_WALL.y + LINEUP_WALL.h - root.y }, 28, 36),
-    topfork: fit(topfork, 0, 0),
+    tree: whole,
+    lineup: fit({ x: 9, y: root.y, w: STAGE_W - 18, h: LINEUP_WALL.y + LINEUP_WALL.h - root.y }, SIDE, 36),
+    /* the first fork lights with the whole tree in view (2026-12-01, the
+       user's call: it used to push in on the fork, which cut the right of
+       the tree off) */
+    topfork: whole,
     supply: branch("supply", false),
     supplyDeep: branch("supply", true),
     demand: branch("demand", false),
@@ -84,7 +81,7 @@ function makeCams(t: Tree): Cams {
 const CAMS: Record<TreeVariant, Cams> = { film: makeCams(TREES.film), revised: makeCams(TREES.revised) };
 
 /** the framings that go in close, where the frame's edge can land on a card */
-const CLOSE: CamId[] = ["topfork", "supply", "supplyDeep", "demand", "demandDeep"];
+const CLOSE: CamId[] = ["supply", "supplyDeep", "demand", "demandDeep"];
 /** how much of a card has to be in frame for it to be shown cut rather than not at all */
 const SLIVER = 0.3;
 

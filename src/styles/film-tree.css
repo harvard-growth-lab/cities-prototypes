@@ -618,6 +618,27 @@ html[data-film] #tool {
   border-color: transparent;
   border-radius: 0;
 }
+/* While recording, a speck in the corner that changes every frame without
+   changing a pixel you could see: tab capture sends no frames while nothing
+   on screen changes, so a clip that ended on a still state lost its last
+   second (and the handle with it). */
+.ft-player.is-rec .ft-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 9;
+  right: 0;
+  bottom: 0;
+  width: 2px;
+  height: 2px;
+  background: rgb(128 128 128 / 0.004);
+  pointer-events: none;
+  animation: ft-keepalive 0.1s linear infinite alternate;
+}
+@keyframes ft-keepalive {
+  to {
+    opacity: 0.5;
+  }
+}
 .ft-player.is-solo {
   position: fixed;
   z-index: 60;

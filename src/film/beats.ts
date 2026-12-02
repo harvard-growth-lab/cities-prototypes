@@ -411,6 +411,9 @@ export const stopTime = (s: Stop) => (s.suggested ? "~" : "") + s.time;
 /** how long a beat stays after its last stop begins, if the notes' range
  *  ends sooner: the move has to finish and be seen */
 const TAIL = 3;
+/** beats this many seconds apart or closer are recorded as one clip, so the
+ *  editor is not handed a cut where the tree simply carries on */
+export const JOIN = 10;
 
 /* ---------- the two films, flattened and timed ---------- */
 
@@ -419,12 +422,20 @@ const TAIL = 3;
 export type FlatStop = Stop & { beat: Beat; b: number; j: number; v: number; t: number };
 /** a beat with the seconds it runs from and to in its video */
 export type TimedBeat = Beat & { b: number; from: number; to: number };
+/** what is recorded as one file: a beat, or a run of beats with no more
+ *  than JOIN seconds between one and the next */
+export interface Clip {
+  from: number;
+  to: number;
+  beats: TimedBeat[];
+}
 
 export interface FilmVideo {
   id: VideoId;
   title: string;
   initial: StageState;
   beats: TimedBeat[];
+  clips: Clip[];
   stops: FlatStop[];
   /** the index, among ALL the film's stops, of this video's first */
   first: number;
@@ -455,9 +466,18 @@ const makeFilm = (variant: TreeVariant): Film => {
         const rangeEnd = seconds(beat.time.split("–")[1] ?? beat.time);
         return { ...beat, b, from: mine[0].t, to: Math.max(rangeEnd, mine[mine.length - 1].t + TAIL) };
       });
+    const clips: Clip[] = [];
+    timed.forEach((beat) => {
+      const last = clips[clips.length - 1];
+      if (last && beat.from - last.to <= JOIN) {
+        last.to = Math.max(last.to, beat.to);
+        last.beats.push(beat);
+      } else clips.push({ from: beat.from, to: beat.to, beats: [beat] });
+    });
     return {
       ...video,
       beats: timed,
+      clips,
       stops: own,
       first: stops.findIndex((s) => s.v === v),
       duration: timed[timed.length - 1].to,
