@@ -2360,8 +2360,25 @@
   .who-ref{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;}
   .who-ref-venn{position:relative;flex:1 1 0;min-height:200px;}
   .who-ref-dist{flex:1.1 1 0;min-height:230px;display:flex;flex-direction:column;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);}
-  .who-ref-head{margin:0;font-size:var(--t-sm);font-weight:700;line-height:1.5;color:var(--ink);}
   .who-ref-hist{position:relative;flex:1 1 auto;min-height:0;}
+  /* the chart's row (the chart alone since the sum moved to the words, 2026-12-01) */
+  .rh-row{flex:1 1 auto;min-height:0;display:flex;gap:28px;}
+  .who-why{margin:20px 0 0;padding:14px 0 15px;border-top:1px solid var(--border-strong);border-bottom:1px solid var(--border-strong);color:var(--ink);}
+  .who-why p,.who-why ul{margin:0;padding:0;list-style:none;}
+  .who-why-ico{flex:none;width:20px;height:20px;color:var(--ink-soft);}
+  .who-why-say{display:flex;align-items:center;gap:10px;font-size:18px;line-height:1.25;}
+  .who-why-say b{font-weight:700;}
+  .who-why-ico--z{width:26px;height:26px;}
+  .who-why--bus :is(.who-why-ico--z, .who-why-say b){color:var(--flow-in);}
+  .who-why--res :is(.who-why-ico--z, .who-why-say b){color:var(--flow-out-text);}
+  .who-why--bal :is(.who-why-ico--z, .who-why-say b){color:var(--flow-both-text);}
+  .who-why-nums{display:grid;row-gap:6px;margin-top:12px !important;padding-left:3px !important;}
+  .who-why-nums li{display:flex;align-items:center;gap:13px;font-size:15px;line-height:1.35;}
+  .who-why-nums b{font-weight:700;font-variant-numeric:tabular-nums;}
+  .who-why-sum{margin-top:10px !important;font-size:15px;line-height:1.4;}
+  .who-why-sum b{font-weight:700;color:var(--teal);}
+  .rh-row > .who-ref-hist{flex:1 1 0;min-width:0;}
+  .fl-detail--col .rh-row,.who-ref-col .rh-row{display:block;}
   .who-ref-venn > svg,.who-ref-hist > svg{position:absolute;left:0;top:0;display:block;overflow:visible;}
   .rv-work{fill:var(--flow-in);fill-opacity:.42;stroke:var(--flow-in);stroke-width:1.5;pointer-events:none;}
   .rv-live{fill:var(--flow-out);fill-opacity:.42;stroke:var(--flow-out);stroke-width:1.5;mix-blend-mode:multiply;pointer-events:none;}
@@ -2384,7 +2401,6 @@
      the heading says it, the zone's words in its colour; on the chart the zone is shaded in the tint the scatters shade a
      class with, its name steps up to 16/700 and the two other zones' bars and names stand back. It comes on as the chart is
      seen (.is-hl, from the script), by a fade */
-  .who-ref-head .rh-hw{font-weight:700;} .who-ref-head .rh-hw--bus{color:var(--flow-in);} .who-ref-head .rh-hw--res{color:var(--flow-out-text);} .who-ref-head .rh-hw--bal{color:var(--flow-both-text);}
   .rh-mine{fill:var(--teal-tint);opacity:0;pointer-events:none;transition:opacity .6s ease;}
   .who-ref-dist .rh-bar,.who-ref-dist .rh-zone{transition:opacity .6s ease, font-size .3s ease;}
   .who-ref-dist.is-hl .rh-mine{opacity:1;}
@@ -2443,11 +2459,20 @@
   .fl-detail[hidden]{display:none !important;}
   .fl-detail--hist{display:block;}
   .fl-detail--hist .who-ref-dist{margin-top:0;padding-top:0;border-top:0;min-height:0;flex:none;}
-  .fl-detail--hist .who-ref-hist{flex:none;height:220px;}
-  .fl-detail--hist.fl-detail--col .who-ref-hist{height:300px;}
+  .fl-detail--hist .rh-row{flex:none;}
+  .fl-detail--hist .who-ref-hist{flex:1 1 0;height:228px;}
+  /* in the panel the chart gives way where the window is short (2026-12-01: at 620 tall its foot and the peers were cut
+     off under the panel, so the map came before the reader had seen them): the dots take their least first (the
+     figure's budget counts the chart at its full 228), then the chart's box shrinks, to 160 at the least */
+  @media (min-width:1200px){
+    #ovWrap:not(.is-presenting) .who-fl-panel > .fl-detail--hist:not([hidden]){flex:0 1 auto;min-height:0;display:flex;flex-direction:column;}
+    #ovWrap:not(.is-presenting) .who-fl-panel > .fl-detail--hist .who-ref-dist{flex:0 1 auto;min-height:0;}
+    #ovWrap:not(.is-presenting) .who-fl-panel > .fl-detail--hist .rh-row{flex:0 1 228px;min-height:160px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel > .fl-detail--hist .who-ref-hist{height:auto;}
+  }
+  .fl-detail--hist.fl-detail--col .who-ref-hist{flex:none;height:300px;}
   /* the chart keeps its height when peers are chosen (2026-11-08, Nil: "when a peer is clicked, make sure the chart doesn't
      change its height or move"): their names take rows over the bars, beside their lines */
-  .who-ref-head{font-size:var(--fig-title-size);font-weight:var(--fig-title-weight);color:var(--ink);margin-bottom:14px;}  /* a gap before the zones' names (2026-11-09, Nil) */
   .who-ref-key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:6px 0 0;font-size:13px;line-height:1.4;color:var(--ink);font-variant-numeric:tabular-nums;}
   .who-ref-key .wrk-l{color:var(--ink-soft);}
   .who-ref-key > span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
@@ -2471,9 +2496,8 @@
   .who-ref-peers .wt-pl{display:inline-grid;} .who-ref-peers .wt-pl::after{content:attr(data-t);font-weight:600;height:0;visibility:hidden;overflow:hidden;}
   .rh-me-t{font-size:15px;}
   .rh-pa{stroke:var(--mk-pa);} .rh-pa-t{fill:var(--mk-pa);}
-  #ovWrap.is-presenting .fl-detail--hist .who-ref-hist{height:calc(220px * var(--pv-k, 1));}
+  #ovWrap.is-presenting .fl-detail--hist .who-ref-hist{height:calc(228px * var(--pv-k, 1));}
   #ovWrap.is-presenting .fl-detail--hist .who-ref-key{font-size:calc(13px * var(--pv-k, 1));}
-  #ovWrap.is-presenting .who-ref-head{font-size:calc(15px * var(--pv-k, 1));}
   /* each part as a share of the set it belongs to: the jobs (work), the working residents (live), or both */
     .vn-reg--in .vn-n{color:var(--flow-in);} .vn-reg--both .vn-n{color:var(--flow-both-text);} .vn-reg--out .vn-n{color:var(--flow-out-text);}
   .vn-ico{flex:none;display:block;width:36px;height:26px;overflow:visible;}
@@ -2517,7 +2541,9 @@
   .who-legend--flow .wl-shelf .ws{display:block;}
   .who-legend--flow .wl-shelf--in .wl-n{color:var(--flow-in);} .who-legend--flow .wl-shelf--out .wl-n{color:var(--flow-out-text);}
   .who-legend--flow .wl-cap{color:var(--ink-soft);}
-  @media (min-width:1200px){ #ovWrap.who-flows-on .who-legend--flow{top:56px;bottom:auto;} }
+  /* level with Show as, which stands at the frame's top left since 2026-12-01 (Nil: "map legend and map show as should
+     align"); it stood a row lower while Show as was over it on the right */
+  @media (min-width:1200px){ #ovWrap.who-flows-on .who-legend--flow{top:10px;bottom:auto;} }
   /* under 1200 the frame is narrow (a column at 1024, a band on a phone):
      the shelves go two to a row, a side to a row, with their counts only */
   @media (max-width:1199px){
@@ -5731,6 +5757,19 @@
     #ovWrap #page-overview-flows .who-fl-panel:has(> .who-fl.is-venn),
     #ovWrap #page-overview-flows .who-fl-panel:has(> .who-fl.is-ref){padding-top:var(--panel-pt);padding-bottom:var(--panel-pb);}
   }
+  /* the next beat's title and first lines come up beside the card while it is still docked, and only then does it hand
+     over to the map (2026-12-01, Nil: "before I see the whole right part of the 'Who works here, who lives here', it
+     transitions to map"): the map used to take over while that title was still 100px under the screen, the words'
+     column empty. The next beat laps this one's empty foot by --hand-lap; this beat's own box lets the pointer through
+     to the words under it. Only where the panel holds the chart (from 1200 wide): in a column that also holds the
+     chart the foot is not empty */
+  @media (min-width:1200px){
+    #ovWrap{--hand-lap:240px;}
+    #ovWrap #page-overview-flows.wide-beat{pointer-events:none;}
+    #ovWrap #page-overview-flows.wide-beat > *{pointer-events:auto;}
+    #ovWrap.who-hand #page-overview-flows.wide-beat > .wide-vis{pointer-events:none;}   /* faded for the map: out of the pointer's way, as before */
+    #ovWrap #page-overview-flows.wide-beat + .ov-block{margin-top:calc(-1 * var(--hand-lap));}
+  }
   .fl-detail{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:12px 40px;font-size:13px;line-height:1.35;color:var(--ink);}
   .fl-detail [data-tip]{cursor:default;}
   .fl-detail > .fd-tip{position:absolute;}
@@ -6469,7 +6508,7 @@
      right: with the tab on that edge it steps down, and the key with it */
   @media (min-width:1200px){
     html:is(:not([data-presentat]), [data-presentat="frame"]) #ovWrap.who-flows-on:not(.is-presenting) .ov-map-inner > .who-view-ctl--map{top:22px;}
-    html:is(:not([data-presentat]), [data-presentat="frame"]) #ovWrap.who-flows-on:not(.is-presenting) .who-legend--flow{top:68px;}
+    html:is(:not([data-presentat]), [data-presentat="frame"]) #ovWrap.who-flows-on:not(.is-presenting) .who-legend--flow{top:22px;}
     html:is(:not([data-presentat]), [data-presentat="frame"]) #ovWrap.who-flows-on.who-view-table:not(.is-presenting) .ov-map-inner > .who-table .ft-head h3{min-height:42px;}
   }
   /* a band (899 and under): on its foot, as Metro Industries' card's */
@@ -18878,10 +18917,10 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     /* over the chart: its title alone (2026-11-08, Nil: "find a user friendly way to title this graph", then "remove"
        the takeaway sentence under it); the share above Boston stays in the screen-reader text */
     const ABOVE = Math.round(BAL.rank / BAL.n * 100);
-    /* the heading says what Boston is, its zone's words in the zone's colour (2026-12-01, Nil: "highlight here that Boston is
-       a business hub. draw user's attention there"), as section 2's needle is titled; it was "Where Boston stands among ..." */
+    /* no heading over the chart (2026-12-01, Nil: "delete Boston is a business hub among 8,209 US admins so the highlight
+       color can go a little up"): the shade over Boston's zone starts at the chart's top; the count of admins stays in
+       the chart's screen-reader text and in Boston's card */
     const MEZ = zoneOf(BAL.me);
-    const TITLE = 'Boston is ' + (MEZ === "bal" ? '<b class="rh-hw rh-hw--bal">balanced</b>' : 'a <b class="rh-hw rh-hw--' + MEZ + '">' + (MEZ === "bus" ? "business" : "residential") + ' hub</b>') + ' among ' + FULL(BAL.n) + ' US admins';
     const pslug = name => name.split(",")[0].trim().toLowerCase().replace(/\s+/g, "-"), pshort = name => name.split(",")[0].trim();
     /* the peers' state is the stats tables' (beat 1's chips and these are one set of switches) */
     const TBL = () => window.whoTables && window.whoTables.admin;
@@ -18892,7 +18931,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       '<button type="button" class="wt-peer wt-peer--avg" data-set="admin" data-avg="1" aria-pressed="' + avgOn() + '"><i aria-hidden="true"></i><span class="wt-pl" data-t="Peer average">Peer average</span></button><span class="wt-sep" aria-hidden="true"></span>' +
       '<span class="wt-pgrp">' + BAL.peers.map(p => '<button type="button" class="wt-peer" data-set="admin" data-p="' + pshort(p[0]) + '" aria-pressed="' + peerOn(p) + '" style="--pc:var(--pc-' + pslug(p[0]) + ')"><i aria-hidden="true"></i><span class="wt-pl" data-t="' + p[0].replace(",", "") + '">' + p[0].replace(",", "") + '</span></button>').join("") + '</span>' +
       '</p>';
-    const TOP = 48;  /* over the plot: the zones' names, Boston's name over its line, whose top meets the longest bar */
+    const TOP = 56;  /* over the plot: the zones' names, Boston's name over its line, whose top meets the longest bar; 48 until the heading went (2026-12-01) and the shade took its room */
     function histLayout(Wd, Hd){
       const plotW = Math.max(0, Wd - 32); if (!(plotW > 0) || !(Hd > 0)) return null;
       /* read business first (2026-11-09, Nil: "make the order business, balance and residence", as the Venn's dots run
@@ -18910,25 +18949,36 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     function histSvg(L){
       const x = L.x, base = L.base, right = 16 + L.plotW, B = x(BAL.me);
       let h = '';
-      /* the zones named over the plot, each at its middle; where a narrow chart (the words column under 1200) would
-         run the residential name into "Balanced" it moves left of it, and shortens to "Residential" past the edge */
-      /* the three names shorten together where the plot is narrow (the words column under 1200), and one that still
-         has no room beside "Balanced" is left out: the bars' colours and the axis words name its zone (review, 2026-11-08) */
-      /* Boston's zone is named larger and bolder once the highlight is on: its room is kept from the start */
+      /* Boston's zone shaded behind its bars and its name, as the scatters shade the class a place is in; the zones are
+         named over the plot (2026-12-01, Nil: "write business hub, balanced, and residential hub"), and every name keeps to
+         its side of the shade's edges (2026-12-01, Nil: "make sure business hub and other labels would stay in the
+         highlighted region"): Boston's zone's name in the middle of the shade, at least ZP in from its edges, the other
+         two outside it, at their zones' middles where there is room, else slid toward the plot's end. The three names are
+         all full or all short ("Business hub" or "Business"), whichever keeps Boston's inside the shade and leaves out
+         fewer; a name with no room is left out, the narrowest zone's first: the bars' colours and the axis words name
+         its zone (as the 2026-11-08 review had it). Boston's zone is named larger and bolder once the highlight is on,
+         so its room is kept at that size from the start */
+      const ZS = { bus: [16, x(1.25)], bal: [x(1.25), x(.8)], res: [x(.8), right] }, zx = ZS[MEZ], ZP = 6, ZG = 10, ZY = 22;
       const zw = (t, k) => k === MEZ ? tw(t, 16, 700) : tw(t, 14, 600), mine = k => k === MEZ ? " is-mine" : "";
-      /* the zones' names (2026-12-01, Nil: "write business hub, balanced, and residential hub") */
-      let [rT, balT, bT] = ["Residential hub", "Balanced", "Business hub"];
-      if (zw(rT, "res") + zw(balT, "bal") + zw(bT, "bus") + 2 * 10 > right - 16) [rT, balT, bT] = ["Residential", "Balanced", "Business"];
-      const wR = zw(rT, "res"), wBal = zw(balT, "bal"), wB = zw(bT, "bus"), limL = x(1) - wBal / 2 - 10, limR = x(1) + wBal / 2 + 10;
-      /* business on the left of "Balanced", residential on its right */
-      const bX = Math.max(16 + wB / 2, Math.min(limL - wB / 2, x(Math.sqrt(1.25 * HIV)))), rX = Math.min(right - wR / 2, Math.max(limR + wR / 2, x(Math.sqrt(LOV * .8))));
-      if (bX + wB / 2 > limL) bT = ""; if (rX - wR / 2 < limR) rT = "";
-      /* Boston's zone shaded behind its bars and its name, as the scatters shade the class a place is in */
-      const zx = { bus: [16, x(1.25)], bal: [x(1.25), x(.8)], res: [x(.8), right] }[MEZ];
+      const placeZ = T => {
+        const mw = zw(T[MEZ], MEZ), mid = (zx[0] + zx[1]) / 2, at = { [MEZ]: mid - mw / 2 };
+        const fits = zx[1] - zx[0] - mw >= 2 * ZP, l0 = Math.min(zx[0], mid - mw / 2), r0 = Math.max(zx[1], mid + mw / 2);
+        /* the others in a run left of the shade or right of it, left to right, each as near its zone's middle as the run allows */
+        const run = (ks, a0, b0) => { ks = ks.slice();
+          const w = k => zw(T[k], k), room = () => ks.reduce((t, k) => t + w(k), 0) + ZG * Math.max(0, ks.length - 1) <= b0 - a0;
+          while (ks.length && !room()){ const k = ks.slice().sort((p, r) => (ZS[p][1] - ZS[p][0]) - (ZS[r][1] - ZS[r][0]))[0]; ks.splice(ks.indexOf(k), 1); }
+          const a = ks.map(k => Math.max(a0, Math.min(b0 - w(k), (ZS[k][0] + ZS[k][1]) / 2 - w(k) / 2)));
+          for (let i = 1; i < a.length; i++) a[i] = Math.max(a[i], a[i - 1] + w(ks[i - 1]) + ZG);
+          for (let i = a.length - 1; i >= 0; i--) a[i] = Math.min(a[i], i === a.length - 1 ? b0 - w(ks[i]) : a[i + 1] - ZG - w(ks[i]));
+          ks.forEach((k, i) => { at[k] = a[i]; }); };
+        const ORD = ["bus", "bal", "res"], me = ORD.indexOf(MEZ);
+        run(ORD.slice(0, me), 16, l0 - ZP); run(ORD.slice(me + 1), r0 + ZP, right);
+        return { T, at, fits, n: Object.keys(at).length };
+      };
+      const FULLZ = placeZ({ bus: "Business hub", bal: "Balanced", res: "Residential hub" }), SHORTZ = placeZ({ bus: "Business", bal: "Balanced", res: "Residential" });
+      const ZN = FULLZ.fits && (!SHORTZ.fits || FULLZ.n >= SHORTZ.n) ? FULLZ : SHORTZ;
       h += '<rect class="rh-mine" x="' + q(zx[0]) + '" y="0" width="' + q(Math.max(0, zx[1] - zx[0])) + '" height="' + q(base) + '"/>';
-      h += (rT ? '<text class="rh-zone rh-zone--res' + mine("res") + '" x="' + q(rX) + '" y="12" text-anchor="middle">' + rT + '</text>' : '') +
-        '<text class="rh-zone rh-zone--bal' + mine("bal") + '" x="' + q(x(1)) + '" y="12" text-anchor="middle">' + balT + '</text>' +
-        (bT ? '<text class="rh-zone rh-zone--bus' + mine("bus") + '" x="' + q(bX) + '" y="12" text-anchor="middle">' + bT + '</text>' : '');
+      ["res", "bal", "bus"].forEach(k => { if (ZN.at[k] != null) h += '<text class="rh-zone rh-zone--' + k + mine(k) + '" x="' + q(ZN.at[k] + zw(ZN.T[k], k) / 2) + '" y="' + ZY + '" text-anchor="middle">' + ZN.T[k] + '</text>'; });
       /* Boston's own bin is split at its line, so the full blue starts where the bracket does and holds the bracket's share */
       C22.forEach((c, i) => { const a = Math.min(x(edge(i)), x(edge(i + 1))), b = Math.max(x(edge(i)), x(edge(i + 1))), y = L.y(c), z = zoneOf(Math.sqrt(edge(i) * edge(i + 1))), me = edge(i) < BAL.me && BAL.me < edge(i + 1);
         const bar = (x0, x1, beyond) => '<rect data-i="' + i + '" class="rh-bar rh-bar--' + z + mine(z) + (beyond ? ' rh-bar--beyond' : '') + '" x="' + q(x0) + '" y="' + q(y) + '" width="' + q(Math.max(0, x1 - x0)) + '" height="' + q(base - y) + '"/>';
@@ -18941,10 +18991,14 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         t.map((s, i) => '<tspan x="' + q(x0) + '" dy="' + (i ? 17 : 0) + '">' + s + '</tspan>').join("") + '</text>';
       h += words("rh-arr--hi", L.hi, L.one - 8, "end") + words("rh-arr--lo", L.lo, L.one + 8, "start");
       /* Boston's line and name; the bracket over the places beyond it with their share, in the short form where the room is small */
-      const meW = tw("Boston " + fx1(BAL.me), 15, 700) + 4 + INFO, meEnd = B - 8 - meW >= 16;  /* drawn at 15px (.rh-me-t, the Under study's size) */
+      /* Boston's name and its info mark stay inside the shade too (2026-12-01): left of its line where they fit, else right
+         of it, else over the line, held ZP in from the shade's edges (centred on the shade where even that is too narrow) */
+      const meW = tw("Boston " + fx1(BAL.me), 15, 700) + 4 + INFO;  /* drawn at 15px (.rh-me-t, the Under study's size) */
+      const meL = Math.max(16, Math.min(right - meW, B - 8 - meW >= zx[0] + ZP ? B - 8 - meW : B + 8 + meW <= zx[1] - ZP ? B + 8 :
+        meW + 2 * ZP > zx[1] - zx[0] ? (zx[0] + zx[1] - meW) / 2 : Math.max(zx[0] + ZP, Math.min(zx[1] - ZP - meW, B - meW / 2))));
       /* the peer average and the peers chosen (2026-11-08, Nil: the peers drawn as the peer average is): each a line
          from its name down to the baseline, the average dashed in its ink, a peer solid in its colour; the name beside
-         the top of its line, left where it fits, else right, on the first row (60, 77, ...) where it meets no other name,
+         the top of its line, left where it fits, else right, on the first row (12 under the plot's top, then every 17) where it meets no other name,
          one crossing no line already drawn through that row (Boston's included) preferred within the first three rows */
       const mks = (avgOn() ? [{ v: BAL.avg, pre: "Peer average ", cls: "rh-pa", tcls: "rh-pa-t", w0: 400, col: "" }] : [])
         .concat(BAL.peers.map((p, j) => [p, j]).filter(([p]) => peerOn(p)).map(([p, j]) => ({ v: p[1], pre: pshort(p[0]) + " ", cls: "rh-pl", tcls: "rh-pl-t", w0: 600, col: "var(--pc-" + pslug(p[0]) + ")", j })))
@@ -18959,16 +19013,16 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         const [a, b] = span(side); placed.push({ row, a, b }); lines0.push({ x: S, row }); Object.assign(m, { S, row, side }); });
       /* a peer's line wears its colour; its name reads in ink (2026-11-08 audit: the peer colours are mark colours, 3.1 to 1
          as 13px words on white, under AA) */
-      mks.forEach(m => { const ty = 60 + 17 * m.row, st = m.col ? ' style="stroke:' + m.col + '"' : '', sf = '';
+      mks.forEach(m => { const ty = TOP + 12 + 17 * m.row, st = m.col ? ' style="stroke:' + m.col + '"' : '', sf = '';
         h += '<g class="rh-mk"><line class="rh-pa-halo" x1="' + q(m.S) + '" x2="' + q(m.S) + '" y1="' + (ty - 10) + '" y2="' + q(base) + '"/><line class="' + m.cls + '"' + st + ' x1="' + q(m.S) + '" x2="' + q(m.S) + '" y1="' + (ty - 10) + '" y2="' + q(base) + '"/>' +
           '<text class="' + m.tcls + '"' + sf + ' x="' + q(m.side ? m.S - 6 : m.S + 6) + '" y="' + ty + '" text-anchor="' + (m.side ? "end" : "start") + '">' + m.pre + '<tspan class="rh-b">' + fx1(m.v) + '</tspan></text></g>'; });
       h += '<g class="rh-mk"><line class="rh-me-halo" x1="' + q(B) + '" x2="' + q(B) + '" y1="' + TOP + '" y2="' + q(base) + '"/><line class="rh-me" x1="' + q(B) + '" x2="' + q(B) + '" y1="' + TOP + '" y2="' + q(base) + '"/>' +
-        '<text class="rh-me-t" x="' + q(meEnd ? B - 8 - 4 - INFO : B + 8) + '" y="' + (TOP - 8) + '" text-anchor="' + (meEnd ? "end" : "start") + '">Boston ' + fx1(BAL.me) + '</text>' +
-        infoMark(meEnd ? B - 8 - 7 : B + 8 + meW - 7, TOP - 13) + '</g>';
+        '<text class="rh-me-t" x="' + q(meL + meW - 4 - INFO) + '" y="' + (TOP - 8) + '" text-anchor="end">Boston ' + fx1(BAL.me) + '</text>' +
+        infoMark(meL + meW - 7, TOP - 13) + '</g>';
       /* what a pointer finds: a bin's whole column, a chosen peer's dot */
       C22.forEach((c, i) => { const a = Math.min(x(edge(i)), x(edge(i + 1))), b = Math.max(x(edge(i)), x(edge(i + 1))); h += '<rect class="rh-hit" data-i="' + i + '" x="' + q(a) + '" y="' + TOP + '" width="' + q(b - a) + '" height="' + q(L.plotH) + '"/>'; });
-      mks.forEach(m => { if (m.j != null){ const ty = 60 + 17 * m.row; h += '<rect class="rh-hit" data-p="' + m.j + '" x="' + q(m.S - 6) + '" y="' + (ty - 10) + '" width="12" height="' + q(L.base - ty + 10) + '"/>'; } });
-      h += meHit(meEnd ? B - 8 - meW - 2 : B + 6, TOP - 26, meW + 4, 24);
+      mks.forEach(m => { if (m.j != null){ const ty = TOP + 12 + 17 * m.row; h += '<rect class="rh-hit" data-p="' + m.j + '" x="' + q(m.S - 6) + '" y="' + (ty - 10) + '" width="12" height="' + q(L.base - ty + 10) + '"/>'; } });
+      h += meHit(meL - 2, TOP - 26, meW + 4, 24);
       return h;
     }
 
@@ -19102,7 +19156,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       (avgOn() ? "; peer average " + fx1(BAL.avg) : "") + (BAL.peers.some(peerOn) ? "; peers " + BAL.peers.filter(peerOn).map(p => pshort(p[0]) + " " + fx1(p[1])).join(", ") : "") + ".";
     /* each histogram with its own card; the column's copy led by the Venn's source line, shown when the Venn is in a phone's band */
     const TIP = '<div class="who-ref-tip" hidden aria-hidden="true"></div>';
-    const DIST = () => '<div class="who-ref-dist' + (BAL.peers.some(peerOn) ? ' has-peers' : '') + '" data-look="' + look + '"><p class="who-ref-head">' + TITLE + '</p><div class="who-ref-hist"><svg role="img" aria-label="' + ARIA_H() + '"></svg></div>' + TIP + KEY() + '</div>';
+    const DIST = () => '<div class="who-ref-dist' + (BAL.peers.some(peerOn) ? ' has-peers' : '') + '" data-look="' + look + '"><div class="rh-row"><div class="who-ref-hist"><svg role="img" aria-label="' + ARIA_H() + '"></svg></div></div>' + TIP + KEY() + '</div>';
     /* the room under the Venn the histogram needs: the rule and its gaps, the heading, a chart 190 tall */
     const DIST_MIN = 12 + 230, DOOR = 16;  /* the block's margin and its CSS least height (border box) */
     const presOn = () => { const w = document.getElementById("ovWrap"); return !!(w && w.classList.contains("is-presenting")); };
@@ -19429,7 +19483,10 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       let used = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0), n = 0;
       for (const c of panel.children){ const q = getComputedStyle(c); if (q.display === "none" || q.position === "absolute" || q.position === "fixed") continue;
         /* the bars' top margin is set after the layout (spread), so only its least is counted */
-        used += c.offsetHeight + (c.classList.contains("fl-detail") ? GAP[0] : (parseFloat(q.marginTop) || 0)) + (parseFloat(q.marginBottom) || 0); n++; }
+        /* the chart under the dots may be squeezed (its box shrinks in a short panel): it is counted at its full height, so
+           the dots take their least before the chart gives way */
+        const hb = c.classList.contains("fl-detail--hist") ? c.querySelector(".rh-row") : null, full = hb ? parseFloat(getComputedStyle(hb).flexBasis) || 0 : 0;
+        used += c.offsetHeight + (hb ? Math.max(0, full - hb.offsetHeight) : 0) + (c.classList.contains("fl-detail") ? GAP[0] : (parseFloat(q.marginTop) || 0)) + (parseFloat(q.marginBottom) || 0); n++; }
       used += gap * Math.max(0, n - 1);
       /* the figure's own top margin (set by spread) is counted back in: it is room the layout may use */
       return svg.getBoundingClientRect().height + (parseFloat(svg.style.marginTop) || 0) + panel.clientHeight - used - 2 - top0() - (inBand() ? DOOR : 0);
@@ -19926,6 +19983,25 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     const lede2 = document.createElement("p"); lede2.className = "lede";
     lede2.innerHTML = 'Commuters fill the other jobs, three in four: ' + fmtN(IN) + ' come in on a working day, and ' + fmtN(OUT) + ' residents commute out. For every one who leaves, ' + (IN / OUT).toFixed(1) + ' arrive.';
     lede1.after(lede2);
+    /* what kind of place Boston is, and the two numbers behind its 2.1, in the words' column (2026-12-01, Nil: "write Boston
+       is a business hub with its color AND FIND an icon for each of them ... below summarize the numbers ... You do not
+       need to show the math formula. this is a general user"): the statement with its class's icon and colour (offices
+       for a business hub, a house for a residential hub, scales for balanced), then the jobs and the working residents,
+       each with its icon, and the one plain sentence that says what they come to; no sum, no thresholds */
+    const RATIO = JOBS / RES, ZK = RATIO > 1.25 ? "bus" : RATIO < .8 ? "res" : "bal";
+    const ico = (d, cls) => '<svg class="who-why-ico' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+    const ZICO = { bus: '<path d="M4 21V6l7-3v18M11 21V10h8v11M2.5 21h19M7 8.5v.01M7 12v.01M7 15.5v.01M15 13.5v.01M15 17v.01"/>',
+                   res: '<path d="M3 11.5 12 4l9 7.5M5.5 9.8V20h13V9.8M10 20v-5.5h4V20"/>',
+                   bal: '<path d="M12 4v16M7.5 20h9M5 7.5h14M5 7.5 2.6 13.5a2.5 2.5 0 0 0 4.8 0L5 7.5ZM19 7.5l-2.4 6a2.5 2.5 0 0 0 4.8 0L19 7.5Z"/>' };
+    const ZSAY = { bus: 'a <b>business hub</b>', res: 'a <b>residential hub</b>', bal: '<b>balanced</b>' };
+    const why = document.createElement("div"); why.className = "who-why who-why--" + ZK;
+    why.innerHTML = '<p class="who-why-say">' + ico(ZICO[ZK], "who-why-ico--z") + '<span><span class="city-short">Boston</span> is ' + ZSAY[ZK] + '</span></p>' +
+      '<ul class="who-why-nums">' +
+        '<li>' + ico('<path d="M4 8h16v11H4zM9 8V5.5h6V8M4 13h16"/>') + '<span><b>' + fmtN(JOBS) + '</b> jobs in <span class="city-short">Boston</span></span></li>' +
+        '<li>' + ico('<circle cx="12" cy="7.5" r="3.2"/><path d="M5.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6"/>') + '<span><b>' + fmtN(RES) + '</b> working residents</span></li>' +
+      '</ul>' +
+      '<p class="who-why-sum">That is <b>' + RATIO.toFixed(1) + '</b> jobs for every working resident.</p>';
+    lede2.after(why);
     /* no map stands beside this beat, so no Map | Table choice either */
     secA.querySelectorAll(":scope > .who-view-ctl").forEach(c => c.remove());
     const ctlA = document.getElementById("whoFlowCtl"); if (ctlA) ctlA.hidden = true;
