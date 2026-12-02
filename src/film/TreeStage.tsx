@@ -22,9 +22,10 @@ import type { CamId, StageState } from "./beats";
 
 type Cams = Record<Exclude<CamId, "mini">, Cam>;
 
-/** how far across the other branch's card a branch's frame reaches (used by
+/** how much of the other branch's card a branch's frame keeps in, from the
+ *  side nearer the fork, the frame's edge cutting the rest (used by
  *  makeCams, which runs as this file loads: keep it above) */
-const REACH = 0.75;
+const REACH = 0.5;
 /** the margin each side of the whole tree, and of the line-up, in the
  *  stage's 1280: room to breathe, clear of the picture's edge (also read
  *  by makeCams: keep it above) */
@@ -35,46 +36,80 @@ const SIDE = 80;
 function makeCams(t: Tree): Cams {
   const root = t.node.root;
   const tree3 = t.bbox(t.idsOf((n) => n.level < 3));
+  /* Centred on the top node, left to right, with all of `r` in frame, padX
+     clear of the edges on its wider side (2026-12-02, the user's call: the
+     top node sits over the middle of its fork, not of the tree, so the
+     narrower side gets the extra room) */
+  const rootX = root.x + root.w / 2;
+  const aroundRoot = (r: Rect, padX: number, padY: number): Cam => {
+    const half = Math.max(rootX - r.x, r.x + r.w - rootX);
+    return fit({ x: rootX - half, y: r.y, w: 2 * half, h: r.h }, padX, padY);
+  };
   /* the whole tree, SIDE clear of the frame's edges */
-  const whole = fit(tree3, SIDE, 60);
+  const whole = aroundRoot(tree3, SIDE, 60);
 
-  /* Down a branch: the branch and what hangs from it (`deep`: its measures
-     too) — and, sideways, most of the way across the OTHER branch's card
-     (REACH of it, from the side nearer the fork). The notes have that
-     branch grey out as the camera goes down this one (rows 102, 124), so it
-     has to stay in frame to be seen greyed: its card with its name still
-     readable, and the leaves nearest the fork, the frame's edge cutting
-     whatever lies beyond as a push-in does.
+  /* Down a branch: the branch's card (Exports or People) centred left to
+     right (2026-12-02, the user's call), with what hangs from it (`deep`:
+     its measures too) PAD clear of the frame's edges — and, sideways, the
+     OTHER branch's card REACH of the way in from the side nearer the fork,
+     the frame's edge cutting the rest. The notes have that branch grey out
+     as the camera goes down this one (rows 102, 124), so its card and its
+     connector up to the top node stay on screen, greyed, and nothing of it
+     fades out (2026-12-02, the user's call). Its card is too far from a
+     centred one to be whole in frame without pulling back past the whole
+     tree, so the edge cuts it, as a push-in does.
      The top node stays in frame, whole, if keeping it costs little zoom;
      otherwise the frame starts below it, so it is out of frame rather than
      cut and its connector comes in from the top edge. */
-  const branch = (side: Side, deep: boolean): Cam => {
+  const branch = (side: Side, deep: boolean, maxK = 1.9): Cam => {
+    const PAD = 36;
     const ids = t.subtreeOf(side).filter((id) => deep || t.node[id].level < 3);
     const own = t.bbox(ids);
+    const top = t.node[side];
+    const cx = top.x + top.w / 2;
     const other = t.node[side === "demand" ? "supply" : "demand"];
-    const far = other.x < own.x ? other.x + (1 - REACH) * other.w : other.x + REACH * other.w;
-    const x = Math.min(own.x, far);
-    const w = Math.max(own.x + own.w, far) - x;
+    const far = other.x < cx ? other.x + (1 - REACH) * other.w : other.x + REACH * other.w;
+    const bottom = own.y + own.h;
     const padY = deep ? 40 : 110;
-    const without = fit({ x, y: own.y, w, h: own.h }, 36, padY, 1.9);
-    const withRoot = fit({ x, y: root.y, w, h: own.y + own.h - root.y }, 36, padY, 1.9);
-    if (withRoot.k >= 0.85 * without.k) return withRoot;
+    /* how far either side of the branch's card the frame has to reach, in
+       the tree's units */
+    const halfOf = (...xs: number[]) => Math.max(...xs.map((x) => Math.abs(x - cx)));
+    /* the closest zoom with the frame's half-width (640 / k) covering
+       `half` PAD clear of the edge and `far` to the edge itself, and the
+       height from `topY` down to the branch's foot */
+    const zoom = (half: number, topY: number) =>
+      Math.min((STAGE_W / 2 - PAD) / half, STAGE_W / 2 / Math.abs(far - cx), (STAGE_H - 2 * padY) / (bottom - topY), maxK);
+    const centred = (k: number, topY: number): Cam => ({
+      k,
+      tx: STAGE_W / 2 - k * cx,
+      ty: STAGE_H / 2 - (k * (topY + bottom)) / 2,
+    });
+    const half = halfOf(own.x, own.x + own.w);
+    const withRoot = centred(zoom(Math.max(half, halfOf(root.x, root.x + root.w)), root.y), root.y);
+    const without = centred(zoom(half, own.y), own.y);
+    if (withRoot.k >= 0.75 * without.k) return withRoot;
     const minTop = root.y + root.h + 14;
     return viewOf(without).y >= minTop ? without : { ...without, ty: -without.k * minTop };
   };
 
+  /* going down a branch never pushes in further than its split will: on the
+     revised tree the split brings the measures in, and the camera would
+     otherwise pull back as they appear */
+  const supplyDeep = branch("supply", true);
+  const demandDeep = branch("demand", true);
+
   return {
     root: fit(t.bbox(["root"]), 300, 220, 1.35),
     tree: whole,
-    lineup: fit({ x: 9, y: root.y, w: STAGE_W - 18, h: LINEUP_WALL.y + LINEUP_WALL.h - root.y }, SIDE, 36),
+    lineup: aroundRoot({ x: 9, y: root.y, w: STAGE_W - 18, h: LINEUP_WALL.y + LINEUP_WALL.h - root.y }, SIDE, 36),
     /* the first fork lights with the whole tree in view (2026-12-01, the
        user's call: it used to push in on the fork, which cut the right of
        the tree off) */
     topfork: whole,
-    supply: branch("supply", false),
-    supplyDeep: branch("supply", true),
-    demand: branch("demand", false),
-    demandDeep: branch("demand", true),
+    supply: branch("supply", false, supplyDeep.k),
+    supplyDeep,
+    demand: branch("demand", false, demandDeep.k),
+    demandDeep,
   };
 }
 
@@ -178,29 +213,37 @@ export function TreeStage({ tree, state, matrixRest, bindingId, onPickBinding }:
           {/* the wall the suspects stand against */}
           <div className="ft-wall" style={px(LINEUP_WALL)} aria-hidden="true" />
 
-          <svg className="ft-edges" width={STAGE_W} height={STAGE_H} viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} aria-hidden="true">
-            {EDGES.map((e) => {
-              const n = NODE[e.id];
-              return (
-                <path
-                  key={e.id}
-                  d={e.d}
-                  pathLength={1}
-                  className={cls(
-                    "ft-edge",
-                    `ft-e${e.level}`,
-                    e.side && `ft-${e.side}`,
-                    shown(n) && "is-shown",
-                    dimmed(n) && "is-dim",
-                    away.has(e.id) && "is-away",
-                    (leadsToLit(e.id) || e.id === binding) && "is-lit",
-                    onPath.has(e.id) && "is-onpath",
-                  )}
-                  style={{ "--d": `${(0.05 + e.order * 0.045).toFixed(3)}s` } as CSSProperties}
-                />
-              );
-            })}
-          </svg>
+          {/* The connectors, twice: every one in the first layer, and over
+              it a second in which only the lit ones show (and, in the
+              corner, the way to the current node). Siblings share their
+              first stretch, down from the parent and along the bar, so a
+              grey line drawn after a lit one would run over it. Two layers
+              rather than re-ordering one: a moved element loses its fade. */}
+          {["ft-edges", "ft-edges ft-edges-top"].map((layer) => (
+            <svg key={layer} className={layer} width={STAGE_W} height={STAGE_H} viewBox={`0 0 ${STAGE_W} ${STAGE_H}`} aria-hidden="true">
+              {EDGES.map((e) => {
+                const n = NODE[e.id];
+                return (
+                  <path
+                    key={e.id}
+                    d={e.d}
+                    pathLength={1}
+                    className={cls(
+                      "ft-edge",
+                      `ft-e${e.level}`,
+                      e.side && `ft-${e.side}`,
+                      shown(n) && "is-shown",
+                      dimmed(n) && "is-dim",
+                      away.has(e.id) && "is-away",
+                      (leadsToLit(e.id) || e.id === binding) && "is-lit",
+                      onPath.has(e.id) && "is-onpath",
+                    )}
+                    style={{ "--d": `${(0.05 + e.order * 0.045).toFixed(3)}s` } as CSSProperties}
+                  />
+                );
+              })}
+            </svg>
+          ))}
 
           {NODES.map((n) => {
             const up = LINEUP[n.id];

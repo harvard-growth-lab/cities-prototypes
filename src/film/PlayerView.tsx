@@ -29,11 +29,16 @@ import { usePlayback } from "./usePlayback";
 /** where a video's clock rests before it is played: just ahead of 0:00, so
  *  a cue AT 0:00 has not fired and the stage shows the video's opening */
 const START = -1;
-/* a recorded clip's handles: the state before its first cue is held PRE
-   seconds, the last state POST seconds; SETTLE lets the stage come to rest
-   on the state before, off the record */
-const PRE = 1;
-const POST = 1;
+/* A recorded clip runs from its first cue's timecode to its out time, so
+   its name says exactly what it holds, and it holds everything its notes
+   describe, the move into its first cue included: the zoom of a clip at
+   0:00 starts on the file's first frame, out of the picture before it
+   (2026-12-02, the user's calls: no handles; then "all of these
+   animations should be included"). The clock is parked ROLL seconds
+   before the first cue, since a seek AT a cue lands on its finished state
+   and the move would be lost; SETTLE lets the stage come to rest there,
+   off the record. */
+const ROLL = 0.02;
 const SETTLE = 1800;
 
 interface PlayerViewProps {
@@ -173,14 +178,15 @@ export function PlayerView({ variant, target, onStop, notes, bindingId, onPickBi
     setMsg(null);
     setRec({ label, cropped: cap.cropped });
     /* the state before the clip, at rest (and the capture held to the
-       stage's size as it now is), then the camera rolls */
-    pb.seek(v, Math.max(START, from - PRE));
+       stage's size as it now is), then the camera rolls and the first cue
+       fires on its first frames */
+    pb.seek(v, Math.max(START, from - ROLL));
     await wait(SETTLE / 2);
     await fitCapture(cap, frame);
     await wait(SETTLE / 2);
     const recording = startRecording(cap);
+    await Promise.race([recording.started, wait(500)]);
     await pb.play(to);
-    await wait(POST * 1000);
     const blob = await recording.stop();
     const name = clipName(vid, which === "video" ? { from: 0, to: vid.duration } : which);
     saveBlob(blob, `${name}.${recording.ext}`);

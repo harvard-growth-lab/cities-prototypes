@@ -471,6 +471,22 @@ const PAGE_PATCHES = [
           "    }",
           "  })();")],
 
+  /* the place locators (2026-12-01 on main): the watcher that moves an admin's
+     locator in on the city, and the fill of every `.mi-s-place` blank in the
+     chart sentences ("Boston Metro's industries…"), both wait for
+     DOMContentLoaded on main — which fired before initPage() here. They go on
+     `whenLoaded` (see pageModule), drained after both scripts, where
+     DOMContentLoaded falls on main. Not in place: the `[data-geo]` icon pass
+     further down would then overwrite the fresh locators with its metro
+     glyph. The guard after applyPatches fails the port on any other bare
+     DOMContentLoaded listener. */
+  ["sub", "place locator watcher waits for the scripts",
+    '  document.addEventListener("DOMContentLoaded", () => { soon(); const pg = document.getElementById("pages"); if (pg) pg.addEventListener("scroll", soon, { passive: true }); });',
+    '  whenLoaded(() => { soon(); const pg = document.getElementById("pages"); if (pg) pg.addEventListener("scroll", soon, { passive: true }); });   /* [port] was DOMContentLoaded */'],
+  ["sub", "sentence place blanks wait for the scripts",
+    'document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".mi-s-place[data-place]").forEach(e => { e.innerHTML = window.placeLead(e.dataset.place === "admin", true); }));',
+    'whenLoaded(() => document.querySelectorAll(".mi-s-place[data-place]").forEach(e => { e.innerHTML = window.placeLead(e.dataset.place === "admin", true); }));   /* [port] was DOMContentLoaded */'],
+
   /* Small screens: until 2026-09-17 this list also carried a layer for
      narrow screens (the landing's wheel/swipe entry, short tab names, the
      city chip in two spans, the active tab centred in its strip, the
@@ -576,6 +592,20 @@ function applyPatches(text, patches) {
 const page = applyPatches(script1, PAGE_PATCHES);
 const page2 = applyPatches(script2, PAGE2_PATCHES);
 
+/* initPage() runs after the document has loaded, so a DOMContentLoaded
+   listener main adds without a readyState check never fires here — silently.
+   Each one needs a "runs now" patch above; this fails the port until it has one. */
+{
+  const dead = (page + "\n" + page2).split("\n").filter(
+    (l) => l.includes('addEventListener("DOMContentLoaded"') && !l.includes('document.readyState === "loading"'),
+  );
+  if (dead.length)
+    throw new Error(
+      `${dead.length} DOMContentLoaded listener(s) would never fire after initPage(); add a "runs now" patch:\n\n` +
+        dead.map((l) => l.trim().slice(0, 160)).join("\n"),
+    );
+}
+
 const pageModule = lines(
   `/* ${GEN("index.html (the two inline <script> blocks)")}`,
   "   Every departure from the upstream text is marked [port] and comes from",
@@ -602,6 +632,11 @@ const pageModule = lines(
   "/* [port] both inline scripts, in order, in one function scope: they shared the",
   "   page's global scope on main, and the second reads the first's declarations */",
   "export function initPage(){",
+  "  /* [port] what main's scripts left for DOMContentLoaded, which fired before",
+  "     initPage(): run after both scripts, where it falls on main */",
+  "  const portLoaded = [];",
+  "  const whenLoaded = (fn) => portLoaded.push(fn);",
+  "",
   "  /* [port] main's two flag scripts, which it ran as the head and then the",
   "     landing were parsed (see FLAG_SCRIPTS in the port script) */",
   ...FLAG_SCRIPTS.map(([, s]) => s.split("\n").map((l) => "  " + l).join("\n")),
@@ -626,6 +661,7 @@ const pageModule = lines(
   "    lockSlider, lockDot, twPick, twBack, twReset, openGeoMap, closeGeoMap, closeJourney,",
   "    journeyGoTo, downloadInsights, sendChat, closeChat, downloadChatCsv,",
   "    submitPracticeOverview, submitPractice, shareViz });",
+  "  portLoaded.forEach((fn) => fn());   /* [port] main's DOMContentLoaded */",
   "  return { syncCity, goTo, enterTool, backToLanding, toggleExplainers, openJourney, openGlossary, markPage, sectionDefs };",
   "}",
   "",

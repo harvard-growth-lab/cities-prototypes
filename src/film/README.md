@@ -74,10 +74,12 @@ To move any of them, edit `beats.ts` (see "Changing things").
 What you get:
 
 - **Only the stage.** The capture is cropped to the 16:9 frame, with no page controls in it.
-- **One second of handle at each end.** The clip opens on the state before its first cue, held
-  for a second, and holds the last state a second past the clip's end.
-- **File name:** `video5_0m56-4m21.mp4` is the video and the clip's in and out timecodes. The
-  revised tree adds `_revised`.
+- **Exactly the clip, every move in it.** The file starts at the clip's in timecode and ends at
+  its out timecode, so its 0:00 is the in timecode in the cut. Everything the notes describe
+  for the clip is in it, the move into its first cue included: a zoom at 0:00 starts on the
+  file's first frame, out of the picture before it (the whole tree, or the mini-map).
+- **File name:** `video5_0m56-4m21.mp4` is the video and the clip's in and out timecodes,
+  exactly what the file holds. The revised tree adds `_revised`.
 - **Format:** MP4 (H.264) where the browser can write it, otherwise WebM. The MP4 plays in
   QuickTime and opens in Final Cut, Premiere and Resolve as it is.
 - **Size:** the stage as it is on screen, in device pixels. On a Retina display the default
@@ -124,7 +126,7 @@ Things to know:
 | Animation speed and easing | `../styles/film-tree.css`: the camera is `.ft-tree` (0.95s), a node growing in is `.ft-card`, a connector drawing is `.ft-edge`, the 2 × 2's fold is `.ft-q`. |
 | Camera framings | `TreeStage.tsx`, `makeCams`. |
 | Skip-waits timing (hold 3s, land 1s early) | `usePlayback.ts`, `HOLD` and `LEAD`. |
-| Clip handles (1s before and after) | `PlayerView.tsx`, `PRE` and `POST`. |
+| Where a recorded clip starts and ends (at its first cue and its out time, no handles) | `PlayerView.tsx`, `record`. |
 | Which beats are joined into one clip (10 seconds apart or closer) | `beats.ts`, `JOIN`. |
 | The margin around the whole tree | `TreeStage.tsx`, `SIDE`. |
 | Recording format and quality | `recorder.ts`. |

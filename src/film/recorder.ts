@@ -109,6 +109,8 @@ export const recordingFormat = () =>
 
 export interface Recording {
   ext: string;
+  /** resolves once the recorder is rolling */
+  started: Promise<void>;
   /** stop, and hand back the file */
   stop(): Promise<Blob>;
 }
@@ -120,9 +122,13 @@ export function startRecording(capture: Capture): Recording {
   rec.ondataavailable = (e) => {
     if (e.data.size) chunks.push(e.data);
   };
+  const started = new Promise<void>((resolve) => {
+    rec.onstart = () => resolve();
+  });
   rec.start(250);
   return {
     ext,
+    started,
     stop: () =>
       new Promise<Blob>((resolve) => {
         rec.onstop = () => resolve(new Blob(chunks, { type: mimeType.split(";")[0] }));

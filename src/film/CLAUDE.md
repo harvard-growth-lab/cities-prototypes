@@ -21,7 +21,34 @@ short.
 - **Wherever the whole tree is the subject (all of Video 4, the openings of 5 and 6) it is
   whole in frame, with a margin each side** (`SIDE`). The first fork no longer pushes in: it
   cut the right of the tree off. Only the branch zooms of Videos 5 and 6 crop the tree.
+- **In those shots, and the line-up, Growth question is centred left to right**
+  (`aroundRoot`, 2026-12-02, the user's call). It sits over the middle of its fork, not of
+  the tree, so the side nearer it gets the extra room (the left, on the film's tree). `SIDE`
+  is the margin on the tree's wider side.
+- **Down a branch (Videos 5 and 6), the branch's card, People or Exports, is centred left to
+  right** in every framing, **and the other branch's card and its connector up to Growth
+  question stay on screen, greyed, never fading out** (both 2026-12-02, the user's calls). The
+  two cards are too far apart for both to be whole in a centred push-in, so the frame's edge
+  cuts the other card through its middle (`REACH` = 0.5). Showing more of it means zooming in
+  less: at about 0.8 of it the "zoom" is no closer than the whole tree. A branch's first zoom
+  never pushes in further than its split does, so the camera only ever pushes in.
+- **A card that lights sends one ring out, which fades as it goes, and nothing stays behind**
+  (`ft-ring-*` in `film-tree.css`, 2026-12-02, the user's call). A ring that settled back
+  around the card read as the glow retracting.
+- **What is highlighted sits on top** (2026-12-02, the user's call). Lit connectors (and the
+  mini-map's path) are drawn a second time in a layer over the grey ones (`.ft-edges-top`),
+  because siblings share their first stretch and a grey line drawn later ran over a lit one.
+  Lit nodes sit over plain ones, and the just-lit, current and binding nodes over those
+  (`z-index` on `.ft-node`), so a neighbour never covers a ring or glow; the 2 × 2 stays over
+  them all. Do not get this by re-ordering the elements: a moved element loses its fade.
 - **Beats 10 seconds apart or closer are one clip** (`JOIN`): do not split them back up.
+- **A recorded clip runs from its in timecode to its out timecode, exactly as its name says,
+  and shows everything its notes describe, the move into its first cue included** (2026-12-02,
+  the user's calls). The zoom at Video 5 0:00 starts on the file's first frame, out of the
+  whole tree. No handles. The recorder parks the clock a frame before the first cue (`ROLL`):
+  a seek AT a cue lands on its finished state and loses the move. (A version that opened on
+  the first cue already in place was tried and rejected: it dropped the zooms, the opening
+  ring, Growth question growing in, and the binding beat's lighting.)
 - **Edit note text is quoted word for word from the spreadsheet.** Do not reword `note`.
 - No uppercase small text in the interface (Title Case instead), and nothing set under 13px.
 - **Do not run a formatter** (no Prettier config here: it would re-wrap untouched lines).
@@ -46,10 +73,13 @@ Then run `npm run dev`, open `#decision-tree`, and play the video you changed on
 - A node's grow-in stagger must not delay its colours: `.ft-node` places and moves a node,
   `.ft-card` grows in and takes its state.
 - When the camera goes down a branch, the OTHER branch must stay in frame, greyed (the notes:
-  "the demand branch greys out"). `makeCams` reaches most of the way across its card (`REACH`)
-  for that. A card mostly in frame is shown cut by the frame's edge; only one that would show
-  as a sliver is hidden (`is-away`, `SLIVER`). An earlier version hid every cut card, and the
-  whole branch vanished instead of greying.
+  "the demand branch greys out"). `makeCams` keeps `REACH` of that branch's card in frame for
+  that. A card mostly in frame is shown cut by the frame's edge; only one that would show as a
+  sliver is hidden (`is-away`, `SLIVER`), and a hidden card takes its connector with it. Two
+  versions lost the other branch that way: one hid every cut card, and a later one framed
+  only the other branch's nearest leaves, so its card was a sliver and it and its line to
+  Growth question faded out mid-zoom. Check with `.is-away` after any camera change: no card
+  should carry it in the branch framings.
 - `REACH` is read while `TreeStage.tsx` loads (the cameras are built then), so it has to be
   declared above `makeCams`. Declared below, the page fails to load at all.
 - Recording: the capture is cropped to `.ft-frame` and held to its pixel size

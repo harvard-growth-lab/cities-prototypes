@@ -144,7 +144,6 @@
           <li data-step="page-export-basket"><span class="dot"></span><button onclick="goTo('page-export-basket')">What does the metro do for a living?</button></li>
           <li data-step="tierSection"><span class="dot"></span><button onclick="goTo('tierSection')">How tradable is the metro&rsquo;s work?</button></li>
           <li data-step="specializedSection"><span class="dot"></span><button onclick="goTo('specializedSection')">Which tradable industries is the metro most specialized in?</button></li>
-          <li data-step="metroClustersSection" class="mi-rail-alt" hidden><span class="dot"></span><button onclick="goTo('metroClustersSection')">Who holds the jobs in Boston Metro?</button></li>
           <li data-step="adminCountsSection"><span class="dot"></span><button onclick="goTo('adminCountsSection')"><span class="mi-rail-default">Which work happens in Boston, and which do its residents do?</span><span class="mi-rail-alt" hidden>Now let&rsquo;s look at Boston admin: who holds its jobs?</span></button></li>
           <li data-step="adminSharesSection" class="mi-rail-default"><span class="dot"></span><button onclick="goTo('adminSharesSection')">Which work does Boston host for the metro?</button></li>
           <li data-step="adminNetSection"><span class="dot"></span><button onclick="goTo('adminNetSection')">Where is Boston a receiver or a sender of workers?</button></li>
@@ -393,7 +392,10 @@
             <div class="page-head">
               <h2>Where does <span class="city-short">Boston</span> Admin stand?</h2>
             </div>
-            <p class="lede"><span class="city-short">Boston</span> Admin is a city in Massachusetts. Each of its
+            <!-- the takeaways' own lede (2026-11-30); the table's stays for a beat that shows the table -->
+            <p class="lede lede--take"><span class="city-short">Boston</span> Admin is a city in Massachusetts. Select a
+              statement to see it charted against other US admins.</p>
+            <p class="lede lede--table"><span class="city-short">Boston</span> Admin is a city in Massachusetts. Each of its
               measures is set here against the US average, and beside the places most like it. Its homes cost 2.4 times
               the US average, while its salaries are only 30% above it.</p>
             <div class="who-ind" data-who="place"></div>
@@ -651,9 +653,9 @@
                    its controls. The same four choices as the buttons above,
                    each a native select cut to the width of its word. -->
               <p class="mi-sentence" id="miSentence">
-                <span class="mi-s-lead mi-s-all">All industries,</span>
-                <span class="mi-s-lead mi-s-tier">All industries, by tier,</span>
-                <span class="mi-s-lead mi-s-spec">The most specialized industries,</span>
+                <span class="mi-s-place" data-place="metro"></span> <span class="mi-s-lead mi-s-all">industries,</span>
+                <span class="mi-s-lead mi-s-tier">industries, by tier,</span>
+                <span class="mi-s-lead mi-s-spec">most specialized industries,</span>
                 <span class="mi-s-first">shown</span> as a
                 <span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select id="miSView" aria-label="The mix as a treemap or as a ranking"><option value="map">treemap</option><option value="alt">ranking</option></select></span><span class="mi-s-level"> at the
                 <span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select id="miSLevel" aria-label="The level the map is tiled at"><option value="6">6-digit</option><option value="4">4-digit</option><option value="2" selected>2-digit</option><option value="1">sector</option></select></span> level</span><span class="mi-s-sort"> sorted by
@@ -744,7 +746,7 @@
               <!-- opt-2 of the control row: the same choice as a blank in the
                    ranking's own sentence, kept in step with the buttons -->
               <p class="mi-sentence mi-sentence--rank" id="miSRank">
-                <span class="mi-s-rank-lead">The most specialized tradable industries,</span> sorted by
+                <span class="mi-s-place" data-place="metro"></span> <span class="mi-s-rank-lead">most specialized tradable industries,</span> sorted by
                 <span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select id="miSSortRank" aria-label="Order of the ranking"><option value="rca">specialization</option><option value="jobs">jobs</option><option value="gap">specialization against peers</option></select></span>
               </p>
               <!-- the ranking's key, at the right of its own row (2026-10-04,
@@ -916,7 +918,7 @@
                    or the flow as a blank (2026-10-28, Nil: "6/7: also give options to sankey and bar like the other ones.
                    But this time, default to bar"), in beats 4 and 5's words -->
               <!-- no blank for a flow diagram since 2026-11-04 (Nil: "remove the current options"): beat 6 is the two ways, left and right -->
-              <p class="mi-sentence wf-sentence wf-sentence--sk6" id="wfSentenceSk6">Workers <span class="city-short">Boston</span> receives or sends by sector, <span class="mi-nb"><span class="mi-pick wf-b6-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-b6show" id="wfB6Show" aria-label="Net alone, or net with the two counts it comes from" aria-describedby="wfB6Hint"><option value="net" selected>net</option><option value="both">net, with both counts</option></select></span>,</span> <span class="wf-s-year">in&nbsp;<span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-year" id="wfSYear6" aria-label="Year"><option value="2023" selected>2023</option><option value="2013">2013</option></select></span></span><span class="mi-sr" id="wfB6Hint">With both counts, every sector gets two thin bars behind its net bar: the jobs located in Boston to the right of the zero line, the jobs Boston&rsquo;s residents hold to the left, each with its count.</span></p>
+              <p class="mi-sentence wf-sentence wf-sentence--sk6" id="wfSentenceSk6"><span class="mi-s-place" data-place="admin"></span> workers received or sent by sector, <span class="mi-nb"><span class="mi-pick wf-b6-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-b6show" id="wfB6Show" aria-label="Net alone, or net with the two counts it comes from" aria-describedby="wfB6Hint"><option value="net" selected>net</option><option value="both">net, with both counts</option></select></span>,</span> <span class="wf-s-year">in&nbsp;<span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-year" id="wfSYear6" aria-label="Year"><option value="2023" selected>2023</option><option value="2013">2013</option></select></span></span><span class="mi-sr" id="wfB6Hint">With both counts, every sector gets two thin bars behind its net bar: the jobs located in Boston to the right of the zero line, the jobs Boston&rsquo;s residents hold to the left, each with its count.</span></p>
               <div class="mi-table wf-table"><button type="button" class="mi-table-btn" id="wfTableBtn" aria-expanded="false" aria-controls="wfTableWrap"><span class="mi-table-btn-txt">Show as table</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
             </div>
             <div class="tradable-split-header" id="miSplitHead">
@@ -1100,20 +1102,8 @@
              on Play each sector splits into the four groups of beat 5's flow and they gather into four clusters; the two
              Boston ones are outlined, and as the reader goes on they grow to fill the frame (the move to the admin).
              Shown only under storyline 2 (the pill at the bottom left), state 12 of the shared figure (window.MC) -->
-        <div class="export-subsection mi-alt" id="metroClustersSection" hidden>
-          <div class="subsection-header">
-            <h3>Who holds the jobs in <span class="city-short">Boston</span> Metro?</h3>
-          </div>
-          <div class="lede-stat-row">
-            <p class="lede">Counted where people work, <span class="city-short">Boston</span> Metro has 2.8M jobs, here in its
-              20 sectors. Each sector then splits by who holds its jobs.
-              People who neither live nor work in <span class="city-short">Boston</span>
-              hold 1.9M, about seven in ten. The 719K jobs in <span class="city-short">Boston</span> go to
-              non-residents who commute in, 528K, and to
-              <span class="city-short">Boston</span> residents, 190K.
-              Its residents hold 157K more elsewhere.</p>
-          </div>
-        </div>
+        <!-- beat 4, "Who holds the jobs in Boston Metro?" (the metro's bars gathering into who holds them, state 12), deleted
+             2026-12-01 (Nil: "Remove Who holds the jobs in Boston Metro?"); its chart's code stays in window.MC -->
 
         <div class="export-subsection" id="adminCountsSection">
           <div class="subsection-header">
@@ -1128,11 +1118,9 @@
               <span class="city-short">Boston</span> and 45% of the residents&rsquo; jobs. The teal bar is the longer one in all
               but four rows: three in four people working in <span class="city-short">Boston</span> commute in.</p>
             <!-- storyline 2: the words say the scale has changed, from the metro to the city inside its own limits -->
-            <p class="lede mi-alt" hidden>From the metro to the city itself: <span class="city-short">Boston</span> admin,
-              inside its own limits, has 719K jobs, the two clusters outlined in the metro&rsquo;s chart.
-              Non-residents who commute in hold 528K of them, three in four,
-              and <span class="city-short">Boston</span> residents 190K.
-              Health care and professional services lead both groups.</p>
+            <p class="lede mi-alt" hidden><span class="city-short">Boston</span> Metro has 2.8M jobs, and 719K of them, about one in four, are in
+              <span class="city-short">Boston</span> Admin. Finance &amp; insurance leans on the city most: about half of the
+              metro&rsquo;s finance jobs, 73K, are there.</p>
             <p class="lede wf-b4-sk mi-default"><span class="city-short">Boston</span> has 719K jobs.
               <span class="mi-hl mi-hl-sec" data-who="non" tabindex="0" style="--sw:var(--flow-in)">Non-residents</span> who commute in hold 528K of them, three in four,
               and <span class="mi-hl mi-hl-sec" data-who="res" tabindex="0" style="--sw:var(--flow-both)"><span class="city-short">Boston</span> residents</span> 190K.

@@ -897,16 +897,6 @@
   .sec-seal.is-in .sk-bar i{width:var(--w);}
   .sk-bar--out i{background:var(--on-dark-soft);}
   .sk-bar b{display:block;margin-top:5px;font-size:15px;font-weight:600;line-height:1.3;color:var(--white);white-space:nowrap;}
-  /* the needle on the close's teal: the zone Boston lands in white, the others faint; the needle swings in from the
-     residential end as the close arrives. Drawn 320 units into 210px: its type is 20 units to land at 13px */
-  .sk-viz--dial{width:210px;}
-  .skd{display:block;width:210px;height:auto;overflow:visible;}
-  .skd-zone{fill:var(--on-dark-line);stroke:var(--teal-dark);stroke-width:3;} .skd-zone.is-on{fill:var(--white);}
-  .skd-lab{font-size:21.5px;font-weight:600;fill:var(--on-dark-soft);} .skd-lab.is-on{fill:var(--white);font-weight:700;}
-  .skd-needle{stroke:var(--white);stroke-width:4;stroke-linecap:round;transform-box:view-box;transform-origin:160px 168px;transform:rotate(-180deg);transition:transform 1.1s cubic-bezier(.32,.72,.24,1) .2s;}
-  .sec-seal.is-in .skd-needle{transform:rotate(var(--a));}
-  .skd-pivot{fill:var(--white);}
-  .skd-big{font-size:44px;font-weight:700;fill:var(--white);font-variant-numeric:tabular-nums;}
   /* the anchor: the five most populous admins as bars on one scale, the admin's own white and named in bold */
   .sk-viz--rank{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:8px 10px;width:min(100%, 340px);}
   .skr-row{display:contents;}
@@ -934,7 +924,7 @@
   .sk-head{margin:8px 0 0;font-size:20px;font-weight:700;line-height:1.25;color:var(--white);}
   .sk-fig{margin:6px 0 0;font-size:16px;line-height:1.4;color:var(--on-dark);}
   .sk-sub{margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--on-dark-soft);}
-  @media (prefers-reduced-motion: reduce){ .sk-share,.sk-bar i,.skd-needle,.skr-t i{transition:none;} }
+  @media (prefers-reduced-motion: reduce){ .sk-share,.sk-bar i,.skr-t i{transition:none;} }
   /* Who am I?'s comparison card (2026-11-07, whole width; 2026-11-08 the first of two, then a list, Nil: "consolidate
      ... this should be summary and takeaway"): under the head, a line a measure: its name in white, the gap from the
      metro in quiet words, the rank at the right with its ordinal in white */
@@ -948,7 +938,13 @@
   #seal-0 .sk-body{text-align:left;}   /* the question over its head, both left (2026-11-08, Nil: "left align the title as well") */
   /* the comparison's head sits left, over its list (2026-11-08, Nil) */
   #seal-0 .sk-head{text-align:left;}
-  #seal-0 .seal-key--dial > .sk-fig{margin:0;text-align:center;}
+  /* the hub card (2026-12-01): its two bars at the card's full width, names with their icons, the sentence under them */
+  #seal-0 .seal-key--hub > .sk-viz--rank{width:100%;justify-self:stretch;gap:12px 12px;}
+  #seal-0 .seal-key--hub .skr-n{display:inline-flex;align-items:center;gap:8px;font-size:15px;}
+  #seal-0 .seal-key--hub .skr-n svg{flex:none;width:18px;height:18px;}
+  #seal-0 .seal-key--hub .skr-row > b{font-size:15px;font-weight:700;color:var(--white);}
+  #seal-0 .seal-key--hub .skr-t i{height:14px;}
+  #seal-0 .seal-key--hub > .sk-fig{margin:0;} #seal-0 .seal-key--hub > .sk-fig b{font-weight:700;color:var(--white);}
   /* the question flows as a line of text with its icon inline, so a wrapped question stays centred under its icon's line */
   #seal-0 .sk-eyebrow{display:block;} #seal-0 .sk-eyebrow .sk-ico{display:inline-flex;vertical-align:middle;margin:-2px 8px 0 0;}
   /* the three columns line up across the rows (2026-11-08, Nil: "align the three column accordingly"): the list holds
@@ -1002,6 +998,8 @@
   @media (max-width:640px){
     .seal-next{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;width:calc(100% + 32px);}
     .seal-next-name{font-size:24px;}
+    /* 2026-11-21, section 3 to the design system: the part-end button stops 4px inside each edge of a phone, its focus ring whole */
+    .sec-seal--part-end .seal-next{margin-inline:calc(4px - var(--frame-pad));width:calc(100% + 2 * var(--frame-pad) - 8px);padding-inline:calc(var(--frame-pad) - 4px);}
   }
   @media (prefers-reduced-motion: reduce){ .seal-cue svg{animation:none;} }
   @media (max-width:1199px){
@@ -1942,7 +1940,7 @@
   .wb-pe{top:26px;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--pc);box-shadow:0 0 0 1.5px var(--white);}
   .wb-pa{top:26px;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;border:2px solid var(--mk-pa);box-sizing:border-box;background:var(--white);box-shadow:0 0 0 1.5px var(--white);}
   /* Boston's dot a size down (2026-11-19, Nil: "make the boston dot smaller"), still the largest mark */
-  .wb-here{top:26px;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--geo-city);box-shadow:0 0 0 2px var(--white);}
+  .wb-here{top:26px;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--geo-city);box-shadow:0 0 0 2px var(--white);}
   /* the tick a mark hangs from when it drops to a lane under the rail (fit) */
   .wb-tk{width:0;margin-left:-.5px;border-left:1px solid var(--ink);}
   .wb-name{top:0;transform:translateX(-50%);font-size:13px;font-weight:600;line-height:1.2;color:var(--ink);white-space:nowrap;}
@@ -2350,8 +2348,126 @@
   .who-ref{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;}
   .who-ref-venn{position:relative;flex:1 1 0;min-height:200px;}
   .who-ref-dist{flex:1.1 1 0;min-height:230px;display:flex;flex-direction:column;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);}
-  .who-ref-head{margin:0;font-size:var(--t-sm);font-weight:700;line-height:1.5;color:var(--ink);}
   .who-ref-hist{position:relative;flex:1 1 auto;min-height:0;}
+  /* the chart's row (the chart alone since the sum moved to the words, 2026-12-01) */
+  .rh-row{flex:1 1 auto;min-height:0;display:flex;gap:28px;}
+  .who-why{margin:20px 0 0;padding:14px 0 15px;border-top:1px solid var(--border-strong);border-bottom:1px solid var(--border-strong);color:var(--ink);}
+  .who-why p,.who-why ul{margin:0;padding:0;list-style:none;}
+  .who-why-ico{flex:none;width:20px;height:20px;color:var(--ink-soft);}
+  .who-why-say{display:flex;align-items:center;gap:10px;font-size:18px;line-height:1.25;}
+  .who-why-say b{font-weight:700;}
+  .who-why-ico--z{width:26px;height:26px;}
+  .who-why--bus :is(.who-why-ico--z, .who-why-say b){color:var(--flow-in);}
+  .who-why--res :is(.who-why-ico--z, .who-why-say b){color:var(--flow-out-text);}
+  .who-why--bal :is(.who-why-ico--z, .who-why-say b){color:var(--flow-both-text);}
+  .who-why-nums{display:grid;row-gap:6px;margin-top:12px !important;padding-left:3px !important;}
+  .who-why-nums li{display:flex;align-items:center;gap:13px;font-size:15px;line-height:1.35;}
+  .who-why-nums b{font-weight:700;font-variant-numeric:tabular-nums;}
+  .who-why-sum{margin-top:10px !important;font-size:15px;line-height:1.4;}
+  .who-why-sum b{font-weight:700;color:var(--teal);}
+  /* the View study's opt-2 (.fl-v2 on the beat): the block is a door, in beat 1's rows' dress; its cue at the block's foot */
+  .who-why-go{appearance:none;display:flex;align-items:center;gap:8px;margin:12px 0 0 auto;padding:0;border:0;background:none;font:inherit;font-size:14px;font-weight:400;line-height:1.2;color:var(--ink-soft);cursor:pointer;}
+  .who-why-go[hidden]{display:none;}
+  .who-why-go:focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:2px;}
+  .who-why-go .who-why-close,.who-why.is-pick .who-why-go .who-why-open{display:none;}
+  .who-why.is-pick .who-why-go .who-why-close{display:inline;}
+  .who-why-chart{flex:none;} .who-why-chart .o{fill:currentColor;}
+  .fl-v2 > .who-why{padding-left:12px;padding-right:12px;cursor:pointer;transition:background-color .15s ease;}
+  .fl-v2 > .who-why:hover,.fl-v2 > .who-why.is-pick{background:var(--teal-tint);}
+  .fl-v2 > .who-why.is-pick{box-shadow:inset 3px 0 0 var(--teal);}
+  /* the chart open in the panel: the dots and the share bars give it the panel; its bar holds the way back and the search box */
+  .fl-hist-bar{display:none;}
+  .fl-hist-head{display:none;margin:0 0 12px;}
+  .fl-v2 .fl-hist-head,.fl-v3 .fl-hist-head{display:block;}
+  /* ---- the View study's opt-3: the second beat's words, a screen lower in the column; the dots' steps ---- */
+  .fl-b2{display:none;}
+  .fl-v3 > .fl-b2{display:block;margin-top:24px;}
+  .fl-b2-h{margin:0 0 14px;font-size:var(--t-h2);font-weight:700;line-height:1.16;letter-spacing:-.4px;color:var(--ink);}
+  .fl-b2 .lede{margin:0;}
+  @media (min-width:900px){ #ovWrap #page-overview-flows.fl-v3 > .fl-b2{margin-top:60vh;} }
+  /* the block a screen longer, so the chart stays docked through its beat (its box's height, not its padding: the card
+     docks within the content box) */
+  @media (min-width:1200px){ #ovWrap #page-overview-flows.wide-beat.fl-v3{min-height:calc(var(--wide-h) + 200vh);} }
+  .fl-v3 .fl-hist-back{visibility:hidden;}
+  .fl-v3 .who-fl-replay,.fl-v4 .who-fl-replay{display:none;}
+  .fl-steps{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:20px;}
+  .fl-steps[hidden]{display:none;}
+  .fl-step-say{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;margin:0;font-size:18px;line-height:1.3;color:var(--ink);text-align:left;}
+  .fl-step-say .who-why-ico{width:24px;height:24px;}
+  .fl-step-say b{font-weight:700;font-variant-numeric:tabular-nums;}
+  .fl-step-say .c-out{color:var(--flow-out-text);} .fl-step-say .c-in{color:var(--flow-in);} .fl-step-say .c-both{color:var(--flow-both-text);}
+  .fl-step-ctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;}
+  .fl-step-play,.fl-step-n{appearance:none;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--border-strong);border-radius:4px;background:var(--white);font:inherit;font-size:13px;font-weight:400;line-height:1;color:var(--ink);cursor:pointer;}
+  .fl-step-play{margin-right:8px;font-weight:600;color:var(--teal);border-color:var(--teal);}
+  .fl-step-play svg{fill:currentColor;} .fl-step-play .pa,.fl-step-play.is-playing .pl{display:none;} .fl-step-play.is-playing .pa{display:inline;}
+  .fl-step-n i{font-style:normal;font-weight:700;color:var(--ink-soft);}
+  .fl-step-n:hover,.fl-step-play:hover{background:var(--teal-tint);}
+  .fl-step-n.is-on{border-color:var(--teal);background:var(--teal-tint);font-weight:600;} .fl-step-n.is-on i{color:var(--teal);}
+  :is(.fl-step-play,.fl-step-n):focus-visible{outline:2px solid var(--teal);outline-offset:2px;}
+  /* what each step shows of the figure's last frame: 1 the working residents, one colour; 2 those who leave take their
+     orange, the two parts are named; 3 the commuters come in; 4 the jobs they and the stayers fill */
+  .who-fl[data-step] svg circle,.who-fl[data-step] :is(.vn-frame,.vn-brk,.vn-sbrk,.vn-ldr,.vn-set,.vn-reg){transition:opacity .9s ease, fill .9s ease, transform 1.1s cubic-bezier(.2,.7,.2,1);transition-delay:0s;}
+  .who-fl:is([data-step="1"],[data-step="2"]) svg circle[data-k="in"]{opacity:0 !important;transform:translateX(-40px);}
+  .who-fl[data-step="1"] svg circle[data-k="out"]{fill:var(--step-res) !important;}
+  .who-fl[data-step="1"] :is(.vn-brk,.vn-ldr,.vn-reg){opacity:0 !important;}
+  .who-fl[data-step="2"] :is(.vn-brk--in,.vn-reg--in){opacity:0 !important;}
+  .who-fl:is([data-step="1"],[data-step="2"],[data-step="3"]) :is(.vn-frame--work,.vn-sbrk--work,.vn-set--work){opacity:0 !important;}
+  @media (prefers-reduced-motion: reduce){ .who-fl[data-step] svg circle,.who-fl[data-step] :is(.vn-frame,.vn-brk,.vn-sbrk,.vn-ldr,.vn-set,.vn-reg){transition:none;} }
+  /* opt-2's steps (2026-12-01): the crossing told in four. Once the groups have crossed, the part a step tells and those
+     before it stand full; the parts still to come step back, their dots faint and their names and brackets away */
+  .fl-xs .who-fl-replay{display:none;}
+  .fl-step-say .vn-ico{flex:none;width:34px;height:24px;} .fl-step-say .vn-ico--both{width:20px;}
+  .fl-step-say .vn-bld{stroke:var(--ink);} .fl-step-say .vn-arr--in{stroke:var(--flow-in);} .fl-step-say .vn-arr--out{stroke:var(--flow-out);}
+  .who-fl[data-xs] > svg circle:not(.vn-twin){transition:opacity .7s ease, fill .8s ease;}
+  .who-fl.no-fade:is([data-xs],[data-step]) > svg circle{transition:none;}
+  .who-fl[data-xs][data-vn="named"] :is(.vn-reg,.vn-brk){transition-delay:.15s;}
+  .who-fl[data-xs="2"][data-vn="named"] > svg circle:is([data-k="in"],[data-k="out"]),
+  .who-fl[data-xs="3"][data-vn="named"] > svg circle[data-k="out"]{opacity:.28;}
+  .who-fl[data-xs="2"] :is(.vn-reg--in,.vn-reg--out,.vn-brk--in,.vn-brk--out),
+  .who-fl[data-xs="3"] :is(.vn-reg--out,.vn-brk--out){opacity:0 !important;}
+  .who-fl[data-xs="2"] :is(.vn-reg--in,.vn-reg--out),.who-fl[data-xs="3"] .vn-reg--out{pointer-events:none !important;}
+  /* the play button keeps one width, so the steps beside it do not shift when it turns to Play again */
+  .fl-step-play{min-width:108px;justify-content:center;}
+  /* the phone's band (under 900, not presenting): the steps in one row by their numbers, the sentence smaller, both at
+     the left, clear of the Present door at the band's foot */
+  @media (max-width:899px){
+    #ovWrap:not(.is-presenting) .who-fl-panel > .fl-steps{align-items:flex-start;gap:6px;margin-top:6px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel .fl-step-say{justify-content:flex-start;min-height:0;font-size:15px;gap:8px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel .fl-step-say .who-why-ico{width:20px;height:20px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel .fl-step-say .vn-ico{width:28px;height:20px;} #ovWrap:not(.is-presenting) .who-fl-panel .fl-step-say .vn-ico--both{width:16px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel .fl-step-ctl{flex-wrap:nowrap;justify-content:flex-start;gap:4px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel :is(.fl-step-play,.fl-step-n){height:28px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel .fl-step-play{min-width:96px;margin-right:4px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel .fl-step-n{padding:0 10px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel .fl-step-t{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+    /* the band is short: while the steps tell the parts in their sentence, the parts' names over the dots give way, so the
+       dots keep their size (their brackets stay, in the parts' colours) */
+    #ovWrap:not(.is-presenting) #page-overview-flows:is(.fl-xs,.fl-v3,.fl-v4) .who-fl-panel .who-fl :is(.vn-reg,.vn-ldr){display:none;}
+  }
+  @media (prefers-reduced-motion: reduce){ .who-fl[data-xs] > svg circle{transition:none;} }
+  .fl-hist-head p{margin:0;}
+  .fl-hist-title{font-size:var(--fig-title-size);font-weight:var(--fig-title-weight);line-height:1.3;color:var(--ink);}
+  .fl-hist-take{margin-top:4px !important;font-size:15px;line-height:1.4;color:var(--ink);}
+  .fl-hist-take b{font-weight:700;color:var(--teal);}
+  .fl-hist-bar .fl-find{margin-left:auto;}
+  @media (min-width:1200px){
+    #ovWrap:not(.is-presenting) .who-fl-panel.hist-open > .who-fl,
+    #ovWrap:not(.is-presenting) .who-fl-panel.hist-open > .fl-steps,
+    #ovWrap:not(.is-presenting) .who-fl-panel.hist-open > .fl-detail:not(.fl-detail--hist){display:none !important;}
+    #ovWrap:not(.is-presenting) .who-fl-panel.hist-open > .fl-detail--hist:not([hidden]){flex:1 1 auto;margin-top:0 !important;animation:fl-hist-in .3s ease both;}
+    #ovWrap:not(.is-presenting) .who-fl-panel.hist-open > .fl-detail--hist .who-ref-dist{flex:1 1 auto;}
+    #ovWrap:not(.is-presenting) .who-fl-panel.hist-open > .fl-detail--hist .rh-row{flex:1 1 auto;min-height:0;}
+    #ovWrap:not(.is-presenting) .who-fl-panel.hist-open .fl-hist-bar{display:flex;align-items:center;gap:16px;margin:0 0 14px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel.hist-open .who-ref-dist .wt-peers{margin-top:12px;}
+  }
+  @keyframes fl-hist-in{from{opacity:0;}to{opacity:1;}}
+  @keyframes rh-grow{from{transform:scaleY(0);}to{transform:scaleY(1);}}
+  .who-ref-dist.rh-growing .rh-bar{transform-box:fill-box;transform-origin:50% 100%;animation:rh-grow .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i, 0) * 16ms);}
+  @media (prefers-reduced-motion: reduce){ .who-ref-dist.rh-growing .rh-bar,#ovWrap .who-fl-panel.hist-open > .fl-detail--hist{animation:none !important;} }
+  .rh-zshare{font-size:13px;fill:var(--ink-soft);pointer-events:none;}
+  .rh-fd{stroke:var(--ink);stroke-width:1.5;} .rh-fd-t{font-size:13px;font-weight:600;fill:var(--ink);stroke:var(--white);stroke-width:3px;paint-order:stroke;pointer-events:none;}
+  .rh-row > .who-ref-hist{flex:1 1 0;min-width:0;}
+  .fl-detail--col .rh-row,.who-ref-col .rh-row{display:block;}
   .who-ref-venn > svg,.who-ref-hist > svg{position:absolute;left:0;top:0;display:block;overflow:visible;}
   .rv-work{fill:var(--flow-in);fill-opacity:.42;stroke:var(--flow-in);stroke-width:1.5;pointer-events:none;}
   .rv-live{fill:var(--flow-out);fill-opacity:.42;stroke:var(--flow-out);stroke-width:1.5;mix-blend-mode:multiply;pointer-events:none;}
@@ -2370,6 +2486,17 @@
      past Boston are business admins like the rest, Boston's line alone marks where it stands */
   .rh-bar--res{fill:var(--dial-res);} .rh-bar--bal{fill:var(--dial-bal);} .rh-bar--bus,.rh-bar--beyond{fill:var(--dial-bus);}
   .rh-zone{font-size:13px;font-weight:600;} .rh-zone--res{fill:var(--flow-out-text);} .rh-zone--bal{fill:var(--flow-both-text);} .rh-zone--bus{fill:var(--flow-in);}
+  /* Boston's zone picked out (2026-12-01, Nil: "highlight here that Boston is a business hub. draw user's attention there"):
+     the heading says it, the zone's words in its colour; on the chart the zone is shaded in the tint the scatters shade a
+     class with, its name steps up to 16/700 and the two other zones' bars and names stand back. It comes on as the chart is
+     seen (.is-hl, from the script), by a fade */
+  .rh-mine{fill:var(--teal-tint);opacity:0;pointer-events:none;transition:opacity .6s ease;}
+  .who-ref-dist .rh-bar,.who-ref-dist .rh-zone{transition:opacity .6s ease, font-size .3s ease;}
+  .who-ref-dist.is-hl .rh-mine{opacity:1;}
+  .who-ref-dist.is-hl .rh-bar:not(.is-mine):not(.is-on){opacity:.5;}
+  .who-ref-dist.is-hl .rh-zone:not(.is-mine){font-weight:400;}   /* lighter, not paler: the words keep their contrast */
+  .who-ref-dist.is-hl .rh-zone.is-mine{font-size:16px;font-weight:700;}
+  @media (prefers-reduced-motion: reduce){ .rh-mine,.who-ref-dist .rh-bar,.who-ref-dist .rh-zone{transition:none;} }
   .rh-brk{fill:none;stroke:var(--flow-in);stroke-width:1;} .rh-brk-t{font-size:13px;font-weight:600;fill:var(--flow-in);stroke:var(--white);stroke-width:3px;paint-order:stroke;}
   .rh-pe-t{font-size:13px;font-weight:600;stroke:var(--white);stroke-width:3px;paint-order:stroke;}
   .who-ref-dist .wt-peers{margin-top:4px;}
@@ -2421,11 +2548,20 @@
   .fl-detail[hidden]{display:none !important;}
   .fl-detail--hist{display:block;}
   .fl-detail--hist .who-ref-dist{margin-top:0;padding-top:0;border-top:0;min-height:0;flex:none;}
-  .fl-detail--hist .who-ref-hist{flex:none;height:220px;}
-  .fl-detail--hist.fl-detail--col .who-ref-hist{height:300px;}
+  .fl-detail--hist .rh-row{flex:none;}
+  .fl-detail--hist .who-ref-hist{flex:1 1 0;height:228px;}
+  /* in the panel the chart gives way where the window is short (2026-12-01: at 620 tall its foot and the peers were cut
+     off under the panel, so the map came before the reader had seen them): the dots take their least first (the
+     figure's budget counts the chart at its full 228), then the chart's box shrinks, to 160 at the least */
+  @media (min-width:1200px){
+    #ovWrap:not(.is-presenting) .who-fl-panel > .fl-detail--hist:not([hidden]){flex:0 1 auto;min-height:0;display:flex;flex-direction:column;}
+    #ovWrap:not(.is-presenting) .who-fl-panel > .fl-detail--hist .who-ref-dist{flex:0 1 auto;min-height:0;}
+    #ovWrap:not(.is-presenting) .who-fl-panel > .fl-detail--hist .rh-row{flex:0 1 228px;min-height:160px;}
+    #ovWrap:not(.is-presenting) .who-fl-panel > .fl-detail--hist .who-ref-hist{height:auto;}
+  }
+  .fl-detail--hist.fl-detail--col .who-ref-hist{flex:none;height:300px;}
   /* the chart keeps its height when peers are chosen (2026-11-08, Nil: "when a peer is clicked, make sure the chart doesn't
      change its height or move"): their names take rows over the bars, beside their lines */
-  .who-ref-head{font-size:var(--fig-title-size);font-weight:var(--fig-title-weight);color:var(--ink);margin-bottom:14px;}  /* a gap before the zones' names (2026-11-09, Nil) */
   .who-ref-key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:6px 0 0;font-size:13px;line-height:1.4;color:var(--ink);font-variant-numeric:tabular-nums;}
   .who-ref-key .wrk-l{color:var(--ink-soft);}
   .who-ref-key > span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
@@ -2449,9 +2585,8 @@
   .who-ref-peers .wt-pl{display:inline-grid;} .who-ref-peers .wt-pl::after{content:attr(data-t);font-weight:600;height:0;visibility:hidden;overflow:hidden;}
   .rh-me-t{font-size:15px;}
   .rh-pa{stroke:var(--mk-pa);} .rh-pa-t{fill:var(--mk-pa);}
-  #ovWrap.is-presenting .fl-detail--hist .who-ref-hist{height:calc(220px * var(--pv-k, 1));}
+  #ovWrap.is-presenting .fl-detail--hist .who-ref-hist{height:calc(228px * var(--pv-k, 1));}
   #ovWrap.is-presenting .fl-detail--hist .who-ref-key{font-size:calc(13px * var(--pv-k, 1));}
-  #ovWrap.is-presenting .who-ref-head{font-size:calc(15px * var(--pv-k, 1));}
   /* each part as a share of the set it belongs to: the jobs (work), the working residents (live), or both */
     .vn-reg--in .vn-n{color:var(--flow-in);} .vn-reg--both .vn-n{color:var(--flow-both-text);} .vn-reg--out .vn-n{color:var(--flow-out-text);}
   .vn-ico{flex:none;display:block;width:36px;height:26px;overflow:visible;}
@@ -2495,7 +2630,9 @@
   .who-legend--flow .wl-shelf .ws{display:block;}
   .who-legend--flow .wl-shelf--in .wl-n{color:var(--flow-in);} .who-legend--flow .wl-shelf--out .wl-n{color:var(--flow-out-text);}
   .who-legend--flow .wl-cap{color:var(--ink-soft);}
-  @media (min-width:1200px){ #ovWrap.who-flows-on .who-legend--flow{top:56px;bottom:auto;} }
+  /* level with Show as, which stands at the frame's top left since 2026-12-01 (Nil: "map legend and map show as should
+     align"); it stood a row lower while Show as was over it on the right */
+  @media (min-width:1200px){ #ovWrap.who-flows-on .who-legend--flow{top:10px;bottom:auto;} }
   /* under 1200 the frame is narrow (a column at 1024, a band on a phone):
      the shelves go two to a row, a side to a row, with their counts only */
   @media (max-width:1199px){
@@ -2517,6 +2654,10 @@
   @media (min-width:1200px){
     #ovWrap.who-flows-on .ov-map-inner > .who-view-ctl--map{display:flex;flex-wrap:nowrap;position:absolute;top:10px;right:10px;z-index:700;margin:0;padding:3px 3px 3px 10px;background:var(--white);border:1px solid var(--border);border-radius:4px;}
     #ovWrap .ov-block > .who-view-ctl{display:none;}
+    /* back on the map, at its top left where the other beats' figures keep their controls, the zoom buttons under it
+       (2026-12-01, Nil: "Show as should still be on the map but left side, like other pages") */
+    #ovWrap.who-flows-on .ov-map-inner > .who-view-ctl--map.who-view-ctl--map{left:10px;right:auto;}
+    #ovWrap.who-flows-on .ov-map-inner:has(> .who-view-ctl--map) > #ovMap .map-ctls{top:72px;}
     #ovWrap.who-flows-on.who-view-table .ov-map-inner > .who-table .ft-head h3{margin-right:190px;min-height:28px;}
   }
   .who-fl-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0 0;font-size:13px;line-height:1.4;color:var(--ink-soft);}
@@ -2640,6 +2781,22 @@
   .who-sc .sc-band{fill:var(--teal-tint);}
   #ovWrap[data-right] .who-sc .sc-dot.in-band{fill:var(--control-edge);opacity:1;}
   .who-sc svg.is-faded .sc-dot:not(.in-band){opacity:.3;}
+  /* ---- a takeaway's classes on the scatter (2026-11-30): the subject's class is the one tint, under the cloud; the cuts
+     thin dashed lines over it; the class names soft, the subject's own in teal ---- */
+  .who-sc .sc-zone{fill:var(--teal-tint);}
+  .who-sc .sc-cut{fill:none;stroke:var(--control-edge);stroke-width:1;stroke-dasharray:3 3;}
+  .who-sc .sc-zlab{fill:var(--ink-soft);paint-order:stroke;stroke:var(--white);stroke-width:3px;stroke-linejoin:round;}
+  .who-sc .sc-zlab.is-here{fill:var(--teal);font-weight:700;}
+  .who-sc .sc-zlab.sc-zhead{font-weight:600;}
+  .who-sc .sc-zlab.sc-zval{font-variant-numeric:tabular-nums;}
+  .who-sc svg.is-zoning :is(.sc-zone, .sc-cut, .sc-zlab){animation:sc-zone-in .5s ease .35s both;}
+  @keyframes sc-zone-in{from{opacity:0;}}
+  @media (prefers-reduced-motion: reduce){ .who-sc svg.is-zoning :is(.sc-zone, .sc-cut, .sc-zlab){animation:none;} }
+  /* the takeaway's reading, under the chart's title, in its panel only */
+  .who-sc .sc-take, .sc-slot .sc-take{display:none;}
+  /* the reading under the title ("Boston Admin's home value ...") deleted from the scatter views (2026-12-01, Nil) */
+  #ovWrap #ddFig .who-sc .sc-take{display:none !important;}
+  #ovWrap #ddFig .who-sc .sc-take[hidden]{display:none;}
   .who-sc .sc-call{fill:none;stroke:var(--ink);stroke-width:1.5;}
   .who-sc .sc-found{fill:none;stroke:var(--orange);stroke-width:2.5;}
   .who-sc .sc-calldot{fill:var(--ink-soft);stroke:var(--white);stroke-width:1;}
@@ -2989,6 +3146,105 @@
   html[data-dd="2"] :is(#page-overview, #page-overview-metro) .wt-ln.is-pick[data-sk]:hover .wt-go{color:var(--teal-dark);}
   @media (max-width:599px){ html[data-dd="2"] :is(#page-overview, #page-overview-metro) .wt-go{top:14px;transform:none;} }
   @media (prefers-reduced-motion: reduce){ html[data-dd="2"] :is(#page-overview, #page-overview-metro) :is(.wt-ln[data-sk], .wt-go){transition:none;} }
+  /* ---- the four takeaways (2026-11-30, Nil: "the page is too busy and the user cannot see the main takeaways ... display
+     the number and stylized takeaway sentences and click on them there will the scatters ... very sleek and direct").
+     A row a takeaway, the whole row the switch for its chart in the map's place. Two columns that hold down the four
+     rows: the number over its name; the statement, its class word first and the only bold in the row, a three-step
+     mark of the class before it in the city's teal, what it is measured against under it. The cue is a small chart
+     mark at the row's end, the same in every state; its words come with the pointer ("Open chart") and stay while
+     the chart is up ("Close chart"). Hover is the tint band; the row whose chart is up keeps the tint and takes the city's edge.
+     2026-12-01, after a panel of five sketches and three judges (handoff-free, in the session's scratchpad): the
+     class word in ink, not teal (bold teal in a sentence is this page's picker); the two small lines one size; the
+     number no heavier than the class word; one cue, a scatter with the city's own dot picked out ---- */
+  html[data-take="1"] #page-overview .lede--table, html:not([data-take="1"]) #page-overview .lede--take{display:none;}
+  #page-overview .lede--take{text-wrap:pretty;}
+  .wt--take{margin-top:22px;container-type:inline-size;}
+  .tk{list-style:none;margin:0;padding:0;border-top:1px solid var(--border-strong);}
+  .tk > li{margin:0;padding:0;border-bottom:1px solid var(--border);}
+  .tk > li:last-child{border-bottom-color:var(--border-strong);}
+  .tk-row{appearance:none;display:grid;grid-template-columns:148px minmax(0,1fr) auto;align-items:center;column-gap:20px;width:100%;box-sizing:border-box;
+    margin:0;padding:22px 14px;border:0;border-radius:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;
+    transition:background-color .15s ease, box-shadow .15s ease;}
+  .tk-row:hover{background:var(--teal-tint);}
+  .tk-row.is-pick{background:var(--teal-tint);box-shadow:inset 3px 0 0 var(--teal);}
+  .tk-row:focus-visible{outline:2px solid var(--teal);outline-offset:-2px;}
+  .tk-fig{display:flex;flex-direction:column;gap:3px;min-width:0;}
+  .tk-num{font-size:26px;line-height:1.1;font-weight:400;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink);}
+  .tk-lab{font-size:14px;line-height:1.35;color:var(--ink-soft);}
+  /* the three-step level mark before the statement deleted (2026-12-01, Nil: "delete the little bars with the sentences") */
+  .tk-say{display:grid;grid-template-columns:minmax(0,1fr);row-gap:3px;align-items:baseline;min-width:0;}
+  .tk-main{font-size:24px;line-height:1.2;font-weight:400;letter-spacing:-.005em;color:var(--ink);}
+  /* the class word in ink: weight and its place at the head of the line do the work (bold teal in a sentence is this page's picker) */
+  /* the class word in the city's teal (2026-12-01, Nil: "make the large, high labels teal") */
+  .tk-main b{font-weight:700;color:var(--teal);}
+  .tk-sub{grid-column:1;font-size:14px;line-height:1.35;color:var(--ink-soft);}
+  /* the cue */
+  /* the cue in ink, one word (2026-12-01, Nil: "scatter label from a black tone. label should only say compare and then Close chart") */
+  .tk-go{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:400;line-height:1;color:var(--ink-soft);white-space:nowrap;transition:color .15s ease;}
+  .tk-go svg{flex:none;width:18px;height:18px;}
+  /* the same grey as the measure's name (2026-12-01, Nil: "compare and icon should be same color with population text") */
+  .tk-go .tk-chart .o, .tk-go .tk-chart .c{fill:var(--ink-soft);}
+  /* the words always beside the icon (2026-12-01, Nil: "put a label with scatter plot icons") */
+  .tk-go-w{opacity:1;}
+  /* one mark down the column in every state (2026-12-01, Nil: "right side has compare label and two different icons.
+     organize that area"): the chart mark stays when its chart is up, only the words change */
+  .tk-go .tk-close, .tk-row.is-pick .tk-go .tk-open{display:none;}
+  .tk-row.is-pick .tk-go .tk-close{display:inline;}
+  .tk-row:hover .tk-go, .tk-row.is-pick .tk-go, .tk-row:focus-visible .tk-go{color:var(--ink-soft);}
+  /* 132px so "Salary to home value" holds one line (2026-12-01: beat 1's map opt-2 sets the rows at 532) */
+  @container (max-width:639px){
+    .tk-row{grid-template-columns:132px minmax(0,1fr) auto;column-gap:14px;padding:20px 12px;}
+    .tk-num{font-size:23px;} .tk-main{font-size:21px;}
+  }
+  @container (max-width:479px){
+    .tk-row{grid-template-columns:minmax(0,1fr) auto;row-gap:10px;column-gap:12px;padding:16px 12px;align-items:start;}
+    .tk-fig{grid-column:1;grid-row:1;flex-direction:row;align-items:baseline;gap:8px;}
+    .tk-say{grid-column:1 / -1;grid-row:2;}
+    .tk-go{grid-column:2;grid-row:1;align-self:center;}
+    .tk-num{font-size:22px;} .tk-main{font-size:20px;}
+  }
+  /* "Is Boston growing?" in takeaways (2026-12-01, second pass): two columns that hold down the rows, the change large in
+     green or red, a few words beside it. The whole row is the switch for the chart; the chosen one is tinted */
+  html[data-dgrows="take"] .dg-side .dg-cmp, html:not([data-dgrows="take"]) .dg-cmp--fig{display:none;}
+  .dg-cmp--fig{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;}
+  .dg-cmp--fig .dg-lab{margin:0;font-weight:400;}
+  .dg-cmp--fig .wt-peers{margin:0;}
+  .dgk{list-style:none;margin:0;padding:0;border-top:1px solid var(--border-strong);}
+  .dgk > li{margin:0;padding:0;border-bottom:1px solid var(--border);}
+  .dgk > li:last-child{border-bottom-color:var(--border-strong);}
+  .dgk-row{appearance:none;display:grid;grid-template-columns:78px minmax(0,1fr);align-items:baseline;column-gap:12px;width:100%;box-sizing:border-box;
+    margin:0;padding:13px 12px;border:0;border-radius:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:background-color .15s ease, box-shadow .15s ease;}
+  .dgk-row:hover{background:var(--teal-tint);}
+  .dgk-row.is-pick{background:var(--teal-tint);box-shadow:inset 3px 0 0 var(--teal);}
+  .dgk-row:focus-visible{outline:2px solid var(--teal);outline-offset:-2px;}
+  .dgk-row.is-none{cursor:default;} .dgk-row.is-none:hover{background:none;}
+  /* the sizes, decided 2026-12-01 (Nil: "section 3 narrative side texts still feels too large, especially, while scrolling the
+     entire narrative it looks too big suddenly ... decide on the font size, while making sure following the existing design
+     guidelines"). Measured: every other 336px text column on the page tops out at 16px prose, 15px statements and one 18px
+     figure under its 26px title, so four rows at 23 and 21 arrived one step under the title (and 21 is a size the hand-off's
+     type table purged). The rows now speak at 18, the size and voice of the chart's own title beside them (18/400 in the
+     ink, its blank 700 teal): one size a row, one step over the prose. The change keeps the lead by its colour, its arrow
+     and 700 (the lead figure's weight), not by size; the US line 14, the table-text size. Chosen from four rendered
+     candidates (23/21, 20/18, 18/18, 18/16) by three readers, two for this one and the third naming it the fallback.
+     Section 1's beat 1 keeps 23/21: its column is 532px wide */
+  .dgk-num{font-size:18px;line-height:1.25;font-weight:700;letter-spacing:-.005em;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .dgk-num--none{font-weight:400;color:var(--ink-soft);}
+  .dgk-chg{color:var(--ink);} .dgk-chg.is-up{color:var(--rise);} .dgk-chg.is-down{color:var(--fall);}
+  .dgk-arr{display:inline-block;margin-right:.3em;font-size:.74em;vertical-align:.08em;}
+  .dgk-say{display:flex;flex-direction:column;gap:3px;min-width:0;}
+  /* the class word teal, as section 1, beat 1's (2026-12-01, Nil: "in the section 1 beat 1, the labels are teal?") */
+  .dgk-main{font-size:18px;line-height:1.25;color:var(--ink);} .dgk-main b{font-weight:700;color:var(--teal);}
+  /* the US quiet: grey, regular, no colour (2026-12-01, Nil: "the text seems too big ... maybe de-emphasize the us ave") */
+  .dgk-sub{font-size:14px;line-height:1.35;color:var(--ink-soft);}
+  .dgk-sub .dgk-chg, .dgk-sub .dgk-chg:is(.is-up, .is-down){font-weight:400;color:var(--ink-soft);white-space:nowrap;}
+  /* a rail under 300px (a window near 1024): the words at the prose size, so they keep to one line */
+  .dg-tab--take{container-type:inline-size;}
+  @container (max-width:299px){ .dgk-row{grid-template-columns:72px minmax(0,1fr);column-gap:10px;padding:12px 10px;} .dgk-main{font-size:16px;line-height:1.3;} }
+  @media (prefers-reduced-motion: reduce){ .dgk-row{transition:none;} }
+  /* the rows come in one after another, once, when the beat is first seen */
+  .tk:not(.is-in) > li{opacity:0;transform:translateY(8px);}
+  .tk.is-in > li{transition:opacity .45s ease, transform .45s ease;transition-delay:calc(var(--i, 0) * 70ms);}
+  @media (prefers-reduced-motion: reduce){ .tk-row, .tk-go, .tk-go-w, .tk.is-in > li{transition:none;} .tk:not(.is-in) > li{opacity:1;transform:none;} }
   #ovWrap #ddFig{position:absolute;inset:0;z-index:1002;container-type:inline-size;display:flex;flex-direction:column;box-sizing:border-box;background:var(--white);opacity:0;transition:opacity .3s ease;}
   #ovWrap #ddFig[hidden]{display:none;}
   #ovWrap #ddFig.is-in{opacity:1;}
@@ -3009,20 +3265,32 @@
   #ovWrap #ddFig .who-sc-plot > svg{position:absolute;left:0;top:0;width:100%;height:100%;}
   /* the beat's own chips are the control: the chart's row of them would say it twice */
   #ovWrap #ddFig .who-sc-peers{display:none;}
+  /* a takeaway's panel carries them under its chart (2026-11-30): the takeaways beside it have no chips */
+  #ovWrap #ddFig .who-sc-peers[data-sig="take"]{display:block;flex:none;}
+  #ovWrap #ddFig .who-sc-peers[data-sig="take"] .wt-peers{margin:0;}
+  #ovWrap #ddFig .who-sc-peers[data-sig="take"] .wt-how{display:none;}
   /* the sentence names who is on the chart, so it takes the box's width; the finder stands under it */
   #ovWrap #ddFig .who-sc .who-sc-ctl{flex-wrap:wrap;row-gap:8px;column-gap:16px;align-items:center;}
   /* the sentence on its own line, the finder under it (2026-11-16, Nil: "make them separate") */
   #ovWrap #ddFig .who-sc .sc-sentence{flex:1 1 100%;min-width:0;}
   #ovWrap #ddFig .who-sc .who-sc-ctl .sc-find{margin-left:0;flex:none;}
+  /* in a takeaway's panel (2026-11-30) the finder stands in the bar, across from "Back to map", so the title, the reading
+     and the plot follow one another with nothing between */
+  @container (min-width:480px){
+    #ovWrap #ddFig .who-sc.is-take .who-sc-ctl .sc-find{position:absolute;top:-29px;right:var(--panel-px);}
+  }
   #ovWrap #ddFig :is(.pv-open, .mi-studies){display:none !important;}
   #ovWrap:has(#ddFig.is-in) .ov-map-inner > .pv-open--frame{display:none !important;}
   /* a narrow box (the map's card at 1024, the band on a phone): the sentence a size down, no finder, so the plot keeps the room */
   @container (max-width:479px){
     #ovWrap #ddFig .sc-find{display:none;}
+    #ovWrap #ddFig .who-sc-peers[data-sig="take"]{display:none;}
     #ovWrap #ddFig .who-sc .sc-sentence{font-size:var(--fig-title-size);line-height:1.4;}
   }
   /* the band on a phone is 320 high */
   @media (max-width:899px){
+    /* the band has no room for the takeaway's reading: the plot keeps it */
+    #ovWrap #ddFig .who-sc .sc-take{display:none;}
     .dd-fig-bar{padding:4px 12px 0;}
     #ovWrap #ddFig .dd-pane > .who-sc{padding:2px 12px 6px;gap:6px;}
   }
@@ -4578,13 +4846,17 @@
   /* the presenter view is the section before's; its door is not offered here */
   #page-doing .pv-open{display:none;}
   #dgFigure .mi-sentence .mi-pick{margin:0 2px 0 0;}
+  /* 2026-11-21, section 3 to the design system: the place name in the control sentence at 600, as beats 4 and 5's */
+  #dgFigure #dgSentence .city-short{font-weight:600;}
   .dg-plot{min-width:0;border-radius:4px;touch-action:pan-y;}
   .dg-plot[hidden]{display:none;}
   .dg-svg{width:100%;}
   .dg-chart{display:block;font-family:inherit;}
   /* the chart's text, as the section before sets its own: ticks 13px at 500 in the soft ink, the base line's
      tick in the ink at 700, the axis name at 600 */
-  .dg-chart text{font-size:13px;font-weight:500;fill:var(--ink-soft);}
+  /* 2026-11-21, section 3 to the design system: the chart's text grows above 880px of plot by --mi-g, as the section before's */
+  .dg-chart text{font-size:calc(13px * var(--mi-g,1));font-weight:500;fill:var(--ink-soft);}
+  #dgFigure .dg-chart .dg-axname{font-size:calc(var(--axis-title-size) * var(--mi-g,1));}
   .dg-chart .dg-axname{font-weight:600;}
   .dg-chart .dg-ytick{font-variant-numeric:tabular-nums;}
   .dg-chart .dg-ytick.is-base,.dg-chart .dg-xtick.is-hl{font-weight:700;fill:var(--ink);}
@@ -4604,20 +4876,33 @@
   .dg-l--us{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3;stroke-linecap:butt;}
   .dg-l--metro{stroke:var(--geo-metro);stroke-width:2;stroke-dasharray:10 4;stroke-linecap:butt;}
   .dg-l--pa{stroke:var(--peer-avg);stroke-width:2;}
+  #page-doing{--pc-washington:#14a846;--pc-oakland:#588cff;--pc-long-beach:#d95497;--pc-cambridge:#701c8e;}
+  .dg-l--p0{stroke:var(--pc-washington);} .dg-l--p1{stroke:var(--pc-oakland);} .dg-l--p2{stroke:var(--pc-long-beach);} .dg-l--p3{stroke:var(--pc-cambridge);}
+  .dg-l--p0,.dg-l--p1,.dg-l--p2,.dg-l--p3{stroke-width:1.75;}
+  .dg-f--p0,.dg-chart .dg-t--p0{fill:var(--pc-washington);} .dg-f--p1,.dg-chart .dg-t--p1{fill:var(--pc-oakland);} .dg-f--p2,.dg-chart .dg-t--p2{fill:var(--pc-long-beach);} .dg-f--p3,.dg-chart .dg-t--p3{fill:var(--pc-cambridge);}
   .dg-f--boston{fill:var(--geo-city);} .dg-f--us{fill:var(--ink);} .dg-f--metro{fill:var(--geo-metro);} .dg-f--pa{fill:var(--peer-avg);}
   .dg-end, .dg-hd{stroke:var(--white);stroke-width:1.5;}
   .dg-chart .dg-endlab{font-weight:600;}
-  .dg-chart .dg-endlab .dg-endval{font-variant-numeric:tabular-nums;}
+  /* 2026-11-21, section 3 to the design system: the number at a line's end regular, its name keeps its weight */
+  .dg-chart .dg-endlab .dg-endval{font-variant-numeric:tabular-nums;font-weight:400;}
   .dg-chart .dg-t--boston{fill:var(--geo-city);font-weight:700;}
   .dg-chart .dg-t--us{fill:var(--ink);} .dg-chart .dg-t--metro{fill:var(--geo-metro);} .dg-chart .dg-t--pa{fill:var(--peer-avg);}
   .dg-chart .dg-endsub{fill:var(--geo-city);font-weight:400;}
-  .dg-guide{stroke:var(--control-edge);stroke-width:1;stroke-dasharray:3 3;}
+  /* 2026-11-21, section 3 to the design system: the pointer's line solid in the hover teal, the dashes left to the base line; a moved label joined to its dot */
+  .dg-guide{stroke:var(--teal);stroke-width:1;}
+  .dg-lead{stroke:var(--ink-soft);stroke-width:1;fill:none;}
+  /* 2026-11-21, section 3 to the design system: a new measure, comparison or beat fades in over .18s, as the bars before */
+  @keyframes dg-in{from{opacity:0;}to{opacity:1;}}
+  .dg-svg.is-in .dg-chart{animation:dg-in .18s ease;}
+  @media (prefers-reduced-motion: reduce){ .dg-svg.is-in .dg-chart{animation:none;} }
+  /* the lines' draw (2026-11-23): what waits for the sweep to land, a line's end dot, its label and its leader */
+  .dg-chart .dg-late{animation:dg-in .3s ease .86s both;}
+  @media (prefers-reduced-motion: reduce){ .dg-chart .dg-late{animation:none;} }
   .dg-hover[hidden]{display:none;}
   /* the year's card is the figure cards' own (.rca-tip); it is cut to its few rows so it does not cover the lines */
-  #dgFigure .rca-tip{width:auto;min-width:216px;max-width:min(330px, calc(100% - 8px));z-index:6;}
-  #dgFigure .rca-tip strong{display:block;}
-  #dgFigure .rca-tip .tip-sector{margin-top:2px;}
-  #dgFigure .rca-tip .tip-grid dt{display:flex;align-items:center;gap:6px;white-space:nowrap;}
+  /* 2026-11-21, section 3 to the design system: the card one width (the cards' 330px), its head the shared .tip-head, its marks 5px from their names */
+  #dgFigure .rca-tip{width:min(330px, calc(100% - 8px));z-index:6;}
+  #dgFigure .rca-tip .tip-grid dt{display:flex;align-items:center;gap:5px;white-space:nowrap;}
   #dgFigure .rca-tip .tip-grid dd{white-space:nowrap;}
   .dg-swatch{flex:none;overflow:visible;}
   /* the key a narrow screen takes in place of the end labels */
@@ -4631,21 +4916,205 @@
   /* a beat's own blocks under its line. The comparisons are the ticks of "Who holds the jobs" (14px, the teal
      box, 16px), each with a sample of its line so the control is also the key; the takeaway reads as an answer
      of "Ask the chart" (its label 13px at 600 in the soft ink, its text at the note size, a hairline above) */
-  .dg-side{display:flex;flex-direction:column;gap:18px;margin-top:6px;min-width:0;}
-  .dg-lab{margin:0 0 8px;padding:0;font-size:13px;font-weight:600;line-height:1.35;color:var(--ink-soft);}
-  .dg-cmp{margin:0;padding:12px 0 0;border:0;border-top:1px solid var(--border);min-width:0;}
-  .dg-cmp legend{float:left;width:100%;}
-  .dg-checks{clear:both;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.35;color:var(--ink);}
-  .dg-check{display:inline-flex;align-items:center;gap:7px;cursor:pointer;min-height:24px;}
-  .dg-check input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--teal);cursor:pointer;}
-  .dg-check input:focus{outline:none;} .dg-check input:focus-visible{outline:2px solid var(--teal);outline-offset:2px;}
-  .dg-check.is-off{cursor:default;color:var(--ink-soft);}
-  .dg-check.is-off input{cursor:default;}
-  .dg-check.is-off .dg-swatch{opacity:.45;}
-  .dg-check-x{color:var(--ink-soft);}
+  /* 2026-11-21, section 3 to the design system: the comparisons are section 1's switches (.wt-peers, .wt-peer: 13px, 26px tall, the mark's colour once on), the peers behind an info mark; both labels 14px as "Ask the chart"; the block 34px under the lede, one hairline, over the takeaway, set as the Ask rows' */
+  #page-doing .ct-step .lede-stat-row{display:flex;flex-direction:column;gap:0;}
+  .dg-side{display:flex;flex-direction:column;gap:18px;margin-top:20px;min-width:0;}
+  .dg-lab{margin:0 0 8px;padding:0;font-size:14px;font-weight:600;line-height:1.35;color:var(--ink-soft);}
+  .dg-cmp{margin:0;padding:0;min-width:0;}
+  .dg-cmp .wt-peers{margin:0;}
+  .dg-cmp .wt-peer[data-cmp="pa"][aria-pressed="true"] i{background:var(--white);border:2px solid var(--pc);}
+  .dg-cmp .wt-peer:disabled{color:var(--ink-soft);border-color:var(--border);background:var(--white);cursor:default;}
+  .dg-check-x{color:var(--ink-soft);font-weight:400;}
   .dg-check-x[hidden]{display:none;}
-  .dg-peers{margin:8px 0 0;font-size:13px;line-height:1.4;color:var(--ink-soft);}
-  .dg-take{border-top:1px solid var(--border);padding-top:12px;}
+  .dg-take{border-top:1px solid var(--border);margin:0 -10px;padding:12px 10px 0;}
+  /* 2026-11-21, Nil: rows after v-1 and v-2 ("the highlighted information, the change in 10 years, in comparison to
+     average. the rows can be clickable to change the y-axis"). Between a beat's paragraph and "Compare with": its four
+     measures as a small table, measure | the place's change since 2014 with its arrow | the US change | one word for
+     the comparison. The figure and the word are green where the place does better for residents than the US, red
+     where worse (unemployment inverted), ink where neither holds (home values, a flat change, a tie); the arrow is the
+     direction only, in ink. The row on the chart is section 1's picked row (the tint, the teal edge, the teal name)
+     and carries one sentence written from the numbers. Head and rows share one grid and bleed 10px, as .dg-take */
+  #page-doing .dg-side{align-self:stretch;}   /* the rail's full width, whatever the chosen sentence's length */
+  #page-doing .dg-tab{margin:0;min-width:0;container-type:inline-size;container-name:dgtab;}
+  #page-doing .dg-tab .dg-lab{margin-bottom:6px;}
+  #page-doing .dg-tab-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 -10px;padding:0 10px 6px;border-bottom:1px solid var(--border-strong);}
+  #page-doing .dg-tab-top .dg-lab{margin:0;}
+  #page-doing .dg-tab-key{display:flex;gap:12px;margin:0;font-size:13px;line-height:1.3;color:var(--ink-soft);}
+  #page-doing .dg-tab-key span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+  #page-doing .dg-tab-key i{width:12px;height:6px;border-radius:1px;background:var(--geo-city);} #page-doing .dg-tab-key i.us{background:var(--border-strong);}
+  #page-doing .dg-row{display:grid;grid-template-columns:minmax(0,1fr) 84px 66px;column-gap:10px;row-gap:5px;}
+  #page-doing .dg-rows{list-style:none;margin:0;padding:0;}
+  #page-doing .dg-rows li{position:relative;margin:0 -10px;padding:0 10px;border-top:1px solid var(--border);}
+  #page-doing .dg-rows li:first-child{border-top-color:transparent;}
+  #page-doing .dg-row{appearance:none;-webkit-appearance:none;width:100%;min-height:44px;align-items:center;margin:0;padding:10px 0;border:0;border-radius:0;
+    background:transparent;box-shadow:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  /* the whole band is the button's target, its sentence too */
+  #page-doing .dg-row::after{content:"";position:absolute;inset:0;}
+  #page-doing .dg-row-name{grid-row:1 / span 2;font-size:14px;font-weight:600;line-height:1.3;color:var(--ink);min-width:0;}
+  #page-doing .dg-bar{position:relative;height:6px;}
+  #page-doing .dg-bar .f{position:absolute;top:0;bottom:0;border-radius:1px;background:var(--geo-city);} #page-doing .dg-bar.us .f{background:var(--border-strong);}
+  #page-doing .dg-bar .z{position:absolute;top:-3px;bottom:-3px;width:1px;margin-left:-.5px;background:var(--ink-soft);}
+  #page-doing .dg-row-sub{display:block;font-size:13px;font-weight:400;line-height:1.3;color:var(--ink-soft);}
+  #page-doing .dg-row-b, #page-doing .dg-row-us, #page-doing .dg-row-v{font-size:14px;line-height:1.3;font-weight:400;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;color:var(--ink);}
+  #page-doing .dg-row-b svg{width:10px;height:10px;margin-right:4px;color:inherit;}   /* the arrow in the figure's colour, as v-1's and section 1's (2026-11-21) */
+  #page-doing .dg-row-us{color:var(--ink-soft);}
+  #page-doing .dg-row-v{font-size:13px;}
+  #page-doing .dg-row-vp{display:none;}   /* "Boston is", written out where the column head has no room for it */
+  #page-doing .dg-row.is-good :is(.dg-row-fig, .dg-row-v, .dg-row-b svg){color:var(--rise);}
+  #page-doing .dg-row.is-bad :is(.dg-row-fig, .dg-row-v, .dg-row-b svg){color:var(--fall);}
+  #page-doing .dg-row-none{grid-column:2 / -1;grid-row:1 / span 2;font-size:13px;line-height:1.3;color:var(--ink-soft);text-align:right;}
+  #page-doing .dg-row-say{display:none;margin:-5px 0 0;padding:0 0 11px;font-size:14px;line-height:1.45;font-weight:400;color:var(--ink);}
+  #page-doing .dg-rows li.is-pick .dg-row-say{display:block;}
+  #page-doing .dg-rows li:hover{background:var(--teal-tint);}
+  #page-doing .dg-rows li.is-pick{background:var(--teal-tint);box-shadow:inset 3px 0 0 var(--teal);}
+  #page-doing .dg-rows li.is-pick .dg-row-name{color:var(--teal);}
+  #page-doing .dg-rows li.is-pick .dg-row-sub{color:var(--ink-soft);}
+  #page-doing .dg-rows li:is(:hover, .is-pick), #page-doing .dg-rows li:is(:hover, .is-pick) + li{border-top-color:transparent;}
+  #page-doing .dg-row:focus-visible{outline:none;}
+  #page-doing .dg-row:focus-visible::after{outline:2px solid var(--teal);outline-offset:-2px;border-radius:2px;}
+  @media (prefers-reduced-motion: no-preference){ #page-doing .dg-rows li{transition:background-color .12s ease;} }
+  @container dgtab (max-width: 319px){ #page-doing .dg-row{grid-template-columns:minmax(0,1fr) 64px 64px;column-gap:8px;} }
+  /* a finger's row: 48px at least */
+  @media (max-width: 760px){ #page-doing .dg-row{min-height:48px;padding:13px 0;} #page-doing .dg-row-say{padding-bottom:13px;} }
+  /* opt-5, v-2's row (2026-11-22): two columns, the name and the slider with the place's change beside it; sizes and the change label's
+     weight are v-2's (.chg-slider 84 by 36, zones 22px, knob 13px, caret 9 by 6, .chg-val 16px 600), the colours this page's --rise / --fall */
+  #page-doing .dg-tab--asv2 .dg-tab-top{align-items:baseline;}
+  #page-doing .dg-tab--asv2 .dg-th{font-size:13px;line-height:1.3;color:var(--ink-soft);width:72px;text-align:left;}
+  #page-doing .dg-tab--asv2 .dg-row{grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:0;padding:8px 0;align-items:center;}
+  #page-doing .dg-tab--asv2 .dg-row-name{grid-row:auto;font-size:14px;}
+  #page-doing .dg-tab--asv2 .dg-row-none{grid-column:2;grid-row:auto;}
+  #page-doing .dg-v2{display:flex;align-items:center;gap:12px;}
+  /* 2026-11-23, Nil: the styling again. A quiet 16px band, red below zero and green above it whatever the measure, a hairline zero,
+     the place a mid-teal dot with no ring, the US a thin grey tick; the change a 15px label, green up and red down */
+  #page-doing .dg-sl{position:relative;flex:0 0 88px;height:28px;}
+  #page-doing .dg-sl i{position:absolute;display:block;}
+  #page-doing .dg-sl .neg{left:0;width:var(--zero);top:50%;height:16px;transform:translateY(-50%);border-radius:2px 0 0 2px;background:color-mix(in srgb, var(--fall) 10%, transparent);}
+  #page-doing .dg-sl .pos{left:var(--zero);right:0;top:50%;height:16px;transform:translateY(-50%);border-radius:0 2px 2px 0;background:color-mix(in srgb, var(--rise) 12%, transparent);}
+  #page-doing .dg-sl .trk{display:none;}
+  #page-doing .dg-sl .zero{top:2px;bottom:2px;left:var(--zero);width:1px;background:var(--ink-soft);transform:translateX(-50%);}
+  #page-doing .dg-sl .knob{top:50%;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);background:var(--teal-mid);}
+  /* the US average: a thin tick across the band, the bullet graph's comparative mark; taller than the dot, so it shows behind it */
+  #page-doing .dg-sl .us{top:50%;width:2px;height:16px;transform:translate(-50%,-50%);background:var(--ink-soft);}
+  #page-doing .dg-chg{flex:0 0 72px;font-size:15px;font-weight:600;line-height:1.2;white-space:nowrap;text-align:left;color:var(--ink);font-variant-numeric:tabular-nums;}
+  #page-doing .dg-chg > span[aria-hidden]{display:inline-flex;align-items:baseline;gap:4px;}
+  #page-doing .dg-arr{font-size:.72em;}
+  #page-doing :is(.dg-chg, .dg-card-r b).is-up{color:var(--rise);} #page-doing :is(.dg-chg, .dg-card-r b).is-down{color:var(--fall);}
+  /* the feature: the beat's first measure, the answer to its question. The rows' own grid set larger: the icon and the name,
+     then the band and the change in the same two columns as the rows under it, so the eye runs straight down */
+  #page-doing .dg-rows li.is-feat{border-bottom:1px solid var(--border-strong);}
+  #page-doing .dg-rows li.is-feat + li{border-top-color:transparent;}
+  #page-doing .dg-tab--asv2 .dg-row--feat{padding:12px 0;}
+  #page-doing .dg-tab--asv2 .dg-row--feat .dg-row-name{display:flex;align-items:center;gap:8px;font-size:16px;}
+  #page-doing .dg-feat-ic{flex:none;display:block;width:22px;height:22px;color:var(--teal);}
+  #page-doing .dg-feat-ic svg{width:22px;height:22px;display:block;}
+  #page-doing .dg-row--feat .dg-chg{font-size:20px;}
+  #page-doing .dg-row--feat .dg-sl{height:32px;}
+  #page-doing .dg-row--feat .dg-sl .neg, #page-doing .dg-row--feat .dg-sl .pos{height:20px;}
+  #page-doing .dg-row--feat .dg-sl .knob{width:12px;height:12px;}
+  #page-doing .dg-row--feat .dg-sl .us{height:20px;}
+  #page-doing .dg-row--feat .dg-row-name > span:last-child{min-width:0;overflow-wrap:anywhere;}
+  /* a narrower rail (a 1200 to 1330px window): the band and the change give the name room, the feature a step smaller, so
+     "Resident wages" still sits on one line beside its icon; narrower again (about 1024px), the band shortens */
+  @container dgtab (max-width: 319px){
+    #page-doing .dg-tab--asv2 .dg-row{column-gap:10px;} #page-doing .dg-v2{gap:10px;}
+    #page-doing .dg-sl{flex-basis:68px;} #page-doing .dg-chg{flex-basis:68px;} #page-doing .dg-tab--asv2 .dg-th{width:68px;}
+    #page-doing .dg-tab--asv2 .dg-row--feat .dg-row-name{font-size:15px;gap:6px;}
+    #page-doing .dg-feat-ic, #page-doing .dg-feat-ic svg{width:20px;height:20px;}
+    #page-doing .dg-row--feat .dg-chg{font-size:18px;}
+  }
+  @container dgtab (max-width: 269px){
+    #page-doing .dg-tab--asv2 .dg-row{column-gap:8px;} #page-doing .dg-v2{gap:8px;}
+    #page-doing .dg-sl{flex-basis:56px;}
+  }
+  /* the row's card, on hover or keyboard focus: the measure, the period, the place and the US average with their arrows, the latest level, the sentence */
+  #page-doing .dg-card{position:absolute;right:6px;bottom:calc(100% - 4px);width:min(300px, calc(100% - 12px));box-sizing:border-box;padding:10px 12px;border-radius:4px;background:var(--white);border:1px solid var(--border-strong);
+    box-shadow:0 6px 18px color-mix(in srgb, var(--ink) 14%, transparent);color:var(--ink);font-size:14px;line-height:1.4;text-align:left;opacity:0;visibility:hidden;pointer-events:none;z-index:6;}
+  #page-doing .dg-rows li:first-child .dg-card, #page-doing .dg-rows li:nth-child(2) .dg-card{bottom:auto;top:calc(100% - 4px);}
+  #page-doing .dg-rows li:hover .dg-card, #page-doing .dg-rows li:has(.dg-row:focus-visible) .dg-card{opacity:1;visibility:visible;}
+  #page-doing .dg-card p{margin:0;}
+  #page-doing .dg-card-h{font-weight:600;font-size:15px;}
+  #page-doing .dg-card-s{font-size:13px;color:var(--ink-soft);margin-bottom:8px !important;}
+  #page-doing .dg-card-r{display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;column-gap:6px;padding:3px 0;}
+  #page-doing .dg-card-r i{display:block;justify-self:center;}
+  #page-doing .dg-card-r i.k{width:10px;height:10px;border-radius:50%;background:var(--teal-mid);}
+  #page-doing .dg-card-r i.u{width:2px;height:14px;background:var(--ink-soft);}
+  #page-doing .dg-card-r b{display:inline-flex;align-items:baseline;gap:4px;font-weight:600;font-variant-numeric:tabular-nums;}
+  #page-doing .dg-card-r--lvl{color:var(--ink-soft);} #page-doing .dg-card-r--lvl b{font-weight:400;}
+  #page-doing .dg-card-say{margin-top:8px !important;padding-top:8px;border-top:1px solid var(--border);font-size:13px;color:var(--ink-soft);}
+  @media (prefers-reduced-motion: no-preference){ #page-doing .dg-card{transition:opacity .15s ease;} }
+  .dg-chart .dg-arr, .dg-key .dg-arr{font-size:.72em;}
+  /* the chart's change labels wear the rail's: 600, green up, red down; the name keeps its line's colour */
+  .dg-chart .dg-endlab .dg-endval{font-weight:600;} .dg-chart .dg-endlab .dg-endval.is-up{fill:var(--rise);} .dg-chart .dg-endlab .dg-endval.is-down{fill:var(--fall);}
+  /* ---- the line chart in the scatters' dress (2026-12-01, Nil: "using the styling from scatter plots, revise the line
+     charts in section 3"): set sizes, not scaled with the chart (the scatters keep theirs at every width); the axis name
+     16/600 in the ink, the ticks 13/400 in the ink, the two axes in the scatters' edge grey; the last ten years shaded in
+     the teal tint the scatters' class wears and named inside it in teal, 14/700; every word on the plot on a white halo;
+     the line ends named as the scatters' marks are, the city 14/700, the others 13/600 ---- */
+  #dgFigure .dg-chart text{font-size:13px;font-weight:400;}
+  #dgFigure .dg-chart text:not(.dg-endlab):not(.dg-bandlab):not(.dg-startlab){fill:var(--ink);}   /* the line ends keep their lines' colours */
+  #dgFigure .dg-chart .dg-axname{font-size:16px;font-weight:600;fill:var(--ink);}
+  #dgFigure .dg-chart .dg-ytick.is-base,#dgFigure .dg-chart .dg-xtick.is-hl{font-weight:600;fill:var(--ink);}
+  #dgFigure .dg-band{fill:var(--teal-tint);fill-opacity:1;}
+  #dgFigure .dg-chart .dg-bandlab{font-size:14px;font-weight:700;fill:var(--teal);}
+  #dgFigure .dg-chart :is(.dg-bandlab, .dg-endlab, .dg-startlab){paint-order:stroke;stroke:var(--white);stroke-width:3px;stroke-linejoin:round;}
+  #dgFigure .dg-ax{stroke:var(--border-strong);stroke-width:1;shape-rendering:crispEdges;}
+  #dgFigure .dg-chart .dg-startlab{fill:var(--ink-soft);}
+  /* the line ends are the chart's key and its takeaway (2026-12-01, Nil: "the direct labeling looks too small comparing to the
+     graph"): at 13 on a plot about 870 by 520 they read as the ticks do. The names and changes 14/600, as the scatters' class
+     name; the city's the same size at 700 */
+  #dgFigure .dg-chart .dg-endlab{font-size:14px;font-weight:600;}
+  /* as the scatters' marks (2026-12-01, Nil: "make sure everything is same with scatter"): the city's name 14/700 in the ink
+     beside its teal dot, as "Boston Admin" on the scatter; the US's name the scatters' US average's, 600 in the soft ink */
+  /* the city's name the others' size, told apart by its weight alone (2026-12-01, Nil: "make the selected admin label on the
+     chart same size with other, but bolder (keep the current weight)") */
+  #dgFigure .dg-chart .dg-endlab.dg-t--boston{font-size:14px;font-weight:700;fill:var(--ink);}
+  #dgFigure .dg-chart .dg-endlab.dg-t--us{fill:var(--ink-soft);}
+  /* the switches 16px under the years, the room the scatters leave under their axis name */
+  #dgFigure .dg-cmp.dg-cmp--fig{margin-top:16px;}
+  html body #dgFigure .dg-key b{font-weight:600;} html body #dgFigure .dg-key b.is-up{color:var(--rise);} html body #dgFigure .dg-key b.is-down{color:var(--fall);}
+  /* 2026-11-21, Nil: "try design options that more like v-2's approach". The Rows study (?rows=slider|dumbbell|table, opt-1 the
+     bars above): v-2's table, a head row over measure | Level | Change in 10 years. opt-2 its slider (a track with a zero mark,
+     the place a round knob, the US a caret under the track), opt-3 a dumbbell on the same track (the place a filled dot, the US
+     a hollow ring, a line between), opt-4 no mark, two columns of figures. The track is plain: the system has no red tint.
+     A mark sits at --p (0 to 1) of the track, 6px in from either end so a knob at an end stays whole */
+  #page-doing .dg-tab--v2 .dg-tab-top{display:grid;align-items:end;justify-content:normal;gap:0 8px;}
+  #page-doing .dg-tab--v2 :is(.dg-tab-top, .dg-row){grid-template-columns:minmax(0,1fr) 46px 76px 58px;column-gap:8px;}
+  #page-doing .dg-tab--table :is(.dg-tab-top, .dg-row){grid-template-columns:minmax(0,1fr) 46px 72px 60px;}
+  #page-doing .dg-th{margin:0;font-size:13px;font-weight:400;line-height:1.3;color:var(--ink-soft);text-align:right;white-space:nowrap;}
+  #page-doing .dg-th--chg{grid-column:3 / -1;text-align:left;}
+  #page-doing .dg-tab--table .dg-th--chg{text-align:right;}
+  #page-doing .dg-th--lvl{grid-column:2;}
+  #page-doing .dg-tab--table .dg-th--lvl{grid-row:1 / span 2;}
+  #page-doing .dg-tab--v2 .dg-row{row-gap:0;padding:7px 0;}
+  #page-doing .dg-tab--v2 .dg-row-name{grid-row:auto;}
+  #page-doing .dg-tab--v2 .dg-row-none{grid-row:auto;}
+  #page-doing .dg-row-lvl{font-size:14px;line-height:1.3;font-weight:400;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;color:var(--ink);}
+  #page-doing .dg-figs{display:flex;flex-direction:column;min-width:0;}
+  #page-doing .dg-trk{position:relative;height:36px;min-width:0;}
+  #page-doing .dg-trk i{position:absolute;display:block;left:calc(6px + (100% - 12px) * var(--p, 0));}
+  #page-doing .dg-trk .l{left:0;right:0;top:9px;height:1px;margin-top:-.5px;background:var(--border-strong);}
+  #page-doing .dg-trk .z{top:3px;height:12px;width:1px;margin-left:-.5px;background:var(--ink-soft);}
+  #page-doing .dg-trk .k{top:9px;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--geo-city);box-shadow:0 0 0 1.5px var(--white);}
+  #page-doing .dg-trk .u{top:21px;width:10px;height:10px;margin-left:-5px;color:var(--ink-soft);}
+  #page-doing .dg-trk .u svg{display:block;width:10px;height:10px;}
+  #page-doing .dg-rows li:is(:hover, .is-pick) .dg-trk .k{box-shadow:0 0 0 1.5px var(--teal-tint);}
+  /* the dumbbell: both marks on the line, which sits at the cell's middle */
+  #page-doing .dg-tab--dumbbell .dg-trk :is(.l, .k, .r, .j){top:18px;}
+  #page-doing .dg-tab--dumbbell .dg-trk .z{top:11px;height:14px;}
+  #page-doing .dg-trk .j{height:2px;margin-top:-1px;width:calc((100% - 12px) * var(--w, 0));background:var(--ink-soft);}
+  #page-doing .dg-trk .r{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--ink);background:var(--white);}
+  #page-doing .dg-tab--dumbbell .dg-trk .k{width:8px;height:8px;margin:-4px 0 0 -4px;box-shadow:none;}
+  #page-doing .dg-tab--dumbbell .dg-rows li:is(:hover, .is-pick) .dg-trk .k{box-shadow:none;}
+  #page-doing .dg-tab-foot{display:flex;gap:14px;margin:7px 0 0;font-size:13px;line-height:1.3;color:var(--ink-soft);}
+  #page-doing .dg-tab-foot span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+  #page-doing .dg-tab-foot i{flex:none;display:block;}
+  #page-doing .dg-tab-foot .k{width:11px;height:11px;border-radius:50%;background:var(--geo-city);}
+  #page-doing .dg-tab-foot .u{width:10px;height:10px;color:var(--ink-soft);} #page-doing .dg-tab-foot .u svg{display:block;width:10px;height:10px;}
+  #page-doing .dg-tab-foot .r{width:12px;height:12px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--ink);background:var(--white);}
+  #page-doing .dg-tab--dumbbell .dg-tab-foot .k{width:8px;height:8px;}
+  @container dgtab (max-width: 319px){ #page-doing .dg-tab--v2 :is(.dg-tab-top, .dg-row){grid-template-columns:minmax(0,1fr) 44px 62px 56px;column-gap:7px;}
+    #page-doing .dg-tab--table :is(.dg-tab-top, .dg-row){grid-template-columns:minmax(0,1fr) 44px 68px 58px;} }
+  @media (max-width: 760px){ #page-doing .dg-tab--v2 .dg-row{padding:8px 0;} }
   .dg-take-p{margin:0;font-size:var(--t-note);line-height:1.5;color:var(--ink);}
 
   /* ============ MY LEARNING JOURNEY (modal window) ============ */
@@ -5064,24 +5533,24 @@
      has its centre .32em above the baseline, between the middle of the
      lowercase and of the capitals. The beats' explainer panels made way
      for these. */
-  :is(#page-export-basket, #ovWrap) .term{
+  :is(#page-export-basket, #ovWrap, #page-doing) .term{
     appearance:none;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:help;
     border-radius:0;text-align:inherit;
     --term-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6.6' stroke-width='1.3'/%3E%3Cpath d='M8 7.5v3.7' stroke-width='1.5'/%3E%3Ccircle cx='8' cy='4.95' r='.95' fill='%23000' stroke='none'/%3E%3C/svg%3E");
   }
-  :is(#page-export-basket, #ovWrap) .term::after{
+  :is(#page-export-basket, #ovWrap, #page-doing) .term::after{
     --s:max(.875em, 13px);
     content:"";display:inline-block;width:var(--s);height:var(--s);margin:0 1px 0 .22em;
     vertical-align:calc(.32em - var(--s) / 2);background-color:var(--ink-soft);
     -webkit-mask:var(--term-ico) center / 100% 100% no-repeat;mask:var(--term-ico) center / 100% 100% no-repeat;
   }
-  :is(#page-export-basket, #ovWrap) .term:hover,:is(#page-export-basket, #ovWrap) .term[aria-expanded="true"]{color:var(--teal-dark);}
-  :is(#page-export-basket, #ovWrap) .term:hover::after,:is(#page-export-basket, #ovWrap) .term[aria-expanded="true"]::after{background-color:var(--teal);}
-  :is(#page-export-basket, #ovWrap) .term:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:2px;}
+  :is(#page-export-basket, #ovWrap, #page-doing) .term:hover,:is(#page-export-basket, #ovWrap, #page-doing) .term[aria-expanded="true"]{color:var(--teal-dark);}
+  :is(#page-export-basket, #ovWrap, #page-doing) .term:hover::after,:is(#page-export-basket, #ovWrap, #page-doing) .term[aria-expanded="true"]::after{background-color:var(--teal);}
+  :is(#page-export-basket, #ovWrap, #page-doing) .term:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:2px;}
   @media (forced-colors:active){
-    :is(#page-export-basket, #ovWrap) .term::after{background-color:ButtonText;forced-color-adjust:none;}
+    :is(#page-export-basket, #ovWrap, #page-doing) .term::after{background-color:ButtonText;forced-color-adjust:none;}
   }
-  :is(#page-export-basket, #ovWrap) .has-term-card{position:relative;}
+  :is(#page-export-basket, #ovWrap, #page-doing) .has-term-card{position:relative;}
   /* the rank card clips its own growing; a term's card hanging from it is let out */
   #page-export-basket #miRankCard.has-term-card{overflow:visible;}
   .term-card{
@@ -5377,6 +5846,19 @@
     #ovWrap #page-overview-flows .who-fl-panel:has(> .who-fl.is-venn),
     #ovWrap #page-overview-flows .who-fl-panel:has(> .who-fl.is-ref){padding-top:var(--panel-pt);padding-bottom:var(--panel-pb);}
   }
+  /* the next beat's title and first lines come up beside the card while it is still docked, and only then does it hand
+     over to the map (2026-12-01, Nil: "before I see the whole right part of the 'Who works here, who lives here', it
+     transitions to map"): the map used to take over while that title was still 100px under the screen, the words'
+     column empty. The next beat laps this one's empty foot by --hand-lap; this beat's own box lets the pointer through
+     to the words under it. Only where the panel holds the chart (from 1200 wide): in a column that also holds the
+     chart the foot is not empty */
+  @media (min-width:1200px){
+    #ovWrap{--hand-lap:240px;}
+    #ovWrap #page-overview-flows.wide-beat{pointer-events:none;}
+    #ovWrap #page-overview-flows.wide-beat > *{pointer-events:auto;}
+    #ovWrap.who-hand #page-overview-flows.wide-beat > .wide-vis{pointer-events:none;}   /* faded for the map: out of the pointer's way, as before */
+    #ovWrap #page-overview-flows.wide-beat + .ov-block{margin-top:calc(-1 * var(--hand-lap));}
+  }
   .fl-detail{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:12px 40px;font-size:13px;line-height:1.35;color:var(--ink);}
   .fl-detail [data-tip]{cursor:default;}
   .fl-detail > .fd-tip{position:absolute;}
@@ -5430,6 +5912,19 @@
   /* the needle (the Balance study's opt-2): the Worker Flows dial in this section's colours and words */
   .who-gauge{margin-top:14px;font-size:13px;line-height:1.35;color:var(--ink);}
   .who-gauge[hidden]{display:none;}
+  /* the top five admins of the map's view, where the needle stood (2026-12-01) */
+  .who-top5{margin-top:18px;}
+  .t5-head{margin:0 0 8px;font-size:14px;font-weight:600;line-height:1.35;color:var(--ink);}
+  .t5{list-style:none;margin:0;padding:0;}
+  .t5-gap{height:14px;}
+  .t5-row{display:grid;grid-template-columns:minmax(0,108px) minmax(0,1fr) auto;align-items:center;column-gap:10px;padding:5px 0;border-top:1px solid var(--border);font-size:14px;line-height:1.3;}
+  .t5-row:last-child{border-bottom:1px solid var(--border);}
+  .t5-name{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .t5-tr{position:relative;height:10px;}
+  .t5-bar{position:absolute;left:0;top:0;bottom:0;border-radius:0 2px 2px 0;}
+  .t5-bar--in{background:var(--flow-in);} .t5-bar--out{background:var(--flow-out);}
+  .t5-n{font-weight:600;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;}
+  .t5-n--in{color:var(--flow-in);} .t5-n--out{color:var(--flow-out-text);}
   /* drawn 320 units wide into 250px (2026-10-22, Nil: "the needle is way too big"): its type is set at 17 units to land at 13px */
   .wg-svg{display:block;width:100%;max-width:250px;height:auto;margin:0 auto;overflow:visible;}
   .wg-zone{stroke:var(--white);stroke-width:2;}
@@ -5471,6 +5966,15 @@
     #ovWrap.map-wide.map-cut:not(.is-presenting) .ov-map-inner{clip-path:inset(-60px -60px var(--map-cut-b, 0px) -60px round 10px);}
     #ovWrap.map-wide.map-cut:not(.is-presenting) .ov-map-inner::after{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:calc(var(--map-cut, 0px) + 1px);box-sizing:border-box;border:1px solid var(--border);border-radius:10px;pointer-events:none;z-index:1001;}
     #ovWrap .ov-block.wide-text > :not(template){max-width:var(--wide-col);}
+  }
+  /* section 1, beat 1's proportions (2026-12-01, Nil: "work on two options for the proportions between right and left
+     side. In one option make the map proportion same as other beat. in the other options make it wider but not as
+     wide as the others"): the words keep to --b1-col and, while the beat is the reader's (map-b1), the map card reaches
+     left to a gutter short of them, as the commuting beats' wide frame does. Both set by the script below */
+  @media (min-width:900px){
+    /* the metro beat in the same proportions (2026-12-01, Nil: "Where does Boston Metro stand? - make sure the proportion is same for the first beat") */
+    #ovWrap :is(#page-overview, #page-overview-metro) > :not(template){max-width:var(--b1-col, var(--wide-col));}
+    #ovWrap.map-b1:not(.is-presenting) .ov-map-inner{margin-left:calc(100% - var(--b1-map-w, var(--sc-panel-w, 100%)));}
   }
   @media (min-width:900px) and (max-width:1199px){
     /* the wide frame holds the table too, under 1200 as above it */
@@ -5659,6 +6163,7 @@
   :is(#wfTip,#mcTip) :is(.tip-grid dt,.tip-sector) > i.tip-sw{width:10px;height:10px;flex:none;}
   :is(#wfTip,#mcTip) .tip-sw--non{background:var(--flow-in);} :is(#wfTip,#mcTip) .tip-sw--res{background:var(--flow-both);} :is(#wfTip,#mcTip) .tip-sw--out{background:var(--flow-out);}
   :is(#wfTip,#mcTip) .tip-sw--rest{background:var(--flow-rest);}
+  #mcTip .tip-sw--adm{background:var(--teal);}
   :is(#wfTip,#mcTip) :is(.tip-grid dt,.tip-sector) .vn-ico{width:22px;height:15px;flex:none;}
   :is(#wfTip,#mcTip) :is(.tip-grid dt,.tip-sector) .vn-ico--both{width:12px;}
   /* in the bars' card every group's name starts on one line: the icon in a 22px slot, an empty one for the part with none */
@@ -6092,7 +6597,7 @@
      right: with the tab on that edge it steps down, and the key with it */
   @media (min-width:1200px){
     html:is(:not([data-presentat]), [data-presentat="frame"]) #ovWrap.who-flows-on:not(.is-presenting) .ov-map-inner > .who-view-ctl--map{top:22px;}
-    html:is(:not([data-presentat]), [data-presentat="frame"]) #ovWrap.who-flows-on:not(.is-presenting) .who-legend--flow{top:68px;}
+    html:is(:not([data-presentat]), [data-presentat="frame"]) #ovWrap.who-flows-on:not(.is-presenting) .who-legend--flow{top:22px;}
     html:is(:not([data-presentat]), [data-presentat="frame"]) #ovWrap.who-flows-on.who-view-table:not(.is-presenting) .ov-map-inner > .who-table .ft-head h3{min-height:42px;}
   }
   /* a band (899 and under): on its foot, as Metro Industries' card's */
@@ -6460,6 +6965,8 @@
   .mc-loc[data-geo="admin"] .mc-loc-metro{fill:var(--border);}
   .mc-loc[data-geo="admin"] .mc-loc-city{fill:var(--geo-city);}
   .mc-place{font-weight:600;color:var(--ink);white-space:nowrap;}
+  /* the locator inside a sentence: on the line's middle, its height kept out of the line's */
+  .place-loc{display:inline-block;vertical-align:middle;margin:-10px 10px -8px 0;}
   .mc-place--admin{color:var(--geo-city);}
   .mc-place.is-swap{animation:mcPlaceIn .5s cubic-bezier(.2,.7,.2,1);}
   @keyframes mcPlaceIn{0%{opacity:0;}100%{opacity:1;}}
@@ -6502,6 +7009,7 @@
   html[data-mc-rest="hatch"] .mc-cell.is-rest{fill:url(#mcHatch);stroke:var(--hatch-edge);}
   html[data-mc-rest="hatch"] :is(.mc-glab--rest .mc-gname,.mc-glab--rest .mc-gn){fill:var(--ink-soft);}
   html[data-mc-rest="hatch"] #mcTip .tip-sw--rest{background:repeating-linear-gradient(45deg,var(--border-strong) 0 1.5px,var(--white) 1.5px 3.5px);box-shadow:inset 0 0 0 1px var(--hatch-edge);}
+  .mc-glab--adm .mc-gname{fill:var(--teal);}
   .mc-glab--res .mc-gname{fill:var(--flow-both-text);} .mc-glab--out .mc-gname{fill:var(--flow-out-text);}
   .mc-gn{font-size:calc(var(--axis-title-size) * var(--mi-g, 1));font-weight:700;fill:var(--ink);} .mc-gn .mc-gp{font-size:calc(13px * var(--mi-g, 1));font-weight:400;fill:var(--ink-soft);}
   .mc-bos-r{fill:none;stroke:var(--teal);stroke-width:1.5;stroke-dasharray:5 4;}
@@ -8933,6 +9441,14 @@
   .wg-tlab{fill:var(--axis-ink);font-weight:500;}
   .mi-nb{white-space:nowrap;}
   .who-sc .sc-axt,.dg-chart .dg-axname{fill:var(--axis-ink);font-size:var(--axis-title-size);font-weight:600;}
+  /* section 1, beat 1's takeaway scatters (2026-12-01, Nil: "the axis labels are not prominent enough ... analyze the overall
+     sizing"): the axis names were 14/600 over ticks 13/500, both in the ink, one pixel and one weight step apart, so the
+     names read as one more tick. The names step up to 16/600, between the sentence (18/400) and the data's own words
+     (13 to 14), and the ticks step down to 400, kept in the ink and at the 13px floor (the 11-17 pass moved them out of
+     the soft ink so they could be read). Boston's name and the shaded class's name 14, the largest of the marks' words */
+  #ovWrap #ddFig .who-sc .sc-axt{font-size:16px;font-weight:600;}   /* 600, not 700 (2026-12-01, Nil) */
+  #ovWrap #ddFig .who-sc .sc-tick{font-weight:400;}
+  #ovWrap #ddFig .who-sc :is(.sc-lab--here, .sc-zlab.is-here){font-size:14px;}
   #miFigure #miAdminSvg .ad-axt,#miFigure #miAdminSvg .ad-head{fill:var(--axis-ink);font-size:calc(var(--axis-title-size) * var(--mi-type, 1) * var(--mi-g, 1) / var(--k, 1));}
   #miFigure #miTreemapSvg .mi-axname,
   #miFigure #miTreemapSvg .mi-colhead:not(.mi-more-txt){fill:var(--axis-ink);font-size:calc(var(--axis-title-size) * var(--mi-type) * var(--mi-g) / var(--mi-s));}
@@ -8954,8 +9470,9 @@
   /* one colour through the key (2026-11-19, Nil: legends "same color"): the soft grey of every other key, its "Net: Boston receives / sends" words no longer ink */
   html body #miFigure .wf-key b{color:inherit;}
   #miFigure #miAdminSvg .ad-foot-lab{font-size:calc(14px * var(--mi-type, 1) * var(--mi-g, 1) / var(--k, 1));}
-  html body #dgFigure .dg-key{font-size:14px;}
-  html body .dg-cmp > legend.dg-lab,html body .dg-peers{font-size:14px;}
+  /* 2026-11-21, section 3 to the design system: the phone key one soft grey, regular, as every other key */
+  html body #dgFigure .dg-key{font-size:14px;color:var(--ink-soft);}
+  html body #dgFigure .dg-key b{font-weight:400;color:inherit;}
   html body .scatter-footnote,html body .tool-body .chart-block .scatter-footnote{font-size:14px;}
   html body .rca-footnote,html body .tool-body .rca-footnote{font-size:14px;}
   html body .jp-legend--line .leg{font-size:14px;}

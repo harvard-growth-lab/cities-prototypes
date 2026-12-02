@@ -947,6 +947,12 @@ html[data-film] #tool {
 .ft-edge.is-away {
   stroke: transparent;
 }
+/* the second layer (TreeStage) shows only the lit lines, and in the corner
+   the way to the current node, over every grey one */
+.ft-frame .ft-edges-top .ft-edge:not(.is-lit):not(.is-onpath),
+.ft-frame .ft-edges-top .ft-edge.is-away {
+  stroke: transparent;
+}
 
 /* ---- nodes ----
    .ft-node places the node (and moves it, for the line-up); .ft-card is
@@ -960,6 +966,18 @@ html[data-film] #tool {
 }
 .ft-node:not(.is-shown) {
   pointer-events: none;
+}
+/* a lit node sits over the others, and over those the one that has just lit
+   (its ring), the current one in the corner (its ring) and the binding one
+   (its glow): a neighbour later in the page must not cover any of them */
+.ft-node.is-lit,
+.ft-node.is-onpath {
+  z-index: 1;
+}
+.ft-node.is-focus,
+.ft-node.is-current,
+.ft-node.is-binding {
+  z-index: 2;
 }
 /* in close, a card of which the frame would show only a sliver is taken out */
 .ft-node.is-away {
@@ -1068,35 +1086,29 @@ html[data-film] #tool {
 .ft-l3.is-lit .ft-card {
   border-width: 1.5px;
 }
-/* …and the one that has just lit rings once */
+/* …and the one that has just lit sends one ring out, which fades as it
+   goes. Nothing stays behind: a ring that settled back around the card
+   read as the glow retracting (2026-12-02, the user's call) */
 .ft-node.is-focus.ft-demand .ft-card {
-  box-shadow: 0 0 0 4px rgb(108 180 215 / 0.32);
-  animation: ft-ring-demand 1s ease-out 1;
+  animation: ft-ring-demand 0.7s ease-out 1;
 }
 .ft-node.is-focus.ft-supply .ft-card {
-  box-shadow: 0 0 0 4px rgb(75 191 160 / 0.32);
-  animation: ft-ring-supply 1s ease-out 1;
+  animation: ft-ring-supply 0.7s ease-out 1;
 }
 @keyframes ft-ring-demand {
-  0% {
+  from {
     box-shadow: 0 0 0 0 rgb(108 180 215 / 0.75);
   }
-  70% {
+  to {
     box-shadow: 0 0 0 18px rgb(108 180 215 / 0);
-  }
-  100% {
-    box-shadow: 0 0 0 4px rgb(108 180 215 / 0.32);
   }
 }
 @keyframes ft-ring-supply {
-  0% {
+  from {
     box-shadow: 0 0 0 0 rgb(75 191 160 / 0.75);
   }
-  70% {
+  to {
     box-shadow: 0 0 0 18px rgb(75 191 160 / 0);
-  }
-  100% {
-    box-shadow: 0 0 0 4px rgb(75 191 160 / 0.32);
   }
 }
 
@@ -1189,6 +1201,8 @@ html[data-film] #tool {
 /* ---- the 2 × 2, and its fold into the branches ---- */
 .ft-mx {
   position: absolute;
+  /* over every node, lit ones included, as it folds into the tree */
+  z-index: 3;
   left: 0;
   top: 0;
   /* a drawing, never a control: it must not take the clicks meant for the
