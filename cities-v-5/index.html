@@ -2380,6 +2380,18 @@
      past Boston are business admins like the rest, Boston's line alone marks where it stands */
   .rh-bar--res{fill:var(--dial-res);} .rh-bar--bal{fill:var(--dial-bal);} .rh-bar--bus,.rh-bar--beyond{fill:var(--dial-bus);}
   .rh-zone{font-size:13px;font-weight:600;} .rh-zone--res{fill:var(--flow-out-text);} .rh-zone--bal{fill:var(--flow-both-text);} .rh-zone--bus{fill:var(--flow-in);}
+  /* Boston's zone picked out (2026-12-01, Nil: "highlight here that Boston is a business hub. draw user's attention there"):
+     the heading says it, the zone's words in its colour; on the chart the zone is shaded in the tint the scatters shade a
+     class with, its name steps up to 16/700 and the two other zones' bars and names stand back. It comes on as the chart is
+     seen (.is-hl, from the script), by a fade */
+  .who-ref-head .rh-hw{font-weight:700;} .who-ref-head .rh-hw--bus{color:var(--flow-in);} .who-ref-head .rh-hw--res{color:var(--flow-out-text);} .who-ref-head .rh-hw--bal{color:var(--flow-both-text);}
+  .rh-mine{fill:var(--teal-tint);opacity:0;pointer-events:none;transition:opacity .6s ease;}
+  .who-ref-dist .rh-bar,.who-ref-dist .rh-zone{transition:opacity .6s ease, font-size .3s ease;}
+  .who-ref-dist.is-hl .rh-mine{opacity:1;}
+  .who-ref-dist.is-hl .rh-bar:not(.is-mine):not(.is-on){opacity:.5;}
+  .who-ref-dist.is-hl .rh-zone:not(.is-mine){font-weight:400;}   /* lighter, not paler: the words keep their contrast */
+  .who-ref-dist.is-hl .rh-zone.is-mine{font-size:16px;font-weight:700;}
+  @media (prefers-reduced-motion: reduce){ .rh-mine,.who-ref-dist .rh-bar,.who-ref-dist .rh-zone{transition:none;} }
   .rh-brk{fill:none;stroke:var(--flow-in);stroke-width:1;} .rh-brk-t{font-size:13px;font-weight:600;fill:var(--flow-in);stroke:var(--white);stroke-width:3px;paint-order:stroke;}
   .rh-pe-t{font-size:13px;font-weight:600;stroke:var(--white);stroke-width:3px;paint-order:stroke;}
   .who-ref-dist .wt-peers{margin-top:4px;}
@@ -3085,22 +3097,34 @@
   .dgk{list-style:none;margin:0;padding:0;border-top:1px solid var(--border-strong);}
   .dgk > li{margin:0;padding:0;border-bottom:1px solid var(--border);}
   .dgk > li:last-child{border-bottom-color:var(--border-strong);}
-  .dgk-row{appearance:none;display:grid;grid-template-columns:100px minmax(0,1fr);align-items:baseline;column-gap:10px;width:100%;box-sizing:border-box;
-    margin:0;padding:16px 12px;border:0;border-radius:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:background-color .15s ease, box-shadow .15s ease;}
+  .dgk-row{appearance:none;display:grid;grid-template-columns:78px minmax(0,1fr);align-items:baseline;column-gap:12px;width:100%;box-sizing:border-box;
+    margin:0;padding:13px 12px;border:0;border-radius:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:background-color .15s ease, box-shadow .15s ease;}
   .dgk-row:hover{background:var(--teal-tint);}
   .dgk-row.is-pick{background:var(--teal-tint);box-shadow:inset 3px 0 0 var(--teal);}
   .dgk-row:focus-visible{outline:2px solid var(--teal);outline-offset:-2px;}
   .dgk-row.is-none{cursor:default;} .dgk-row.is-none:hover{background:none;}
-  .dgk-num{font-size:23px;line-height:1.2;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  /* the sizes, decided 2026-12-01 (Nil: "section 3 narrative side texts still feels too large, especially, while scrolling the
+     entire narrative it looks too big suddenly ... decide on the font size, while making sure following the existing design
+     guidelines"). Measured: every other 336px text column on the page tops out at 16px prose, 15px statements and one 18px
+     figure under its 26px title, so four rows at 23 and 21 arrived one step under the title (and 21 is a size the hand-off's
+     type table purged). The rows now speak at 18, the size and voice of the chart's own title beside them (18/400 in the
+     ink, its blank 700 teal): one size a row, one step over the prose. The change keeps the lead by its colour, its arrow
+     and 700 (the lead figure's weight), not by size; the US line 14, the table-text size. Chosen from four rendered
+     candidates (23/21, 20/18, 18/18, 18/16) by three readers, two for this one and the third naming it the fallback.
+     Section 1's beat 1 keeps 23/21: its column is 532px wide */
+  .dgk-num{font-size:18px;line-height:1.25;font-weight:700;letter-spacing:-.005em;font-variant-numeric:tabular-nums;white-space:nowrap;}
   .dgk-num--none{font-weight:400;color:var(--ink-soft);}
   .dgk-chg{color:var(--ink);} .dgk-chg.is-up{color:var(--rise);} .dgk-chg.is-down{color:var(--fall);}
-  .dgk-arr{display:inline-block;margin-right:.3em;font-size:.68em;vertical-align:.1em;}
+  .dgk-arr{display:inline-block;margin-right:.3em;font-size:.74em;vertical-align:.08em;}
   .dgk-say{display:flex;flex-direction:column;gap:3px;min-width:0;}
-  /* section 1, beat 1's sizes and its teal class word (2026-12-01, Nil: "in the section 1 beat 1, the labels are teal? And now everything looks too small") */
-  .dgk-main{font-size:21px;line-height:1.2;letter-spacing:-.005em;color:var(--ink);} .dgk-main b{font-weight:700;color:var(--teal);}
+  /* the class word teal, as section 1, beat 1's (2026-12-01, Nil: "in the section 1 beat 1, the labels are teal?") */
+  .dgk-main{font-size:18px;line-height:1.25;color:var(--ink);} .dgk-main b{font-weight:700;color:var(--teal);}
   /* the US quiet: grey, regular, no colour (2026-12-01, Nil: "the text seems too big ... maybe de-emphasize the us ave") */
   .dgk-sub{font-size:14px;line-height:1.35;color:var(--ink-soft);}
   .dgk-sub .dgk-chg, .dgk-sub .dgk-chg:is(.is-up, .is-down){font-weight:400;color:var(--ink-soft);white-space:nowrap;}
+  /* a rail under 300px (a window near 1024): the words at the prose size, so they keep to one line */
+  .dg-tab--take{container-type:inline-size;}
+  @container (max-width:299px){ .dgk-row{grid-template-columns:72px minmax(0,1fr);column-gap:10px;padding:12px 10px;} .dgk-main{font-size:16px;line-height:1.3;} }
   @media (prefers-reduced-motion: reduce){ .dgk-row{transition:none;} }
   /* the rows come in one after another, once, when the beat is first seen */
   .tk:not(.is-in) > li{opacity:0;transform:translateY(8px);}
@@ -4906,6 +4930,32 @@
   .dg-chart .dg-arr, .dg-key .dg-arr{font-size:.72em;}
   /* the chart's change labels wear the rail's: 600, green up, red down; the name keeps its line's colour */
   .dg-chart .dg-endlab .dg-endval{font-weight:600;} .dg-chart .dg-endlab .dg-endval.is-up{fill:var(--rise);} .dg-chart .dg-endlab .dg-endval.is-down{fill:var(--fall);}
+  /* ---- the line chart in the scatters' dress (2026-12-01, Nil: "using the styling from scatter plots, revise the line
+     charts in section 3"): set sizes, not scaled with the chart (the scatters keep theirs at every width); the axis name
+     16/600 in the ink, the ticks 13/400 in the ink, the two axes in the scatters' edge grey; the last ten years shaded in
+     the teal tint the scatters' class wears and named inside it in teal, 14/700; every word on the plot on a white halo;
+     the line ends named as the scatters' marks are, the city 14/700, the others 13/600 ---- */
+  #dgFigure .dg-chart text{font-size:13px;font-weight:400;}
+  #dgFigure .dg-chart text:not(.dg-endlab):not(.dg-bandlab):not(.dg-startlab){fill:var(--ink);}   /* the line ends keep their lines' colours */
+  #dgFigure .dg-chart .dg-axname{font-size:16px;font-weight:600;fill:var(--ink);}
+  #dgFigure .dg-chart .dg-ytick.is-base,#dgFigure .dg-chart .dg-xtick.is-hl{font-weight:600;fill:var(--ink);}
+  #dgFigure .dg-band{fill:var(--teal-tint);fill-opacity:1;}
+  #dgFigure .dg-chart .dg-bandlab{font-size:14px;font-weight:700;fill:var(--teal);}
+  #dgFigure .dg-chart :is(.dg-bandlab, .dg-endlab, .dg-startlab){paint-order:stroke;stroke:var(--white);stroke-width:3px;stroke-linejoin:round;}
+  #dgFigure .dg-ax{stroke:var(--border-strong);stroke-width:1;shape-rendering:crispEdges;}
+  #dgFigure .dg-chart .dg-startlab{fill:var(--ink-soft);}
+  /* the line ends are the chart's key and its takeaway (2026-12-01, Nil: "the direct labeling looks too small comparing to the
+     graph"): at 13 on a plot about 870 by 520 they read as the ticks do. The names and changes 14/600, as the scatters' class
+     name; the city's the same size at 700 */
+  #dgFigure .dg-chart .dg-endlab{font-size:14px;font-weight:600;}
+  /* as the scatters' marks (2026-12-01, Nil: "make sure everything is same with scatter"): the city's name 14/700 in the ink
+     beside its teal dot, as "Boston Admin" on the scatter; the US's name the scatters' US average's, 600 in the soft ink */
+  /* the city's name the others' size, told apart by its weight alone (2026-12-01, Nil: "make the selected admin label on the
+     chart same size with other, but bolder (keep the current weight)") */
+  #dgFigure .dg-chart .dg-endlab.dg-t--boston{font-size:14px;font-weight:700;fill:var(--ink);}
+  #dgFigure .dg-chart .dg-endlab.dg-t--us{fill:var(--ink-soft);}
+  /* the switches 16px under the years, the room the scatters leave under their axis name */
+  #dgFigure .dg-cmp.dg-cmp--fig{margin-top:16px;}
   html body #dgFigure .dg-key b{font-weight:600;} html body #dgFigure .dg-key b.is-up{color:var(--rise);} html body #dgFigure .dg-key b.is-down{color:var(--fall);}
   /* 2026-11-21, Nil: "try design options that more like v-2's approach". The Rows study (?rows=slider|dumbbell|table, opt-1 the
      bars above): v-2's table, a head row over measure | Level | Change in 10 years. opt-2 its slider (a track with a zero mark,
@@ -9263,6 +9313,14 @@
   .wg-tlab{fill:var(--axis-ink);font-weight:500;}
   .mi-nb{white-space:nowrap;}
   .who-sc .sc-axt,.dg-chart .dg-axname{fill:var(--axis-ink);font-size:var(--axis-title-size);font-weight:600;}
+  /* section 1, beat 1's takeaway scatters (2026-12-01, Nil: "the axis labels are not prominent enough ... analyze the overall
+     sizing"): the axis names were 14/600 over ticks 13/500, both in the ink, one pixel and one weight step apart, so the
+     names read as one more tick. The names step up to 16/600, between the sentence (18/400) and the data's own words
+     (13 to 14), and the ticks step down to 400, kept in the ink and at the 13px floor (the 11-17 pass moved them out of
+     the soft ink so they could be read). Boston's name and the shaded class's name 14, the largest of the marks' words */
+  #ovWrap #ddFig .who-sc .sc-axt{font-size:16px;font-weight:600;}   /* 600, not 700 (2026-12-01, Nil) */
+  #ovWrap #ddFig .who-sc .sc-tick{font-weight:400;}
+  #ovWrap #ddFig .who-sc :is(.sc-lab--here, .sc-zlab.is-here){font-size:14px;}
   #miFigure #miAdminSvg .ad-axt,#miFigure #miAdminSvg .ad-head{fill:var(--axis-ink);font-size:calc(var(--axis-title-size) * var(--mi-type, 1) * var(--mi-g, 1) / var(--k, 1));}
   #miFigure #miTreemapSvg .mi-axname,
   #miFigure #miTreemapSvg .mi-colhead:not(.mi-more-txt){fill:var(--axis-ink);font-size:calc(var(--axis-title-size) * var(--mi-type) * var(--mi-g) / var(--mi-s));}
@@ -15591,7 +15649,6 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         /* under the chart, as section 1's scatters carry theirs: Boston Metro, then the closest peers' row as beat 1's (the
            term, the peer average, a rule, the four peers in their colours) */
         '<div class="dg-cmp dg-cmp--fig"><p class="wt-peers" role="group" aria-label="Lines to add to the chart">' +
-          '<button type="button" class="wt-peer" data-cmp="metro" aria-pressed="false" style="--pc:var(--geo-metro)"><i aria-hidden="true"></i><span><span class="city-short">Boston</span> Metro</span><span class="dg-check-x" hidden>no data</span></button><span class="wt-sep" aria-hidden="true"></span>' +
           '<span class="wt-pk"><button type="button" class="term" data-term="doing-peers" aria-expanded="false">Closest peers</button></span>' +
           '<button type="button" class="wt-peer wt-peer--avg" data-cmp="pa" aria-pressed="false" style="--pc:var(--peer-avg)"><i aria-hidden="true"></i>Peer average<span class="dg-check-x" hidden>no data</span></button><span class="wt-sep" aria-hidden="true"></span>' +
           '<span class="wt-pgrp">' + LINES.filter(l => l.peer).map(l => '<button type="button" class="wt-peer" data-cmp="' + l.id + '" aria-pressed="false" style="--pc:var(' + l.pc + ')"><i aria-hidden="true"></i>' + l.name + '<span class="dg-check-x" hidden>no data</span></button>').join("") + '</span></p></div>' +
@@ -15612,7 +15669,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
           if (v && b !== v.beat) setStep(b);   /* a row of the beat not on the chart brings its beat on first */
           select(r.dataset.key); });
       });
-      v = { beat: 0, keys: ORDER.map(id => BEATS[id][0]), on: Object.assign({ us: true, metro: false, pa: false }, ...LINES.filter(l => l.peer).map(l => ({ [l.id]: false }))), hover: -1, w: 0,
+      v = { beat: 0, keys: ORDER.map(id => BEATS[id][0]), on: Object.assign({ us: true, metro: true, pa: false },   /* Boston Metro always drawn (2026-12-01, Nil), as the US is */ ...LINES.filter(l => l.peer).map(l => ({ [l.id]: false }))), hover: -1, w: 0,
         sel: fig.querySelector("#dgMeasure"), plot: fig.querySelector(".dg-plot"), host: fig.querySelector(".dg-svg"), tip: fig.querySelector(".dg-tip"),
         key: fig.querySelector(".dg-key"), src: fig.querySelector(".dg-src"), none: fig.querySelector(".dg-none"), live: fig.querySelector(".dg-live") };
       v.sel.addEventListener("change", () => select(v.sel.value));
@@ -15638,7 +15695,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         if (ev.key === "Escape"){ show(-1); return; }
         if (to === null) return; ev.preventDefault(); show(Math.max(v.geo.i0, Math.min(v.geo.i1, to)), true); });
       new ResizeObserver(() => { const w = v.host.clientWidth || v.none.clientWidth; if (!w || w === v.w) return; draw(); }).observe(fig);
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitPick(v.sel));
+      /* the margins are measured from the words: once the page's face is in, they are measured again */
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitPick(v.sel); if (v.ready) draw(); });
       ORDER.forEach((_, b) => side(b));
       setStep(0);
       v.ready = true;
@@ -15711,7 +15769,10 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       cancelAnimationFrame(sweepRaf); if (typeof anim !== "string" || noMotion()) anim = null;
       const k = v.keys[v.beat], m = MEASURES[k], dr = drawn(k), key = v.key;
       v.geo = null; v.tip.hidden = true;
-      const W = v.host.clientWidth || v.none.clientWidth; if (!W) return; v.w = W;
+      const cw = v.host.clientWidth || v.none.clientWidth; if (!cw) return; v.w = cw;
+      /* the drawing as wide as its box to the hundredth (the frame's inner width is fractional: 921.2 at a 1440 window), so
+         its right edge is the frame's own inner edge, not up to half a pixel off it */
+      const W = Math.round((v.host.getBoundingClientRect().width || cw) * 100) / 100;
       fitPick(v.sel);
       /* the drawing keeps the box of the section before: 1.76 wide to 1 high, as the treemap's 880 by 500 */
       /* 2026-11-21, section 3 to the design system: the box keeps 1.76 to 1 at every width (no 540 cap), and the text and its room grow by g above 880px, g on the host as --mi-g */
@@ -15727,35 +15788,64 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       /* the figure fills the room section 2's does (2026-11-21, Nil): its sentence 16px down, its box the chart's height and 130px, as #miFigure's 653 at 1440 */
       fig.style.paddingTop = narrow ? "" : "16px"; fig.style.minHeight = "";
       if (!dr){ v.host.innerHTML = ""; key.hidden = true; return; }
-      const M = { t: narrow ? 52 : Math.round(38 * g), r: narrow ? 12 : Math.round(152 * g), b: Math.round(30 * g), l: Math.round(48 * g) }, IH = H - M.t - M.b;
+      const M = { t: narrow ? 52 : Math.round(38 * g), r: 12, b: Math.round(30 * g), l: Math.round(48 * g) }, IH = H - M.t - M.b;
       const lines = LINES.filter(l => l.id === "boston" || (v.on[l.id] && dr[l.id])).map(l => ({ l, a: dr[l.id] }));
-      /* 2026-11-21, Nil: "why is there a all white space on right?": the right margin is the room the line-end labels drawn need
-         (measured: the name at 600 or 700, the change at 400), not a fixed 152px, so the plot runs to the card's edge less the labels */
-      if (!narrow){ const cx = (draw.cx = draw.cx || document.createElement("canvas").getContext("2d")), px = 13 * g, ff = "px 'Source Sans 3', sans-serif";
-        const wOf = (t, wt) => { cx.font = wt + " " + px + ff; return cx.measureText(t).width; };
-        const need = Math.max.apply(null, lines.map(s => wOf(s.l.name + " ", s.l.id === "boston" ? 700 : 600) + wOf((c => c.dir ? "\u25B2 " + c.abs : c.text || "")(change(k, s.l.id) || {}), 600)));
-        M.r = Math.ceil(need + 24 * g + 2); }
-      const IW = W - M.l - M.r;
       const vals = []; lines.forEach(s => s.a.forEach(x => { if (x != null) vals.push(x); }));
       if (m.kind === "mig") vals.push(0); if (m.kind === "idx") vals.push(100);
       const pad = (Math.max.apply(null, vals) - Math.min.apply(null, vals)) * 0.06 || 1;
       const y = d3.scaleLinear().domain([Math.min.apply(null, vals) - pad, Math.max.apply(null, vals) + pad]).nice(5).range([M.t + IH, M.t]);
       if (m.kind === "pct" && y.domain()[0] < 0) y.domain([0, y.domain()[1]]);
-      const X = i => M.l + i * IW / (N - 1);
-      const i0 = Math.min.apply(null, lines.map(s => firstIdx(s.a, 0, N - 1))), i1 = Math.max.apply(null, lines.map(s => lastIdx(s.a, 0, N - 1)));
       const tick = t => m.kind === "usd" ? (t ? fmtUsd(t) : "$0") : m.kind === "pct" ? t + "%" : m.kind === "mig" ? (t > 0 ? "+" : t < 0 ? MINUS : "") + Math.abs(t) : String(t);
       const base = m.kind === "idx" ? 100 : m.kind === "mig" ? 0 : null;
+      /* 2026-12-01, Nil: "there seems to be right and left spacing off. closest peer doesn't align with anything. and it seems
+         like there is more white space on right side ... make it pixel perfect". Measured against the frame's inner edges:
+         the scale's figures stood 21.6px in from the left edge the sentence, the axis name and the peers' row share (a fixed
+         48px gutter for figures about 20px wide), and the longest line-end name stopped 22px short of the right edge (a
+         canvas estimate and a fixed allowance). Both margins are now measured from the words themselves, set in the chart's
+         own styles: the widest figure on the scale starts on the left edge, 6px off the axis as the scatters' are, and the
+         longest name ends on the right edge. The names are stacked first, since a leader moves them 13px out */
+      const wOf = html => { const d = document.createElement("div"); d.style.cssText = "position:absolute;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none";
+        d.innerHTML = '<svg class="dg-chart" width="10" height="10">' + html + '</svg>'; v.host.appendChild(d);
+        try { const w = [].map.call(d.querySelectorAll("svg > text"), t => t.getBBox().width); return w.length ? Math.max.apply(null, w) : 0; } catch (e) { return 0; } finally { d.remove(); } };
+      /* a line-end label's words, one writing for the measure and for the drawing, so the margin cannot drift from what is drawn */
+      const labIn = (id, name) => { const c = change(k, id) || {};
+        return name + ' <tspan class="dg-endval' + (c.dir > 0 ? " is-up" : c.dir < 0 ? " is-down" : "") + '">' + (c.dir ? '<tspan class="dg-arr">' + (c.dir > 0 ? "\u25B2" : "\u25BC") + '</tspan> ' + c.abs : (c.text || "")) + '</tspan>'; };
+      const tickW = wOf(y.ticks(5).map(t => '<text class="dg-ytick' + (t === base ? " is-base" : "") + '">' + tick(t) + '</text>').join(""));
+      /* the plot keeps to whole pixels; the fraction left over goes into the gap between the figures and the axis (6 to 7px),
+         so the widest figure starts exactly on the edge */
+      if (tickW) M.l = Math.ceil(tickW) + 6;
+      const tickX = tickW ? tickW : M.l - 6;
+      const ends = lines.map(s => { const i = lastIdx(s.a, 0, N - 1); return { s, i, y: y(s.a[i]), v: s.a[i] }; });
+      let labs = [], lead = false, labW = 0;
+      if (!narrow){
+        /* the names' room at their set size: 14px, a 19px step */
+        labs = ends.map(e => ({ e, y: e.y, h: 19 })).sort((a, b) => a.y - b.y);
+        for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < labs[i - 1].h) labs[i].y = labs[i - 1].y + labs[i - 1].h;
+        const bot = M.t + IH + 8; let over = labs.length ? labs[labs.length - 1].y + labs[labs.length - 1].h - 9 * g - bot : 0;
+        if (over > 0){ labs[labs.length - 1].y -= over; for (let i = labs.length - 2; i >= 0; i--) if (labs[i + 1].y - labs[i].y < labs[i].h) labs[i].y = labs[i + 1].y - labs[i].h; }
+        /* 2026-11-21, section 3 to the design system: a label moved off its dot, or a line that ends before the last year: the labels stand clear of the plot, each joined to its dot by a leader, as the scatter's */
+        lead = labs.some(o => Math.abs(o.y - o.e.y) > 9 || o.e.i < N - 1);
+        labW = wOf(lines.map(s => '<text class="dg-endlab dg-t--' + s.l.id + '">' + labIn(s.l.id, s.l.name) + '</text>').join(""));
+        /* nothing measured (a box not laid out yet): the old fixed allowance, redrawn once the fonts and the box are in */
+        M.r = labW ? Math.ceil(labW + (lead ? 22 : 9) * g) : Math.round(152 * g);
+      }
+      const IW = W - M.l - M.r;
+      const X = i => M.l + i * IW / (N - 1);
+      ends.forEach(e => { e.x = X(e.i); });
+      const i0 = Math.min.apply(null, lines.map(s => firstIdx(s.a, 0, N - 1))), i1 = Math.max.apply(null, lines.map(s => lastIdx(s.a, 0, N - 1)));
       let h = '<svg class="dg-chart" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + m.title + ', ' + yrs[i0] + ' to ' + yrs[i1] +
         ': a line each for ' + list(lines.map(s => s.l.name)) + '.">';
       /* what is drawn and its unit, over the plot */
       h += '<text class="dg-axname" x="0" y="' + (narrow ? 14 : M.t - 17 * g) + '">' + m.title + '</text>';
       /* the last ten years, banded and named */
       h += '<rect class="dg-band" x="' + X(iBase) + '" y="' + M.t + '" width="' + (X(N - 1) - X(iBase)) + '" height="' + IH + '"/>' +
-        '<text class="dg-bandlab" x="' + (X(N - 1) - 2) + '" y="' + (M.t - 17 * g) + '" text-anchor="end">Last 10 years</text>';
+        /* named inside, at its top left, as the scatters name their shaded class */
+        '<text class="dg-bandlab" x="' + (X(iBase) + 8) + '" y="' + (M.t + 19) + '">Last 10 years</text>';
       y.ticks(5).forEach(t => { const yy = y(t);
         h += '<line class="dg-grid' + (t === base ? " is-base" : "") + '" x1="' + M.l + '" x2="' + (M.l + IW) + '" y1="' + yy + '" y2="' + yy + '"/>' +
-          '<text class="dg-ytick' + (t === base ? " is-base" : "") + '" x="' + (M.l - 8 * g) + '" y="' + (yy + 4.5 * g) + '" text-anchor="end">' + tick(t) + '</text>'; });
-      h += '<line class="dg-ax" x1="' + M.l + '" x2="' + (M.l + IW) + '" y1="' + (M.t + IH) + '" y2="' + (M.t + IH) + '"/>';
+          '<text class="dg-ytick' + (t === base ? " is-base" : "") + '" x="' + tickX + '" y="' + (yy + 4.5 * g) + '" text-anchor="end">' + tick(t) + '</text>'; });
+      h += '<line class="dg-ax" x1="' + M.l + '" x2="' + (M.l + IW) + '" y1="' + (M.t + IH) + '" y2="' + (M.t + IH) + '"/>' +
+        (narrow ? '' : '<line class="dg-ax" x1="' + M.l + '" x2="' + M.l + '" y1="' + M.t + '" y2="' + (M.t + IH) + '"/>');
       /* more years named (2026-11-21, Nil): every second year where there is room, the five as before on a phone */
       (narrow ? [2006, 2010, 2014, 2019, 2024] : yrs.filter(yy => yy % 2 === 0)).forEach(yr => { const i = yrs.indexOf(yr); if (i < 0) return;
         h += '<line class="dg-tickmark" x1="' + X(i) + '" x2="' + X(i) + '" y1="' + (M.t + IH) + '" y2="' + (M.t + IH + 4 * g) + '"/>' +
@@ -15775,7 +15865,6 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       if (anim) h += '<defs><clipPath id="dgSweep"><rect class="dg-sweep" x="' + (M.l - 6) + '" y="0" width="0" height="' + H + '"/></clipPath></defs>';
       lines.slice().reverse().forEach(s => { const p = '<path class="dg-l dg-l--' + s.l.id + '" d="' + path(s.a) + '"/>';
         h += moves(s.l.id) ? '<g class="dg-sweeps" clip-path="url(#dgSweep)">' + p + '</g>' : p; });
-      const ends = lines.map(s => { const i = lastIdx(s.a, 0, N - 1); return { s, i, x: X(i), y: y(s.a[i]), v: s.a[i] }; });
       ends.forEach(e => { h += '<circle class="dg-end dg-f--' + e.s.l.id + lateC(e.s.l.id) + '" cx="' + e.x + '" cy="' + e.y + '" r="' + (e.s.l.id === "boston" ? 4.5 : 3.2) + '"/>'; });
       /* each line named at its end with its latest value; Boston's count under its name where the line is an index */
       /* 2026-11-21, Nil: "in labeling only put + - change in 10 years": each line's name and its change from 2014 to its last year
@@ -15783,18 +15872,13 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       const extra = "";
       /* 2026-11-21, Nil: rows after v-1 and v-2: the label is change()'s own text, the one the rail's rows read */
       const chgOf = e => change(k, e.s.l.id) || {}, arrOf = c => c.dir > 0 ? "\u25B2" : c.dir < 0 ? "\u25BC" : "";
-      const chg = e => { const c = chgOf(e); return c.dir ? '<tspan class="dg-arr">' + arrOf(c) + '</tspan> ' + c.abs : c.text; };
       const chgKey = e => { const c = chgOf(e); return c.dir ? '<span class="dg-arr" aria-hidden="true">' + arrOf(c) + '</span><span class="mi-sr">' + (c.dir > 0 ? "up " : "down ") + '</span> ' + c.abs : c.text; };
       if (!narrow){
-        const labs = ends.map(e => ({ e, y: e.y, h: (e.s.l.id === "boston" && extra ? 34 : 18) * g })).sort((a, b) => a.y - b.y);
-        for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < labs[i - 1].h) labs[i].y = labs[i - 1].y + labs[i - 1].h;
-        const bot = M.t + IH + 8; let over = labs.length ? labs[labs.length - 1].y + labs[labs.length - 1].h - 9 * g - bot : 0;
-        if (over > 0){ labs[labs.length - 1].y -= over; for (let i = labs.length - 2; i >= 0; i--) if (labs[i + 1].y - labs[i].y < labs[i].h) labs[i].y = labs[i + 1].y - labs[i].h; }
-        /* 2026-11-21, section 3 to the design system: a label moved off its dot, or a line that ends before the last year: the labels stand clear of the plot, each joined to its dot by a leader, as the scatter's */
-        const lead = labs.some(o => Math.abs(o.y - o.e.y) > 9 || o.e.i < N - 1), lx = X(N - 1) + (lead ? 22 : 9) * g;
+        /* the names start where the longest of them ends exactly on the right edge (under a pixel past their set gap) */
+        const lx = labW ? W - labW : X(N - 1) + (lead ? 22 : 9) * g;
         labs.forEach(o => { const id = o.e.s.l.id;
           h += (lead ? '<line class="dg-lead' + lateC(id) + '" x1="' + (o.e.x + 7) + '" y1="' + o.e.y.toFixed(1) + '" x2="' + (lx - 4) + '" y2="' + o.y.toFixed(1) + '"/>' : "") +
-            '<text class="dg-endlab dg-t--' + id + lateC(id) + '" x="' + lx + '" y="' + (o.y + 4.5 * g) + '">' + o.e.s.l.name + ' <tspan class="dg-endval' + (c => c.dir > 0 ? " is-up" : c.dir < 0 ? " is-down" : "")(chgOf(o.e)) + '">' + chg(o.e) + '</tspan></text>' +
+            '<text class="dg-endlab dg-t--' + id + lateC(id) + '" x="' + lx + '" y="' + (o.y + 4.9) + '">' + labIn(id, o.e.s.l.name) + '</text>' +
             (id === "boston" && extra ? '<text class="dg-endsub' + lateC(id) + '" x="' + lx + '" y="' + (o.y + 20.5 * g) + '">' + extra + '</text>' : ""); });
       }
       h += '<g class="dg-hover" hidden><line class="dg-guide" y1="' + M.t + '" y2="' + (M.t + IH) + '"/>' + lines.map(s => '<circle class="dg-hd dg-f--' + s.l.id + '" r="4"/>').join("") + '</g></svg>';
@@ -17479,7 +17563,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         const yd = yk ? yDom(yk) : null;
         const yt = yd ? yTicks(yk, yd, H) : [];
         const gut = yk ? gutFor(yk, yt, fs) : 6;
-        const m = { l: Math.round(gut), r: 14, t: fs + 18, b: fs * 2 + 18 };
+        /* a takeaway's chart names its axes at 16px: 4px more room over the plot and under the ticks for the two names */
+        const m = { l: Math.round(gut), r: 14, t: fs + 18 + (zone ? 4 : 0), b: fs * 2 + 18 + (zone ? 4 : 0) };
         /* the search ends where the plot does, at its last gridline (2026-11-03, Nil: "find admin right aligned with the graph") */
         const fb = (beat || host).querySelector(".sc-find");
         if (fb && PR.width){ const cr = fb.parentElement.getBoundingClientRect().right;
@@ -18720,7 +18805,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       const stack = (rows, e) => HEAD + 2 * (GAP + e) + (rows ? 8 + rows * ROW : 0) + (caps.length ? 14 + caps.length * CLH : 0);
       const blockH = rows => { let hb = HB1; for (let i = 0; i < 3; i++){ const e = Math.max(4, .04 * hb); hb = Math.max(LO, Math.min(HB1, Hd - stack(rows, e))); } return hb; };
       const place = hb => { const lab = {}, under = [];
-        ["in", "both", "out"].forEach(s => { const f = inside(NUMS[s], NAMES[s], s === "in" ? "live elsewhere" : null, w[s], hb);
+        ["in", "both", "out"].forEach(s => { /* no "live elsewhere" under the commute-in count (2026-12-01, Nil: delete "live elsewhere") */
+          const f = inside(NUMS[s], NAMES[s], null, w[s], hb);
           if (f) lab[s] = f; else under.push({ s, w: nw(NUMS[s]) + 5 + ww(NAMES[s]), cx: x[s] + w[s] / 2 }); });
         const ends = []; let rows = 0;
         under.forEach(u => { const xl = Math.min(Math.max(u.cx - u.w / 2, PAD), xEnd - u.w); let r = 0;
@@ -18792,7 +18878,10 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     /* over the chart: its title alone (2026-11-08, Nil: "find a user friendly way to title this graph", then "remove"
        the takeaway sentence under it); the share above Boston stays in the screen-reader text */
     const ABOVE = Math.round(BAL.rank / BAL.n * 100);
-    const TITLE = 'Where Boston stands among ' + FULL(BAL.n) + ' US admins';
+    /* the heading says what Boston is, its zone's words in the zone's colour (2026-12-01, Nil: "highlight here that Boston is
+       a business hub. draw user's attention there"), as section 2's needle is titled; it was "Where Boston stands among ..." */
+    const MEZ = zoneOf(BAL.me);
+    const TITLE = 'Boston is ' + (MEZ === "bal" ? '<b class="rh-hw rh-hw--bal">balanced</b>' : 'a <b class="rh-hw rh-hw--' + MEZ + '">' + (MEZ === "bus" ? "business" : "residential") + ' hub</b>') + ' among ' + FULL(BAL.n) + ' US admins';
     const pslug = name => name.split(",")[0].trim().toLowerCase().replace(/\s+/g, "-"), pshort = name => name.split(",")[0].trim();
     /* the peers' state is the stats tables' (beat 1's chips and these are one set of switches) */
     const TBL = () => window.whoTables && window.whoTables.admin;
@@ -18825,19 +18914,24 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
          run the residential name into "Balanced" it moves left of it, and shortens to "Residential" past the edge */
       /* the three names shorten together where the plot is narrow (the words column under 1200), and one that still
          has no room beside "Balanced" is left out: the bars' colours and the axis words name its zone (review, 2026-11-08) */
-      const zw = t => tw(t, 14, 600);
-      let [rT, balT, bT] = ["Residential admins", "Balanced admins", "Business admins"];
-      if (zw(rT) + zw(balT) + zw(bT) + 2 * 10 > right - 16) [rT, balT, bT] = ["Residential", "Balanced", "Business"];
-      const wR = zw(rT), wBal = zw(balT), wB = zw(bT), limL = x(1) - wBal / 2 - 10, limR = x(1) + wBal / 2 + 10;
+      /* Boston's zone is named larger and bolder once the highlight is on: its room is kept from the start */
+      const zw = (t, k) => k === MEZ ? tw(t, 16, 700) : tw(t, 14, 600), mine = k => k === MEZ ? " is-mine" : "";
+      /* the zones' names (2026-12-01, Nil: "write business hub, balanced, and residential hub") */
+      let [rT, balT, bT] = ["Residential hub", "Balanced", "Business hub"];
+      if (zw(rT, "res") + zw(balT, "bal") + zw(bT, "bus") + 2 * 10 > right - 16) [rT, balT, bT] = ["Residential", "Balanced", "Business"];
+      const wR = zw(rT, "res"), wBal = zw(balT, "bal"), wB = zw(bT, "bus"), limL = x(1) - wBal / 2 - 10, limR = x(1) + wBal / 2 + 10;
       /* business on the left of "Balanced", residential on its right */
       const bX = Math.max(16 + wB / 2, Math.min(limL - wB / 2, x(Math.sqrt(1.25 * HIV)))), rX = Math.min(right - wR / 2, Math.max(limR + wR / 2, x(Math.sqrt(LOV * .8))));
       if (bX + wB / 2 > limL) bT = ""; if (rX - wR / 2 < limR) rT = "";
-      h += (rT ? '<text class="rh-zone rh-zone--res" x="' + q(rX) + '" y="12" text-anchor="middle">' + rT + '</text>' : '') +
-        '<text class="rh-zone rh-zone--bal" x="' + q(x(1)) + '" y="12" text-anchor="middle">' + balT + '</text>' +
-        (bT ? '<text class="rh-zone rh-zone--bus" x="' + q(bX) + '" y="12" text-anchor="middle">' + bT + '</text>' : '');
+      /* Boston's zone shaded behind its bars and its name, as the scatters shade the class a place is in */
+      const zx = { bus: [16, x(1.25)], bal: [x(1.25), x(.8)], res: [x(.8), right] }[MEZ];
+      h += '<rect class="rh-mine" x="' + q(zx[0]) + '" y="0" width="' + q(Math.max(0, zx[1] - zx[0])) + '" height="' + q(base) + '"/>';
+      h += (rT ? '<text class="rh-zone rh-zone--res' + mine("res") + '" x="' + q(rX) + '" y="12" text-anchor="middle">' + rT + '</text>' : '') +
+        '<text class="rh-zone rh-zone--bal' + mine("bal") + '" x="' + q(x(1)) + '" y="12" text-anchor="middle">' + balT + '</text>' +
+        (bT ? '<text class="rh-zone rh-zone--bus' + mine("bus") + '" x="' + q(bX) + '" y="12" text-anchor="middle">' + bT + '</text>' : '');
       /* Boston's own bin is split at its line, so the full blue starts where the bracket does and holds the bracket's share */
       C22.forEach((c, i) => { const a = Math.min(x(edge(i)), x(edge(i + 1))), b = Math.max(x(edge(i)), x(edge(i + 1))), y = L.y(c), z = zoneOf(Math.sqrt(edge(i) * edge(i + 1))), me = edge(i) < BAL.me && BAL.me < edge(i + 1);
-        const bar = (x0, x1, beyond) => '<rect data-i="' + i + '" class="rh-bar rh-bar--' + z + (beyond ? ' rh-bar--beyond' : '') + '" x="' + q(x0) + '" y="' + q(y) + '" width="' + q(Math.max(0, x1 - x0)) + '" height="' + q(base - y) + '"/>';
+        const bar = (x0, x1, beyond) => '<rect data-i="' + i + '" class="rh-bar rh-bar--' + z + mine(z) + (beyond ? ' rh-bar--beyond' : '') + '" x="' + q(x0) + '" y="' + q(y) + '" width="' + q(Math.max(0, x1 - x0)) + '" height="' + q(base - y) + '"/>';
         h += me ? bar(a + .5, B - .5, true) + bar(B + .5, b - .5, false) : bar(a + .5, b - .5, edge(i) >= BAL.me); });
       h += '<line class="rh-base" x1="16" x2="' + q(right) + '" y1="' + q(base) + '" y2="' + q(base) + '"/>' +
         '<line class="rh-one" x1="' + q(L.one) + '" x2="' + q(L.one) + '" y1="' + TOP + '" y2="' + q(base + 4) + '"/>';
@@ -18892,9 +18986,9 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     const ZP = (() => { const r = ZK.map(k => ZC[k] / BAL.n * 100), f = r.map(Math.floor); let left = 100 - f.reduce((a, b) => a + b, 0);
       r.map((v, i) => [v - f[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0){ f[i]++; left--; } });
       return { res: f[0], bal: f[1], bus: f[2] }; })();
-    const ZW = { res: ["Residential admins", "Residential", "under 0.8 jobs per working resident", "under 0.8", "under 0.8×"],
-                 bal: ["Balanced admins", "Balanced", "0.8 to 1.25 jobs per working resident", "0.8 to 1.25", "0.8× to 1.25×"],
-                 bus: ["Business admins", "Business", "over 1.25 jobs per working resident", "over 1.25", "over 1.25×"] };
+    const ZW = { res: ["Residential hub", "Residential", "under 0.8 jobs per working resident", "under 0.8", "under 0.8×"],
+                 bal: ["Balanced", "Balanced", "0.8 to 1.25 jobs per working resident", "0.8 to 1.25", "0.8× to 1.25×"],
+                 bus: ["Business hub", "Business", "over 1.25 jobs per working resident", "over 1.25", "over 1.25×"] };
     const ME_Z = zoneOf(BAL.me), aboutN = n => "about " + FULL(Math.round(n / 100) * 100);
     const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
     /* a block of words wrapped to a width, at the smallest form that fits (each form tried in turn) */
@@ -19085,6 +19179,13 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       H.svg.addEventListener("focusin", ev => { if (ev.target.closest && ev.target.closest(".rh-hit--me")) hHover(H, ev.target); });
       H.svg.addEventListener("focusout", () => hHover(H, null));
       hists.push(H); watch(box); scrollHides();
+      /* the highlight of Boston's zone comes on as the chart is seen, each time it comes back into view; at once where
+         nothing can watch for it. Its fades are CSS's, and stand still under reduced motion */
+      const dist = scope.querySelector(".who-ref-dist");
+      if (dist){ if (!window.IntersectionObserver) dist.classList.add("is-hl");
+        else { let t = 0; new IntersectionObserver(es => es.forEach(e => { clearTimeout(t);
+          if (e.isIntersecting && e.intersectionRatio >= .5) t = setTimeout(() => dist.classList.add("is-hl"), 350);
+          else if (!e.isIntersecting) dist.classList.remove("is-hl"); }), { threshold: [0, .5] }).observe(dist); } }
     }
     /* a peer or the peer average switched anywhere (beat 1's chips or these): the chips here follow, the histograms redraw */
     const syncPeers = () => {
@@ -19288,7 +19389,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         '<div class="vn-set vn-set--live" data-tip="live"><b>' + fmtN(RES) + '</b><span class="vn-nm-l">working residents</span><span class="vn-nm-s">residents\u2019 jobs</span></div>' +
         /* those who commute in "live elsewhere", on a line under their count, as opt-4 has it (2026-11-02, Nil: "Remember
            to add live elsewhere, live work") */
-        '<div class="vn-reg vn-reg--in" data-tip="in"><span class="vn-n">' + ICO.in + '<b>' + fmtN(IN) + '</b><em>commute in<span class="vn-xc">,</span></em></span><span class="vn-x">live elsewhere</span></div>' +
+        '<div class="vn-reg vn-reg--in" data-tip="in"><span class="vn-n">' + ICO.in + '<b>' + fmtN(IN) + '</b><em>commute in</em></span></div>' +
         '<div class="vn-reg vn-reg--both" data-tip="both"><span class="vn-n">' + ICO.both + '<b>' + fmtN(BOTH) + '</b><em>live and work in Boston</em></span></div>' +
         '<div class="vn-reg vn-reg--out" data-tip="out"><span class="vn-n">' + ICO.out + '<b>' + fmtN(OUT) + '</b><em>commute out</em></span></div>';
       host.appendChild(labs);
