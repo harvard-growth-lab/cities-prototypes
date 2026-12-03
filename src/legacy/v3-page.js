@@ -1237,6 +1237,7 @@ whenLoaded(() => document.querySelectorAll(".mi-s-place[data-place]").forEach(e 
 
   let glossaryOpener = null;
   function openGlossary(term, opener){
+    if (window.__cities && window.__cities.onGlossary && window.__cities.onGlossary(term || null, opener)) return;   /* [port] src/info: the glossary as a page */
     const ov = document.getElementById("glossaryOverlay"); if (!ov) return;
     glossaryOpener = opener || document.activeElement;
     ov.classList.add("open");
@@ -3806,6 +3807,7 @@ whenLoaded(() => document.querySelectorAll(".mi-s-place[data-place]").forEach(e 
       open(false, what !== "home");
       if (what === "home") backToLanding();
       else if (what === "diag") toggleExplainers(false);
+      else if (what === "about") location.hash = "about";   /* [port] routed by src/App.tsx */
       else if (what === "glossary") openGlossary(null, btn);
       else if (what === "journey") openJourney();
       else if (what === "film") location.hash = "decision-tree";   /* [port] routed by src/App.tsx */
@@ -15515,5 +15517,5 @@ whenLoaded(() => document.querySelectorAll(".mi-s-place[data-place]").forEach(e 
     journeyGoTo, downloadInsights, sendChat, closeChat, downloadChatCsv,
     submitPracticeOverview, submitPractice, shareViz });
   portLoaded.forEach((fn) => fn());   /* [port] main's DOMContentLoaded */
-  return { syncCity, goTo, enterTool, backToLanding, toggleExplainers, openJourney, openGlossary, markPage, sectionDefs };
+  return { syncCity, goTo, enterTool, backToLanding, toggleExplainers, openJourney, openGlossary, closeGlossary, markPage, sectionDefs };
 }

@@ -13,6 +13,10 @@ export interface CitiesBridge {
   onPage(id: string): void;
   /** the Explainers tab opened or closed */
   onExplainers(open: boolean): void;
+  /** main's glossary is about to open (a term to open at, or null). True
+   *  means the app shows its own glossary page instead (src/info) and main's
+   *  window stays shut; false lets main open its window. */
+  onGlossary?(term: string | null, opener?: HTMLElement): boolean;
 }
 
 export interface LegacySectionDef {
@@ -35,6 +39,8 @@ export interface LegacyApi {
   /** main's glossary (a term to open at, or null for the list), focus
    *  returning to `opener` when it closes */
   openGlossary(term: string | null, opener?: HTMLElement): void;
+  /** closes main's glossary window, if it is open */
+  closeGlossary(): void;
   /** the constraints scrolly reports its own phase from its sticky track */
   markPage(id: string): void;
   /** the section list, as the tabs, pager and journey read it */

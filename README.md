@@ -49,6 +49,38 @@ Diagnosis**, at the bottom-left while the section is on screen, switches between
 The tests and the ranking are in `src/data/diagTests.ts`. Where a test's pointer is a reading of
 the tree rather than something the team has specified, its comment says so.
 
+## About and Glossary (a study)
+
+**About** and **Glossary** in the masthead open two pages of this app's own (`#about`,
+`#glossary`; `src/info/`), each drawn several ways. A dark pill at the bottom left, **About** or
+**Glossary**, switches between the versions, and `?about=` / `?glossary=` remember the choice.
+The copy is not written: every sentence is a bracketed placeholder naming what goes there. The
+exception is the glossary's five entries that main has written (Complexity, Tradability,
+Specialization, Metro area, Peer metros), which the page reads out of main's own glossary
+window, so the two cannot disagree.
+
+No version brings styling of its own: each is a pattern another Growth Lab tool uses, set in
+this site's type, colours and controls (`src/styles/info.css` names the rule each one borrows).
+
+| `?about=` | what it tries | after |
+| --- | --- | --- |
+| *(none)* | **Text Only** — one column of headings and placeholder copy | the Viz Hub's About; the production app's stub |
+| `side` | **Side Navigation** — the same column with the list of sections beside it, following the scroll and the address (`#about/team`) | the Atlas's and Metroverse's About |
+
+| `?glossary=` | what it tries | after |
+| --- | --- | --- |
+| *(none)* | **List** — every term on one page, A to Z | main's glossary window, as a page |
+| `expand` | **Expandable** — a term on a bar that opens its entry | the Atlas's glossary, Metroverse's FAQ |
+| `index` | **Grouped Index** — an index by topic, then each entry with how it is measured and what it is read from | the production app's drafted glossary page |
+| `browser` | **Term Browser** — a list to filter beside the one open term, with where the term appears in the tool (links) and its related terms | this site's Module Explorer; the Atlas's per-term addresses |
+| `window` | **Window** — main's dialog as main has it, five entries; kept to compare with | main |
+
+A term has an address in every page version (`#glossary/complexity`), and that is where a term
+card's "More in the glossary" lands. Under **Window** every Glossary link opens main's dialog
+instead, and the pill stands beside it while it is open. The sections and the copy's
+placeholders are in `src/info/aboutContent.ts`; the terms and their topics in
+`src/info/glossaryContent.ts`.
+
 ## The Decision Tree page (film assets)
 
 **Decision Tree** in the masthead (`#decision-tree`) is a page of this app's own: the tree the
@@ -103,6 +135,11 @@ src/
     LegacyShell.tsx         mounts v-3's body; index.ts boots its scripts once
     bridge.ts               the seam: what v-3 tells React, what React drives
   styles/figures.css        the constraints section; styles/explainers.css the gallery
+  info/                     the About and Glossary pages, each in several versions:
+                            variants.ts the versions, aboutContent.ts and glossaryContent.ts
+                            what they say, AboutPage.tsx and GlossaryPage.tsx the drawings,
+                            InfoShell.tsx the frame (main's masthead), InfoPages.tsx the
+                            routing's end of it; styles/info.css
   film/                     the Decision Tree page (film assets; README.md there is its guide):
                             tree.ts the two trees and their layout, beats.ts the film's cues and
                             timecodes, TreeStage.tsx the stage, usePlayback.ts the clock,
@@ -110,6 +147,7 @@ src/
                             the manual view, DecisionTreePage.tsx the page; styles/film-tree.css
   components/
     ConstraintsSection.tsx  City Constraints: the zoomed walk + branch analysis
+    VariantPill.tsx         the dark pill a study's versions are switched from
     ExplainersContent.tsx   the Explainers view: v-3's masthead, the gallery, one explainer
     pages/                  ConstraintNarrative, BranchAnalysisPage, the walk's layouts
   explainers/               the Visual Explainers (diagnostic tree, read a city)

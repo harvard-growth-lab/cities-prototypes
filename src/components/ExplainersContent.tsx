@@ -61,8 +61,8 @@ export function ExplainersContent({
           >
             City Diagnosis
           </a>
-          {/* a placeholder link, as in v-3's masthead */}
-          <a href="#" onClick={(e) => e.preventDefault()}>About</a>
+          {/* this app's own About page (src/info), a plain hash link routed by App */}
+          <a href="#about">About</a>
           <a
             href="#"
             onClick={(e) => {

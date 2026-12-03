@@ -195,6 +195,18 @@ const glossaryLinks = body.match(GLOSSARY_LINK);
 if (!glossaryLinks || glossaryLinks.length !== 2) throw new Error(`masthead links: expected 2 Glossary links, found ${glossaryLinks?.length ?? 0}`);
 body = body.replace(GLOSSARY_LINK, (m, indent) => m + `${indent}<a href="#decision-tree">Decision Tree</a>\n`);
 
+/* Two more pages of this app's own: About and the Glossary (2026-12-02,
+   src/info/, each in several versions). Main's About link goes nowhere
+   (href="#"); here it is a plain hash link, routed by src/App.tsx like the
+   Decision Tree's. The Glossary link keeps main's own call: every way into
+   the glossary (these links, the folded menu, a term's "More in the
+   glossary") goes through openGlossary(), and one patch on that function
+   ("glossary: the page takes it" below) lets the app send it to the page. */
+const ABOUT_LINK = '<a href="#">About</a>';
+const aboutLinks = body.split(ABOUT_LINK).length - 1;
+if (aboutLinks !== 2) throw new Error(`masthead links: expected 2 About links, found ${aboutLinks}`);
+body = body.split(ABOUT_LINK).join('<a href="#about">About</a>');
+
 /* the city list is this branch's: the cities the diagnostic pathway has data for
    (src/data/content.ts) — Boston, the one real city, and since 2026-09-24
    three PLACEHOLDER cities with made-up dials, one per ending Boston does
@@ -540,6 +552,25 @@ const PAGE_PATCHES = [
     '      else if (what === "journey") openJourney();',
     lines('      else if (what === "journey") openJourney();',
           '      else if (what === "film") location.hash = "decision-tree";   /* [port] routed by src/App.tsx */')],
+  /* …and its About row opens this app's About page (src/info/) */
+  ["sub", "site menu: the About page opens",
+    '      else if (what === "diag") toggleExplainers(false);',
+    lines('      else if (what === "diag") toggleExplainers(false);',
+          '      else if (what === "about") location.hash = "about";   /* [port] routed by src/App.tsx */')],
+
+  /* ---- the glossary can be a page (src/info/, 2026-12-02) ----
+     Main's glossary is a window. This app also draws it as a page, in
+     several versions, and which one is shown is the app's to say: the
+     bridge is asked first, and main's window opens only when it declines
+     (the "Window" version, or no bridge). One patch covers every way in,
+     since the masthead links, the folded menu and a term card's "More in
+     the glossary" all call this function. */
+  ["sub", "glossary: the page takes it",
+    lines("  function openGlossary(term, opener){",
+          '    const ov = document.getElementById("glossaryOverlay"); if (!ov) return;'),
+    lines("  function openGlossary(term, opener){",
+          "    if (window.__cities && window.__cities.onGlossary && window.__cities.onGlossary(term || null, opener)) return;   /* [port] src/info: the glossary as a page */",
+          '    const ov = document.getElementById("glossaryOverlay"); if (!ov) return;')],
 
   /* ---- the address bar is this branch's (src/App.tsx) ----
      Main's v-5 writes the current section into the hash (#metro-industries)
@@ -662,7 +693,7 @@ const pageModule = lines(
   "    journeyGoTo, downloadInsights, sendChat, closeChat, downloadChatCsv,",
   "    submitPracticeOverview, submitPractice, shareViz });",
   "  portLoaded.forEach((fn) => fn());   /* [port] main's DOMContentLoaded */",
-  "  return { syncCity, goTo, enterTool, backToLanding, toggleExplainers, openJourney, openGlossary, markPage, sectionDefs };",
+  "  return { syncCity, goTo, enterTool, backToLanding, toggleExplainers, openJourney, openGlossary, closeGlossary, markPage, sectionDefs };",
   "}",
   "",
 );

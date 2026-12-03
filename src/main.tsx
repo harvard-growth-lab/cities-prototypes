@@ -10,6 +10,7 @@ import "./styles/explainers.css";
 import "./legacy/port.css";
 import "./styles/open-diagnosis.css";
 import "./styles/film-tree.css";
+import "./styles/info.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
