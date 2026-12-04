@@ -197,6 +197,42 @@
   const rawData = rowsFrom(SRC);
   const rowByName = new Map(rawData.map(r => [r.name, r]));
   const peerRcaByName = new Map(rawData.filter(r => r.peerRca != null).map(r => [r.name, r.peerRca]));
+  /* ==== PRETEND: the closest peers one by one (2026-12-03) ======================================
+     Nil: "build our peer average and closest peers feature from other beats into this beat as well".
+     The data on disk has one peer figure per industry, peerRca: the five peers together. Each peer's
+     own rate is in the reference's per-metro files (usa/msa_industry_employment/<msa>.parquet), which
+     are not mirrored here. Until they are, EVERY CITY'S RATE BELOW IS MADE UP: the real figure for the
+     peers together times a factor (the four factors average 1), from a generator seeded on the industry's
+     name and the city, so a city keeps its values from one load to the next. Real rates take over as soon
+     as the page carries
+       window.BOSTON_INDUSTRY_PEERS = { cities: [{ id, name }], rates: { "<industry name>": [rate, ...] } }
+     each rate against the nation, in the cities' order; a city's colour is --pc-<id>. */
+  const PEER_REAL = window.BOSTON_INDUSTRY_PEERS || null;
+  const PEER_CITIES = (PEER_REAL && PEER_REAL.cities) || [
+    { id: "washington", name: "Washington DC" }, { id: "seattle", name: "Seattle WA" },
+    { id: "san-diego", name: "San Diego CA" }, { id: "denver", name: "Denver CO" }];
+  const pretendUnit = str => {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13;
+    return ((h >>> 0) % 100000 + 0.5) / 100000;
+  };
+  const pretendFactors = new Map();
+  function cityRatesOf(name, peerRate){
+    if (PEER_REAL) return (PEER_REAL.rates && PEER_REAL.rates[name]) || null;
+    if (peerRate == null) return null;
+    if (!pretendFactors.has(name)){
+      const f = PEER_CITIES.map(c => {
+        const z = Math.sqrt(-2 * Math.log(pretendUnit(name + "|" + c.id))) * Math.cos(2 * Math.PI * pretendUnit(c.id + "~" + name));
+        return Math.max(0.3, Math.min(2.6, Math.exp(0.55 * z)));
+      });
+      /* the made-up cities average to the real figure, so the average's tick stands among them */
+      const mean = f.reduce((t, v) => t + v, 0) / f.length;
+      pretendFactors.set(name, f.map(v => v / mean));
+    }
+    return pretendFactors.get(name).map(f => f * peerRate);
+  }
+  /* ==== end of PRETEND ========================================================================== */
 
   /* Tradability, RCA, PCI and the tier per industry, as the source gives
      them; nothing here is generated any more */
@@ -3485,7 +3521,10 @@
        element is held shorter than that the drawing is narrower than it */
     const measureS = () => {
       const r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0 ? Math.min(r.width / MI_W, r.height / MI_H) : 0;
+      /* against the drawing's own height, which the third beat makes taller or (where its row of peers
+         takes room a phone's band has not got) shorter than the usual 500 */
+      const vh = el.viewBox && el.viewBox.baseVal ? el.viewBox.baseVal.height : 0;
+      return r.width > 0 && r.height > 0 ? Math.min(r.width / MI_W, r.height / Math.min(MI_H, vh || MI_H)) : 0;
     };
     const scaleNow = () => S || DEFAULT_S;
     const tellScale = () => { if (fig) fig.style.setProperty("--mi-s", String(+scaleNow().toFixed(4))); };
@@ -3903,7 +3942,8 @@
        values once drawn here at random around a guessed average are gone. */
     const withPeers = d => {
       const pq = peerRcaByName.get(d.name);
-      return Object.assign(d, { peerRca: pq == null ? null : pq, peerRate: pq ? d.rca / pq : null, ahead: pq != null && pq >= 1 });
+      const peerRate = pq ? d.rca / pq : null;
+      return Object.assign(d, { peerRca: pq == null ? null : pq, peerRate, cities: cityRatesOf(d.name, peerRate), ahead: pq != null && pq >= 1 });
     };
     function specializedAmong(rows){
       const total = jobsTotal;
@@ -3950,6 +3990,16 @@
     const plotR = () => PLOT_R - 54;
     const inTier = R => R === R2 && rankMode === "tier";
     let wireRowsRef = null, rebuildR2Ref = null, hlSpansRef = null;
+    /* the peers on the ranking (2026-12-03, Nil: "build our peer average and closest peers feature from other
+       beats into this beat"): the average and each closest peer the reader switches on, by its id; none is on
+       as the chart opens (12-04, Nil: "don't have peer ave on by default"). A city's rate against the nation,
+       or null while it is off or has none */
+    let peerAvg = false;
+    const peerOn = new Set();
+    const cityVals = d => PEER_CITIES.map((c, j) => peerOn.has(c.id) && d.cities && d.cities[j] != null ? d.cities[j] : null);
+    /* a city's lead over the peers together, from the figures as printed, as the metro's own (gapOf) */
+    const cityGap = (d, v) => d.peerRate == null ? null : Math.round((+v.toFixed(1) - +d.peerRate.toFixed(1)) * 10) / 10;
+    const cityGaps = d => cityVals(d).map(v => v == null ? null : cityGap(d, v)).filter(v => v != null);
     /* how a phrase in the text points at its sector: "frame" draws a line
        round the block, "mute" turns the rest grey, "dim" fades it */
     const hlOptEl0 = document.getElementById(p + "HlOpt");
@@ -3998,7 +4048,7 @@
            national one - most of them, for these industries - falls inside
            the plot; 1x, the national rate, is a line of its own */
         xr: d3.scaleLinear()
-          .domain([0, (d3.max(ranked, d => Math.max(d.rca, d.peerRate || 0)) || 2) * 1.06])
+          .domain([0, (d3.max(ranked, d => Math.max(d.rca, d.peerRate || 0, ...cityVals(d).map(v => v || 0))) || 2) * 1.06])
           .range([ml + 12, right]),
         /* against the peers: how far the metro's rate is ahead of theirs,
            in the concentration view's own unit and on its own linear axis
@@ -4039,8 +4089,9 @@
       /* the two ends of the peers order are not the specialization view's
          rows, so their axis follows their own leads (a peer rate of 31.9
          among them ran the other view's domain to 34x) */
-      const hi = R.split ? Math.max(1, d3.max(R.ranked, d => gapOf(d) || 0) || 0) * 1.06 : R.xr.domain()[1];
-      const min = Math.min(0, d3.min(R.ranked, gapOf) || 0);
+      /* a closest peer that is on stands on this axis too, at its own lead over the peers together */
+      const hi = R.split ? Math.max(1, d3.max(R.ranked, d => Math.max(gapOf(d) || 0, ...cityGaps(d))) || 0) * 1.06 : R.xr.domain()[1];
+      const min = Math.min(0, d3.min(R.ranked, d => Math.min(gapOf(d) || 0, ...cityGaps(d))) || 0);
       if (min >= 0){ R.xg.domain([0, hi]); return; }
       const [a, b] = R.xg.range();
       const k = Math.min(0.5, (widest("mi-val is-top", [fmtLead(min)]) + 14) / (b - a));
@@ -4403,16 +4454,21 @@
          peers' marks fall either side of it, so it is the line the chart is
          read against - darker than the grid, carried past the rows, named */
       const nx = R.xr(1);
+      /* 2026-12-04, Nil: "better label the national ave line, you can use an additional arrow or line or get the
+         label closer". The line stopped under the last row and its name stood a row lower, off to the side, in the
+         soft grey of a note. Now the line itself runs down to its name, which stands against the line's foot in
+         the line's own ink: one mark from the 1x over the rows to the words under them */
+      const natY = R === R2 ? footLine(R) : yEnd + 18;
       /* drawn in the rows' layer, over the bars, on a white edge, so it
          reads across the dark ones too */
       [["mi-nation-halo"], ["mi-nation"]].forEach(([cls]) => G.append("line").attr("class", cls)
-        .attr("x1", nx).attr("x2", nx).attr("y1", GRID_TOP - 6).attr("y2", yEnd + 4));
+        .attr("x1", nx).attr("x2", nx).attr("y1", GRID_TOP - 6).attr("y2", natY + 0.3 * fsUnits()));
       /* the rows' layer stays up under the peers order, so the line is put away there by hand */
       R.nation = G.selectAll(".mi-nation, .mi-nation-halo");
       A.append("text").attr("class", "mi-ticklab mi-nation-tick")
         .attr("x", nx).attr("y", TICK_Y).attr("text-anchor", "middle").text("1\u00d7");
-      A.append("text").attr("class", "mi-nation-lab")
-        .attr("x", nx + 5).attr("y", R === R2 ? footLine(R) : yEnd + 18).text("National rate");
+      A.append("text").attr("class", "mi-nation-lab mi-nation-lab--line")
+        .attr("x", nx + 7).attr("y", natY).text("National rate");
       A.append("text").attr("class", "mi-axname")
         .attr("x", R.ml + 12).attr("y", HEAD_Y)
         .text("Times more specialized");
@@ -4447,19 +4503,17 @@
         .attr("data-max", R.ml - 40)
         .attr("data-full", d => d.label).text(d => charFit(d.label));
       row.append("text").attr("class", d => "mi-val" + (top(d) ? " is-top" : ""))
-        .attr("x", d => Math.max(R.xr(d.rca), R.xr(d.peerRate || 0)) + 9).attr("y", 4)
-        .text(d => d.rca.toFixed(1) + "\u00d7");
-      /* the peer metros together, against the nation; none where the
-         source gives no peer figure */
-      const pk = bh / 2 + (R.split ? 2 : 4);
-      row.append("line").attr("class", "mi-peer-halo")
-        .attr("x1", d => R.xr(d.peerRate || 0)).attr("x2", d => R.xr(d.peerRate || 0))
-        .attr("y1", -pk).attr("y2", pk)
-        .style("display", d => d.peerRate == null ? "none" : null);
-      row.append("line").attr("class", "mi-peer")
-        .attr("x1", d => R.xr(d.peerRate || 0)).attr("x2", d => R.xr(d.peerRate || 0))
-        .attr("y1", -pk).attr("y2", pk)
-        .style("display", d => d.peerRate == null ? "none" : null);
+        .attr("y", 4).text(d => d.rca.toFixed(1) + "\u00d7");
+      /* the peers, against the nation: the average as a thin tick standing past the bar, none where the source
+         gives no peer figure, and each closest peer as a thicker tick in its own colour, as tall as the bar.
+         Every white ground is drawn before any tick, so two ticks side by side keep their colours; placePeers
+         stands them and the row's value */
+      R.pk = bh / 2 + (R.split ? 2 : 4); R.ck = bh / 2 + (R.split ? 0.5 : 1.5);
+      const pm = row.append("g").attr("class", "mi-pmarks");
+      pm.append("line").attr("class", "mi-peer-halo").attr("y1", -R.pk).attr("y2", R.pk);
+      PEER_CITIES.forEach(c => pm.append("line").attr("class", "mi-city-halo").attr("data-city", c.id));
+      PEER_CITIES.forEach(c => pm.append("line").attr("class", "mi-city").attr("data-city", c.id).style("stroke", "var(--pc-" + c.id + ")"));
+      pm.append("line").attr("class", "mi-peer").attr("y1", -R.pk).attr("y2", R.pk);
       /* the jobs column: the count, and a short bar beneath it so size reads
          as a second small chart in every order the rows can take. Beside the
          tier word the count sits on the row's common baseline, as the word
@@ -4506,6 +4560,7 @@
           .attr("text-anchor", "middle").text(d => R.rankIdx.get(d.name) + 1);
       });
       R.row = row;
+      placePeers(R, false);
       /* between the two ends of the peers order, a faint dashed rule
          across the gap: the rows between them are not shown */
       if (R.split) G.append("line").attr("class", "mi-split")
@@ -4631,12 +4686,69 @@
       const gap = sortKey === "gap";
       const val = R.row.select(".mi-val");
       val.text(d => gap ? (gapOf(d) == null ? "No value" : fmtLead(gapOf(d))) : d.rca.toFixed(1) + "\u00d7");
-      t(val).attr("x", d => gap ? (gapOf(d) == null ? R.xg(0) + 8 : gapOf(d) >= 0 ? R.xg(gapOf(d)) + 8 : R.xg(gapOf(d)) - 8)
-                                : Math.max(R.xr(d.rca), R.xr(d.peerRate || 0)) + 9)
-        .attr("text-anchor", d => gap && gapOf(d) != null && gapOf(d) < 0 ? "end" : "start");
-      t(R.row.select(".mi-peer")).style("opacity", gap ? 0 : 1);
-      t(R.row.select(".mi-peer-halo")).style("opacity", gap ? 0 : 1);
+      placePeers(R, animate);
       if (R.nation) t(R.nation).style("opacity", gap ? 0 : 1);
+    }
+    /* The peers' marks and the row's value, wherever the order or the switches put them. Under the peers order
+       the average is the 0 line, so its tick stands down and a city stands at its own lead over that average.
+       Cities whose ticks would lie on one another share the bar's height, one above the other. The value stays
+       at its bar's end and steps past a mark only where the mark would run through it. */
+    const VAL_W = new Map();
+    const valW = (str, topRow) => {
+      const k = (topRow ? "t" : "") + str.length;
+      if (!VAL_W.has(k)) VAL_W.set(k, widest("mi-val" + (topRow ? " is-top" : ""), [str.replace(/[0-9]/g, "8")]));
+      return VAL_W.get(k);
+    };
+    const CITY_W = 4, AVG_W = 2, MARK_GAP = 1.5;      /* a city's tick, the average's, and the white between two, in the drawing's units */
+    function peerLayout(R, d, gap){
+      const xOf = v => gap ? R.xg(cityGap(d, v)) : R.xr(v);
+      const cities = cityVals(d).map((v, j) => v == null || (gap && d.peerRate == null) ? null : { j, x: xOf(v), w: CITY_W }).filter(Boolean);
+      const avg = peerAvg && !gap && d.peerRate != null ? { avg: true, x: R.xr(d.peerRate), w: AVG_W } : null;
+      /* marks that would lie on one another stand side by side instead, lowest first, as one striped block
+         centred where they belong: no tick hides another, and none moves further than the block is wide.
+         The exact figures are in the row's card */
+      let groups = cities.concat(avg ? [avg] : []).sort((a, b) => a.x - b.x || (a.avg ? 1 : b.avg ? -1 : a.j - b.j))
+        .map(m => ({ ms: [m], c: m.x, w: m.w }));
+      for (let i = 0; i < groups.length - 1; ){
+        const a = groups[i], b = groups[i + 1];
+        if ((b.c - b.w / 2) - (a.c + a.w / 2) < MARK_GAP){
+          const ms = a.ms.concat(b.ms);
+          groups.splice(i, 2, { ms, c: ms.reduce((t, m) => t + m.x, 0) / ms.length, w: ms.reduce((t, m) => t + m.w, 0) + MARK_GAP * (ms.length - 1) });
+          i = Math.max(0, i - 1);
+        } else i++;
+      }
+      const lo = (gap ? R.xg : R.xr).range()[0] + (gap ? 0 : 0.5);
+      groups.forEach(g => { let x = Math.max(lo, g.c - g.w / 2); g.ms.forEach(m => { m.at = x + m.w / 2; x += m.w + MARK_GAP; }); });
+      const marks = cities.map(m => m.at).concat(avg ? [avg.at] : []).sort((a, b) => a - b);
+      /* the value: at the bar's end, past any mark standing where it would be read */
+      const g = gap ? gapOf(d) : null, left = gap && g != null && g < 0;
+      const str = gap ? (g == null ? "No value" : fmtLead(g)) : d.rca.toFixed(1) + "\u00d7";
+      const w = valW(str, R.rankIdx.get(d.name) < 3), off = gap ? 8 : 9;
+      let x = gap ? R.xg(g == null ? 0 : g) + (left ? -off : off) : R.xr(d.rca) + off;
+      if (left) marks.slice().reverse().forEach(m => { if (m < x + 6 && m > x - w - 5) x = m - off; });
+      else marks.forEach(m => { if (m > x - 6 && m < x + w + 5) x = m + off; });
+      return { cities, avg: avg ? avg.at : null, x, anchor: left ? "end" : "start" };
+    }
+    function placePeers(R, animate){
+      if (!R.row) return;
+      const gap = sortKey === "gap", dur = animate ? 800 : 0;
+      const t = sel => dur ? sel.transition().duration(dur).ease(d3.easeCubicInOut) : sel;
+      R.row.each(function(d){
+        const L = peerLayout(R, d, gap), row = d3.select(this);
+        t(row.select(".mi-val")).attr("x", L.x).attr("text-anchor", L.anchor);
+        const ax = L.avg == null ? (d.peerRate == null ? 0 : R.xr(d.peerRate)) : L.avg;
+        row.selectAll(".mi-peer, .mi-peer-halo").each(function(){
+          t(d3.select(this)).attr("x1", ax).attr("x2", ax).style("opacity", L.avg == null ? 0 : 1); });
+        const at = new Map(L.cities.map(m => [PEER_CITIES[m.j].id, m]));
+        row.selectAll(".mi-city, .mi-city-halo").each(function(){
+          const m = at.get(this.getAttribute("data-city")), s = d3.select(this);
+          if (!m){ s.interrupt().style("opacity", 0); return; }
+          /* a tick that was off arrives where it belongs, then shows; one already up travels there */
+          const was = +s.style("opacity") > 0;
+          (was ? t(s) : s).attr("x1", m.at).attr("x2", m.at).attr("y1", -R.ck).attr("y2", R.ck);
+          (dur || was || reduced() ? s : s.transition().duration(180)).style("opacity", 1);
+        });
+      });
     }
     drawRanking(R1, gAxis, gRows);
     drawRanking(R2, gAxis2, gRows2);
@@ -4752,6 +4864,7 @@
       const sig = typeSig();
       if (!force && sig === gutSig) return false;
       gutSig = sig;
+      VAL_W.clear();                                 /* the values' widths are in the old type */
       /* the heads are drawn again; a tier menu standing open stays open and
          is hung from the new head, and the focus, if it was on a head,
          goes to that head's successor rather than to the page */
@@ -5009,7 +5122,12 @@
       const w = el.getBoundingClientRect().width, tallNow = vbox && vbox.classList.contains("is-tall");
       const drawnPx = (tallNow ? vbox : el).getBoundingClientRect().height;
       const at500 = h1 - drawnPx + MI_H * k;
-      const slot = figRef && Math.abs(figRef.w - w) < 1 ? Math.max(0, figRef.h - at500) : Math.max(0, h0 - h1);
+      /* the row of peers under the chart (2026-12-04) is part of the figure, so the drawing gives up the
+         room the row takes: where the strip is taller than the row (a desk) it still grows, by less; where
+         there is no strip to speak of (a phone's band) it is drawn shorter than 500, by no more than the row */
+      const pr = document.getElementById(p + "Peers");
+      const rowH = pr && pr.getClientRects().length ? (cs => pr.getBoundingClientRect().height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0))(getComputedStyle(pr)) : 0;
+      const slot = figRef && Math.abs(figRef.w - w) < 1 ? Math.max(-rowH, figRef.h - at500) : Math.max(-rowH, h0 - h1 - rowH);
       rank6H = MI_H + slot / k;
       const fsU = 13 * TK() / scaleNow();
       /* under the rows: the national rate's name, and the Show box where it stands at the foot */
@@ -6751,8 +6869,12 @@
           cellOf("Share of metro jobs", fmtShare(d.employ / jobsTotal)) +
           '<dt>Complexity</dt>' + cxCell(d.name) +
           (clusterOf(d) == null ? "" : cellOf("Tradability", tierLabel(d))) +
-          (onRank ? cellOf("The peer metros", rrow.peerRate == null ? "No value" : rrow.peerRate.toFixed(1) + "\u00d7") +
-                    cellOf("Against the peer metros", rrow.peerRca == null ? "No value" : fmtX(rrow.peerRca) + " their share") : "") +
+          /* the peers as the switches name them, each with its mark's colour: the average always, a closest
+             peer while it is on the chart */
+          (onRank ? cellOf('<i class="tip-pk tip-pk--avg" aria-hidden="true"></i>Peer average', rrow.peerRate == null ? "No value" : rrow.peerRate.toFixed(1) + "\u00d7") +
+                    (step === 6 ? cityVals(rrow).map((v, j) => v == null ? "" :
+                      cellOf('<i class="tip-pk" style="--pc:var(--pc-' + PEER_CITIES[j].id + ')" aria-hidden="true"></i>' + PEER_CITIES[j].name, v.toFixed(1) + "\u00d7")).join("") : "") +
+                    cellOf("Against the peer average", rrow.peerRca == null ? "No value" : fmtX(rrow.peerRca) + " its share") : "") +
           '</dl>';
         const labRow = rrow;
         const rank = (step === 6 && R2.rankIdx.has(d.name) && R2.rankIdx.get(d.name) < 3)
@@ -7465,6 +7587,40 @@
       } });
       syncAsk();
     }
+
+    /* the peers' switches (2026-12-03): beat 1's own row (.wt-peers), built from the cities so a real table
+       brings its own. The average's switch is also its mark's key; under the peers order the average is the
+       line the bars leave from, so its switch stands down there */
+    const peersEl = document.getElementById(p + "Peers");
+    function syncPeers(){
+      fig.dataset.peers = (peerAvg ? ["avg"] : []).concat(PEER_CITIES.filter(c => peerOn.has(c.id)).map(c => c.id)).join(" ");
+      if (peersEl) peersEl.querySelectorAll(".wt-peer").forEach(b =>
+        b.setAttribute("aria-pressed", String(b.dataset.peer === "avg" ? peerAvg : peerOn.has(b.dataset.peer))));
+    }
+    function setPeer(id, on){
+      on = !!on;
+      if (id === "avg"){ if (peerAvg === on) return; peerAvg = on; }
+      else { if (!PEER_CITIES.some(c => c.id === id) || peerOn.has(id) === on) return; if (on) peerOn.add(id); else peerOn.delete(id); }
+      syncPeers();
+      /* a city standing further out than the axis reaches gives the ranking a new scale, drawn again at
+         once; otherwise only the marks move */
+      const same = (a, b) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9;
+      const fresh = id === "avg" ? null : ranking(rankPool(), true);
+      if (fresh && rebuildR2Ref && !(same(fresh.xr.domain(), R2.xr.domain()) && same(fresh.xg.domain(), R2.xg.domain()))) rebuildR2Ref(false);
+      else placePeers(R2, false);
+      placePeers(R1, false);
+    }
+    if (peersEl){
+      peersEl.innerHTML =
+        '<span class="wt-pk"><button type="button" class="term" data-term="mi-peers" aria-expanded="false">Closest peer metros</button></span>' +
+        '<button type="button" class="wt-peer wt-peer--avg" data-peer="avg" aria-pressed="false"><i aria-hidden="true"></i>Peer average</button>' +
+        '<span class="wt-sep" aria-hidden="true"></span><span class="wt-pgrp">' +
+        PEER_CITIES.map(c => '<button type="button" class="wt-peer" data-peer="' + c.id + '" aria-pressed="false" style="--pc:var(--pc-' + c.id + ')"><i aria-hidden="true"></i>' + c.name + '</button>').join("") +
+        '</span>';
+      on(peersEl, "click", ev => { const b = ev.target.closest(".wt-peer[data-peer]"); if (b) setPeer(b.dataset.peer, b.getAttribute("aria-pressed") !== "true"); });
+    }
+    syncPeers();
+    if (window[ctlName]){ window[ctlName].setPeer = setPeer; window[ctlName].peers = () => ({ avg: peerAvg, on: PEER_CITIES.filter(c => peerOn.has(c.id)).map(c => c.id), pretend: !PEER_REAL }); }
 
     /* sort: the same rows in another order, bars and names travelling together */
     const sortEl = document.getElementById(p + "Sort");
