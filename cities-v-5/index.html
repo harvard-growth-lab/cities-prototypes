@@ -2284,14 +2284,19 @@
   .who-fl.vn-side .vn-brk,.who-fl:not(.vn-side):not(.vn-stag) .vn-ldr{display:none;}
   .vn-ldr{stroke:var(--flow-both);stroke-width:1.5;opacity:0;transition:opacity .6s ease;}
   .who-fl[data-vn="named"] .vn-ldr{opacity:1;transition-delay:.35s;}
-  .who-fl.vn-side .vn-reg--in{text-align:right;}
-  .who-fl.vn-side .vn-reg--in .vn-n{margin-left:auto;}
+  /* VN_MIR (2026-12-06): the figure turned to read commute out, both, commute in; a name that hangs outward ends on its part */
+  .who-fl.vn-mir.vn-stag .vn-reg--out.is-hang{text-align:right;} .who-fl.vn-mir.vn-stag .vn-reg--out.is-hang .vn-n{margin-left:auto;justify-content:flex-end;}
+  .who-fl.vn-side:not(.vn-mir) .vn-reg--in{text-align:right;}
+  .who-fl.vn-side:not(.vn-mir) .vn-reg--in .vn-n{margin-left:auto;}
+  .who-fl.vn-mir.vn-side .vn-reg--out{text-align:right;} .who-fl.vn-mir.vn-side .vn-reg--out .vn-n{margin-left:auto;}
   .who-fl.vn-side .vn-reg--both{text-align:center;}
   .who-fl.vn-side .vn-reg--both .vn-n{margin:0 auto;}
   .who-fl.vn-stag .vn-reg--both{text-align:center;}
   .who-fl.vn-stag .vn-reg--both .vn-n{margin:0 auto;}
-  .who-fl.vn-round .vn-set--live{text-align:left;}
-  .who-fl.vn-round .vn-set--work{text-align:right;}
+  .who-fl.vn-round:not(.vn-mir) .vn-set--live{text-align:left;}
+  .who-fl.vn-round:not(.vn-mir) .vn-set--work{text-align:right;}
+  .who-fl.vn-mir.vn-round .vn-set--live{text-align:right;justify-content:flex-end;}
+  .who-fl.vn-mir.vn-round .vn-set--work{text-align:left;}
   .who-fl.no-fade .vn-ldr{transition:none;}
   .vn-labs{position:absolute;left:0;top:0;width:100%;height:0;pointer-events:none;}
   .vn-set,.vn-reg{position:absolute;left:0;top:0;width:max-content;color:var(--ink);line-height:1.3;}
@@ -2301,7 +2306,7 @@
   .vn-set b{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;}
   /* the words a step larger, the counts as they were (2026-11-04, Nil: "for venn diagram label (not the number) make them slightly bigger") */
   .vn-set > span{font-size:15px;font-weight:600;}
-  .who-fl.vn-round .vn-set--work{justify-content:flex-end;}
+  .who-fl.vn-round:not(.vn-mir) .vn-set--work{justify-content:flex-end;}
   .who-fl.vn-brief .vn-nm-l,.who-fl:not(.vn-brief) .vn-nm-s{display:none;}
   .vn-sbrk{fill:none;stroke:var(--ink);stroke-width:1;}
   .who-fl.vn-round .vn-sbrk{display:none;}
@@ -19378,7 +19383,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     const C22 = []; for (let i = 0; i < NB; i++) C22.push(BAL.counts[2 * i] + BAL.counts[2 * i + 1]); const MAX22 = Math.max(...C22);
     const edge = i => Math.pow(10, -1 + i * 2 / NB), fx = v => v >= 10 ? v.toFixed(0) : v.toFixed(2), fx1 = v => v.toFixed(1);
     const zoneOf = v => v < .8 ? "res" : v <= 1.25 ? "bal" : "bus";
-    const NBSP = String.fromCharCode(160), T_LO = "Fewer jobs than workers" + NBSP + "→", T_HI = "←" + NBSP + "More jobs than workers";
+    const NBSP = String.fromCharCode(160), T_LO = "←" + NBSP + "Fewer jobs than workers", T_HI = "More jobs than workers" + NBSP + "→";
     /* over the chart: its title alone (2026-11-08, Nil: "find a user friendly way to title this graph", then "remove"
        the takeaway sentence under it); the share above Boston stays in the screen-reader text */
     const ABOVE = Math.round(BAL.rank / BAL.n * 100);
@@ -19399,12 +19404,13 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     const TOP = 56;  /* over the plot: the zones' names, Boston's name over its line, whose top meets the longest bar; 48 until the heading went (2026-12-01) and the shade took its room */
     function histLayout(Wd, Hd, full){
       const plotW = Math.max(0, Wd - 32); if (!(plotW > 0) || !(Hd > 0)) return null;
-      /* read business first (2026-11-09, Nil: "make the order business, balance and residence", as the Venn's dots run
-         commute in, both, commute out): the axis runs from the most jobs per working resident on the left to the fewest */
-      const x = v => 16 + (1 - (Math.log10(Math.min(HIV, Math.max(LOV, v))) + 1) / 2) * plotW, one = x(1);
+      /* read residential first, as the needle does (2026-12-06, Nil: the Venn and the histogram should "align with the
+         needle"; asked which to turn, "Flip Venn and histogram"): the axis runs from the fewest jobs per working resident
+         on the left to the most on the right, orange, grey, blue. Business first was 2026-11-09 to 12-06 */
+      const x = v => 16 + (Math.log10(Math.min(HIV, Math.max(LOV, v))) + 1) / 2 * plotW, one = x(1);
       /* the ends' words keep to the plot's width (the 16px margins stay clear) */
-      const hi = (ww(T_HI) <= one - 24 ? [T_HI] : lines(T_HI, one - 24, 14, 600)) || [T_HI];
-      const lo = (ww(T_LO) <= Wd - 24 - one ? [T_LO] : lines(T_LO, Wd - 24 - one, 14, 600)) || [T_LO];
+      const lo = (ww(T_LO) <= one - 24 ? [T_LO] : lines(T_LO, one - 24, 14, 600)) || [T_LO];
+      const hi = (ww(T_HI) <= Wd - 24 - one ? [T_HI] : lines(T_HI, Wd - 24 - one, 14, 600)) || [T_HI];
       const la = Math.max(lo.length, hi.length), right = 16 + plotW;
       /* under the plot: the ticks (17) and the ends' words */
       const below = 17 + 17 * la + 14;
@@ -19428,7 +19434,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
          fewer; a name with no room is left out, the narrowest zone's first: the bars' colours and the axis words name
          its zone (as the 2026-11-08 review had it). Boston's zone is named larger and bolder once the highlight is on,
          so its room is kept at that size from the start */
-      const ZS = { bus: [16, x(1.25)], bal: [x(1.25), x(.8)], res: [x(.8), right] }, zx = ZS[MEZ], ZPD = 6, ZG = 10, ZY = 22;
+      const ZS = { res: [16, x(.8)], bal: [x(.8), x(1.25)], bus: [x(1.25), right] }, zx = ZS[MEZ], ZPD = 6, ZG = 10, ZY = 22;
       const zw = (t, k) => k === MEZ ? tw(t, 16, 700) : tw(t, 14, 600), mine = k => k === MEZ ? " is-mine" : "";
       const placeZ = T => {
         const mw = zw(T[MEZ], MEZ), mid = (zx[0] + zx[1]) / 2, at = { [MEZ]: mid - mw / 2 };
@@ -19441,7 +19447,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
           for (let i = 1; i < a.length; i++) a[i] = Math.max(a[i], a[i - 1] + w(ks[i - 1]) + ZG);
           for (let i = a.length - 1; i >= 0; i--) a[i] = Math.min(a[i], i === a.length - 1 ? b0 - w(ks[i]) : a[i + 1] - ZG - w(ks[i]));
           ks.forEach((k, i) => { at[k] = a[i]; }); };
-        const ORD = ["bus", "bal", "res"], me = ORD.indexOf(MEZ);
+        const ORD = ["res", "bal", "bus"], me = ORD.indexOf(MEZ);
         run(ORD.slice(0, me), 16, l0 - ZPD); run(ORD.slice(me + 1), r0 + ZPD, right);
         return { T, at, fits, n: Object.keys(at).length };
       };
@@ -19455,14 +19461,14 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       /* Boston's own bin is split at its line, so the full blue starts where the bracket does and holds the bracket's share */
       C22.forEach((c, i) => { const a = Math.min(x(edge(i)), x(edge(i + 1))), b = Math.max(x(edge(i)), x(edge(i + 1))), y = L.y(c), z = zoneOf(Math.sqrt(edge(i) * edge(i + 1))), me = edge(i) < BAL.me && BAL.me < edge(i + 1);
         const bar = (x0, x1, beyond) => '<rect data-i="' + i + '" class="rh-bar rh-bar--' + z + mine(z) + (beyond ? ' rh-bar--beyond' : '') + '" style="--i:' + i + '" x="' + q(x0) + '" y="' + q(y) + '" width="' + q(Math.max(0, x1 - x0)) + '" height="' + q(base - y) + '"/>';
-        h += me ? bar(a + .5, B - .5, true) + bar(B + .5, b - .5, false) : bar(a + .5, b - .5, edge(i) >= BAL.me); });
+        h += me ? bar(a + .5, B - .5, false) + bar(B + .5, b - .5, true) : bar(a + .5, b - .5, edge(i) >= BAL.me); });
       /* no line up from 1× (2026-12-03, Nil: "remove the middle black vertical line"); its tick and label stay with the others */
       h += '<line class="rh-base" x1="16" x2="' + q(right) + '" y1="' + q(base) + '" y2="' + q(base) + '"/>';
       TICKS.forEach(t => { h += '<line class="rh-grid" x1="' + q(x(t)) + '" x2="' + q(x(t)) + '" y1="' + q(base) + '" y2="' + q(base + 4) + '"/>' +
         '<text class="rh-tick' + (t === 1 ? ' rh-tick--one' : '') + '" x="' + q(x(t)) + '" y="' + q(base + 17) + '" text-anchor="middle">' + (t === .5 ? "½" : t) + '×</text>'; });
       const ay = base + 34, words = (cls, t, x0, anchor) => '<text class="rh-arr ' + cls + '" x="' + q(x0) + '" y="' + q(ay) + '" text-anchor="' + anchor + '">' +
         t.map((s, i) => '<tspan x="' + q(x0) + '" dy="' + (i ? 17 : 0) + '">' + s + '</tspan>').join("") + '</text>';
-      h += words("rh-arr--hi", L.hi, L.one - 8, "end") + words("rh-arr--lo", L.lo, L.one + 8, "start");
+      h += words("rh-arr--lo", L.lo, L.one - 8, "end") + words("rh-arr--hi", L.hi, L.one + 8, "start");
       /* Boston's line and name; the bracket over the places beyond it with their share, in the short form where the room is small */
       /* Boston's name and its info mark stay inside the shade too (2026-12-01): left of its line where they fit, else right
          of it, else over the line, held ZPD in from the shade's edges (centred on the shade where even that is too narrow) */
@@ -19901,6 +19907,13 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     /* a set's bracket: a line over its rectangle, with ticks down at both ends (opt-4's, 6 deep) */
     /* VN_FLIP: the parts' names over the rectangles, the sets' brackets under them, their ticks up (2026-11-16, Nil) */
     const VN_FLIP = true;
+    /* VN_MIR: the figure read as the needle reads, residential to business (2026-12-06, Nil: the Venn and the histogram
+       should "align with the needle"; asked which to turn, "Flip Venn and histogram"): those who commute out on the
+       left, the shared block, those who commute in on the right, orange, grey, blue. The layout is still worked out
+       with the work set on the left, where every room it keeps for a name was tuned; it is turned over as it is drawn
+       (size, draw) and where a pointer is read (region). mx: a point; ml: a box's left edge from its left edge and width */
+    const VN_MIR = true;
+    const mx = (L, x) => VN_MIR ? L.Wd - x : x, ml = (L, x, w) => VN_MIR ? L.Wd - x - w : x;
     const TK = 6, bpath = (a, b, y, up) => { const k = up ? -TK : TK; return "M" + (a + .5).toFixed(1) + "," + (y + k).toFixed(1) + "V" + y.toFixed(1) + "H" + (b - .5).toFixed(1) + "V" + (y + k).toFixed(1); };
     const FRAMES = [["Apart", "First frame: the two groups apart", 0], ["Together", "Last frame: the two groups together, the three parts named", 2]];
     const hideTip = () => { if (tip){ tip.hidden = true; delete tip.dataset.k; } };
@@ -20219,10 +20232,17 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       /* the names' layer starts where the figure does (an svg has no offsetTop; the note may stand above it) */
       labs.style.top = (svg.getBoundingClientRect().top - host.getBoundingClientRect().top).toFixed(1) + "px";
       const p = L.p, { cIn, cB, cOut } = L.g, at = { in: [L.ax1, cIn], both: [L.bx1, cB], out: [L.ax1 + (cIn + cB) * p, cOut] };
-      if (L.ldr){ ldr.setAttribute("x1", L.ldr[0].toFixed(1)); ldr.setAttribute("x2", L.ldr[0].toFixed(1)); ldr.setAttribute("y1", L.ldr[1].toFixed(1)); ldr.setAttribute("y2", L.ldr[2].toFixed(1)); }
+      if (L.ldr){ const lx = mx(L, L.ldr[0]); ldr.setAttribute("x1", lx.toFixed(1)); ldr.setAttribute("x2", lx.toFixed(1)); ldr.setAttribute("y1", L.ldr[1].toFixed(1)); ldr.setAttribute("y2", L.ldr[2].toFixed(1)); }
+      /* turned over, a name still starts at its own part's left edge where it fits inside the part (those who commute in
+         always do: the layout keeps their name inside their part). Where the name of those who commute out is wider than
+         its part, it ends on the part's inner edge and runs outward, into the room the layout kept for it on that side.
+         The circles' side names and the shared part's are turned over as they stand. A stacked list stays put */
+      const beside = L.dens === "full", stag = beside && !L.g.round, hang = VN_MIR && stag && reg.out.offsetWidth > cOut * p - 2;
+      host.classList.toggle("vn-mir", VN_MIR); reg.out.classList.toggle("is-hang", hang);
       K3.forEach(k => { const b = brk[k], x = at[k][0], n = at[k][1];
-        b.setAttribute("x", (x + 1).toFixed(1)); b.setAttribute("y", L.by.toFixed(1)); b.setAttribute("width", Math.max(0, n * p - 2).toFixed(1)); b.setAttribute("height", 3);
-        reg[k].style.left = (+reg[k].dataset.x).toFixed(1) + "px"; reg[k].style.top = (+reg[k].dataset.y).toFixed(1) + "px"; });
+        b.setAttribute("x", ml(L, x + 1, Math.max(0, n * p - 2)).toFixed(1)); b.setAttribute("y", L.by.toFixed(1)); b.setAttribute("width", Math.max(0, n * p - 2).toFixed(1)); b.setAttribute("height", 3);
+        const x0 = +reg[k].dataset.x, left = !VN_MIR || !beside ? x0 : stag && k === "in" ? ml(L, L.ax1, cIn * p) : stag && k === "out" && !hang ? ml(L, x0, cOut * p) : ml(L, x0, reg[k].offsetWidth);
+        reg[k].style.left = left.toFixed(1) + "px"; reg[k].style.top = (+reg[k].dataset.y).toFixed(1) + "px"; });
       /* the key's dot as large as the figure's, wherever the key stands */
       const r = L.r, d = (2 * r + 1).toFixed(1);
       host.querySelectorAll(".vk-dot").forEach(s => { s.setAttribute("width", d); s.setAttribute("height", d); const c = s.firstChild;
@@ -20234,21 +20254,21 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     function draw(L, t){
       const p = L.p, r = L.r.toFixed(2), gy = L.gy, ax = L.ax0 + (L.ax1 - L.ax0) * t, bx = L.bx0 + (L.bx1 - L.bx0) * t;
       const { R, cIn, colsA, colsB, CIN, CB, CBT, COUT } = L.g;
-      const put = (c, x0, cell) => { c.setAttribute("cx", (x0 + (cell[0] + .5) * p).toFixed(1)); c.setAttribute("cy", (gy + (cell[1] + .5) * p).toFixed(1)); c.setAttribute("r", r); };
+      const put = (c, x0, cell) => { c.setAttribute("cx", mx(L, x0 + (cell[0] + .5) * p).toFixed(1)); c.setAttribute("cy", (gy + (cell[1] + .5) * p).toFixed(1)); c.setAttribute("r", r); };
       idx.in.forEach((i, j) => put(circles[i], ax, CIN[j]));
       idx.both.forEach((i, j) => { put(circles[i], ax, CB[j]); put(twins[j], bx - cIn * p, CBT[j]); });
       idx.out.forEach((i, j) => put(circles[i], bx, COUT[j]));
       if (L.g.round){
         const cy = (gy + L.g.RA * p).toFixed(1);
-        cA.setAttribute("cx", (ax + L.g.RA * p).toFixed(1)); cA.setAttribute("cy", cy); cA.setAttribute("r", (L.g.RA * p).toFixed(1));
-        cB.setAttribute("cx", (bx + L.g.RB * p).toFixed(1)); cB.setAttribute("cy", cy); cB.setAttribute("r", (L.g.RB * p).toFixed(1));
+        cA.setAttribute("cx", mx(L, ax + L.g.RA * p).toFixed(1)); cA.setAttribute("cy", cy); cA.setAttribute("r", (L.g.RA * p).toFixed(1));
+        cB.setAttribute("cx", mx(L, bx + L.g.RB * p).toFixed(1)); cB.setAttribute("cy", cy); cB.setAttribute("r", (L.g.RB * p).toFixed(1));
       } else {
-        fA.setAttribute("x", ax.toFixed(1)); fA.setAttribute("y", gy.toFixed(1)); fA.setAttribute("width", (colsA * p).toFixed(1)); fA.setAttribute("height", (R * p).toFixed(1));
-        fB.setAttribute("x", bx.toFixed(1)); fB.setAttribute("y", (gy - L.e).toFixed(1)); fB.setAttribute("width", (colsB * p).toFixed(1)); fB.setAttribute("height", (R * p + 2 * L.e).toFixed(1));
+        fA.setAttribute("x", ml(L, ax, colsA * p).toFixed(1)); fA.setAttribute("y", gy.toFixed(1)); fA.setAttribute("width", (colsA * p).toFixed(1)); fA.setAttribute("height", (R * p).toFixed(1));
+        fB.setAttribute("x", ml(L, bx, colsB * p).toFixed(1)); fB.setAttribute("y", (gy - L.e).toFixed(1)); fB.setAttribute("width", (colsB * p).toFixed(1)); fB.setAttribute("height", (R * p + 2 * L.e).toFixed(1));
       }
       let topA = L.topA;
       if (L.g.round){
-        setA.style.left = (ax + L.g.RA * p - L.wA).toFixed(1) + "px"; setB.style.left = (bx + L.g.RB * p).toFixed(1) + "px";
+        setA.style.left = ml(L, ax + L.g.RA * p - L.wA, L.wA).toFixed(1) + "px"; setB.style.left = ml(L, bx + L.g.RB * p, L.wB).toFixed(1) + "px";
       } else {
         /* each set's name rides centred over its rectangle on its bracket, kept inside the figure. Apart the two stand on
            one level, the live set's; as the rectangles close in, the work set's name and bracket go up a row, there by
@@ -20256,9 +20276,9 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         const wa = colsA * p, wb = colsB * p, at = (c, w) => Math.max(0, Math.min(L.Wd - w, c - w / 2)), rise = L.level ? Math.min(1, t / (L.riseT || .5)) : 1;
         /* in a phone's band: one level, each name at its rectangle's outer end */
         const lA = L.ends ? Math.max(0, Math.min(L.Wd - L.wA, ax)) : at(ax + wa / 2, L.wA), lB = L.ends ? Math.max(0, Math.min(L.Wd - L.wB, bx + wb - L.wB)) : at(bx + wb / 2, L.wB);
-        setA.style.left = lA.toFixed(1) + "px"; setB.style.left = lB.toFixed(1) + "px";
+        setA.style.left = ml(L, lA, L.wA).toFixed(1) + "px"; setB.style.left = ml(L, lB, L.wB).toFixed(1) + "px";
         topA = L.ends ? L.topA : L.topB + (L.topA - L.topB) * rise;
-        sbA.setAttribute("d", bpath(ax, ax + wa, L.ends ? L.yA : L.yB + (L.yA - L.yB) * rise, L.flip)); sbB.setAttribute("d", bpath(bx, bx + wb, L.yB, L.flip));
+        sbA.setAttribute("d", bpath(ml(L, ax, wa), ml(L, ax, wa) + wa, L.ends ? L.yA : L.yB + (L.yA - L.yB) * rise, L.flip)); sbB.setAttribute("d", bpath(ml(L, bx, wb), ml(L, bx, wb) + wb, L.yB, L.flip));
       }
       setA.style.top = topA.toFixed(1) + "px"; setB.style.top = L.topB.toFixed(1) + "px";
     }
@@ -20370,6 +20390,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       let near = null, nd = (p * .75) * (p * .75);
       circles.forEach((c, i) => { const dx = +c.getAttribute("cx") - x, dy = +c.getAttribute("cy") - y, d = dx * dx + dy * dy; if (d < nd){ nd = d; near = dots[i].k; } });
       if (near) return near;
+      x = mx(L, x);   /* the shapes' own sums are the layout's, work set on the left */
       if (g.round){ const cy = L.gy + g.RA * p, a = Math.hypot(x - (L.ax1 + g.RA * p), y - cy) <= g.RA * p, b = Math.hypot(x - (L.bx1 + g.RB * p), y - cy) <= g.RB * p;
         return a && b ? "both" : a ? "in" : b ? "out" : null; }
       const x1 = L.ax1 + g.cIn * p, x2 = x1 + g.cB * p, x3 = x2 + g.cOut * p;
@@ -20723,7 +20744,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       return makeSteps({ attr: "xs", cls: "fl-steps--x", label: "The two groups, step by step", hold: [0, 3500, 5200, 3800],
         names: ["", "Two groups", "Crossing", "Commute in", "Commute out"],
         say: [ "",
-          ico(brief) + '<span><b class="c-in">' + fmtN(JOBS) + '</b> workers work in <span class="city-short">Boston</span>. <b class="c-out">' + fmtN(RES) + '</b> workers live in <span class="city-short">Boston</span>.</span>',
+          /* the two groups in the figure's order, left to right (2026-12-06, Nil: "make sure the sentence below the venn also follows the same order") */
+          ico(brief) + '<span><b class="c-out">' + fmtN(RES) + '</b> workers live in <span class="city-short">Boston</span>. <b class="c-in">' + fmtN(JOBS) + '</b> workers work in <span class="city-short">Boston</span>.</span>',
           (F.both || '') + '<span>Where the two groups cross, <b class="c-both">' + fmtN(BOTH) + '</b> people live and work in <span class="city-short">Boston</span>.</span>',
           (F.in || '') + '<span>The other <b class="c-in">' + fmtN(IN) + '</b> jobs go to people who commute in.</span>',
           (F.out || '') + '<span><b class="c-out">' + fmtN(OUT) + '</b> working residents commute out to jobs elsewhere.</span>' ],
@@ -20746,9 +20768,10 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       return makeSteps({ attr: "xs", val: k => k === 2 ? 4 : 1, cls: "fl-steps--x fl-steps--x2", label: "The two groups, in two frames", hold: [0, 3500], tail: 2400,
         names: ["", "Two groups", "Crossing"],
         say: [ "",
-          ico(brief) + '<span><b class="c-in">' + fmtN(JOBS) + '</b> workers work in <span class="city-short">Boston</span>. <b class="c-out">' + fmtN(RES) + '</b> workers live in <span class="city-short">Boston</span>.</span>',
+          /* the two groups in the figure's order, left to right (2026-12-06, Nil: "make sure the sentence below the venn also follows the same order") */
+          ico(brief) + '<span><b class="c-out">' + fmtN(RES) + '</b> workers live in <span class="city-short">Boston</span>. <b class="c-in">' + fmtN(JOBS) + '</b> workers work in <span class="city-short">Boston</span>.</span>',
           (F.both || '') + '<span><span class="x2-wide">Where the two groups cross, <b class="c-both">' + fmtN(BOTH) + '</b> people live and work in <span class="city-short">Boston</span>.</span>' +
-            '<span class="x2-band"><b class="c-both">' + fmtN(BOTH) + '</b> live and work in <span class="city-short">Boston</span>, <b class="c-in">' + fmtN(IN) + '</b> commute in, <b class="c-out">' + fmtN(OUT) + '</b> commute out.</span></span>' ],
+            '<span class="x2-band"><b class="c-out">' + fmtN(OUT) + '</b> commute out, <b class="c-both">' + fmtN(BOTH) + '</b> live and work in <span class="city-short">Boston</span>, <b class="c-in">' + fmtN(IN) + '</b> commute in.</span></span>' ],
         /* frame 1 holds the groups apart; 2 plays the crossing when reached from 1, else stands joined and named */
         show(k, was, anim){ const a = A(); if (!a || !a.frame) return;
           if (k === 1) a.frame(0);
