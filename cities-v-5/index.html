@@ -5865,7 +5865,7 @@
   .ct-panel.is-presenting #miFigure .mi-sentence,
   .ct-panel.is-presenting #miFigure .mi-pick select,
   .ct-panel.is-presenting #miFigure .wf-who-btn,
-  .ct-panel.is-presenting #miFigure .wf-checks,
+  .ct-panel.is-presenting #miFigure .wf-split,
   .ct-panel.is-presenting #miFigure .mcl-dir,
   .ct-panel.is-presenting #miSort .spec-key{font-size:max(16px, calc(15.5px * var(--pv-k, 1)));}
   .ct-panel.is-presenting #miFigure .spec-peers,.ct-panel.is-presenting #miFigure .spec-peers .wt-peer{font-size:max(16px, calc(15.5px * var(--pv-k, 1)));}
@@ -6320,6 +6320,9 @@
   :is(#wfTip,#mcTip) :is(.tip-grid dt,.tip-sector) > i.tip-sw{width:10px;height:10px;flex:none;}
   :is(#wfTip,#mcTip) .tip-sw--non{background:var(--flow-in);} :is(#wfTip,#mcTip) .tip-sw--res{background:var(--flow-both);} :is(#wfTip,#mcTip) .tip-sw--out{background:var(--flow-out);}
   :is(#wfTip,#mcTip) .tip-sw--rest{background:var(--flow-rest);}
+  /* beat 4's switch (2026-12-07): the card's two marks are the block's own, its sector's colour and its pale lined part */
+  #wfTip .tip-sw--sec{background:var(--sw);}
+  #wfTip .tip-sw--sec.tip-sw--lined{background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 45%, transparent) 0 1.1px, transparent 1.1px 4.2px), color-mix(in srgb, var(--sw) 48%, var(--white));}
   #mcTip .tip-sw--adm{background:var(--teal);}
   :is(#wfTip,#mcTip) :is(.tip-grid dt,.tip-sector) .vn-ico{width:22px;height:15px;flex:none;}
   :is(#wfTip,#mcTip) :is(.tip-grid dt,.tip-sector) .vn-ico--both{width:12px;}
@@ -6458,16 +6461,40 @@
   :is(#wfWho,#wfWho3) .wf-who-btn.is-lit{border-color:var(--teal);}
   /* beat 4 under opt-2 (2026-11-03): the sentence counts the jobs ticked, by sector, and two ticks under it; the boxes
      are the browser's own in the teal, each with its group's icon, words and jobs */
-  #miFigure:not(.is-b4sec) :is(.wf-s-secn,.wf-s-bysec,.wf-checks){display:none;}
+  #miFigure:not(.is-b4sec) :is(.wf-s-secn,.wf-s-bysec,.wf-split){display:none;}
   #miFigure.is-b4sec #wfSentenceTree :is(.wf-s-all,.wf-s-who,#wfWhoHint){display:none;}
-  #miFigure.is-b4sec .wf-checks{display:flex;order:1;flex:0 0 100%;flex-wrap:wrap;gap:6px 22px;align-items:center;margin:0;font-size:14px;line-height:1.35;color:var(--ink);}
-  #miFigure .wf-check{display:inline-flex;align-items:center;gap:7px;cursor:pointer;}
-  #miFigure .wf-check input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--teal);cursor:pointer;}
-  #miFigure .wf-check input:focus{outline:none;} #miFigure .wf-check input:focus-visible{outline:2px solid var(--teal);outline-offset:2px;}
-  #miFigure .wf-check.is-last,#miFigure .wf-check.is-last input{cursor:default;}
-  #miFigure .wf-check .vn-ico{flex:none;width:22px;height:15px;} #miFigure .wf-check .vn-ico--both{width:12px;}
-  #miFigure .wf-check .vn-bld{stroke:var(--ink);} #miFigure .wf-check .vn-arr--in{stroke:var(--flow-in);} #miFigure .wf-check .vn-arr--out{stroke:var(--flow-out);}
-  #miFigure .wf-check-n{margin-left:2px;color:var(--ink-soft);font-variant-numeric:tabular-nums;}
+  /* the switch (2026-12-07) in the ticks' place and type: a track and a knob in the house corners (4px, the knob 2px), the
+     track the control edge off and the teal on, its words beside it; the key follows on the same line while it is on,
+     so the chart keeps its place in a frame wide enough for the two (a narrow one wraps the key under the switch) */
+  #miFigure.is-b4sec .wf-split{display:flex;order:1;flex:0 0 100%;flex-wrap:wrap;gap:6px 26px;align-items:center;margin:0;font-size:14px;line-height:1.35;color:var(--ink);}
+  #miFigure .wf-tog{display:inline-flex;align-items:center;gap:9px;margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;}
+  #miFigure .wf-tog-track{flex:none;position:relative;width:30px;height:16px;border-radius:4px;background:var(--control-edge);transition:background-color .15s ease;}
+  #miFigure .wf-tog-knob{position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:2px;background:var(--white);transition:transform .15s ease;}
+  #miFigure .wf-tog[aria-checked="true"] .wf-tog-track{background:var(--teal);}
+  #miFigure .wf-tog[aria-checked="true"] .wf-tog-knob{transform:translateX(14px);}
+  #miFigure .wf-tog:hover .wf-tog-track{background:var(--ink-soft);} #miFigure .wf-tog[aria-checked="true"]:hover .wf-tog-track{background:var(--teal-dark);}
+  #miFigure .wf-tog:focus{outline:none;} #miFigure .wf-tog:focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:2px;}
+  /* the key: each mark as the chart draws it, in the soft ink where the chart has a sector's colour, then the group's
+     icon, its name and its jobs. The lined mark is the residents' part: pale, with the fine lines */
+  #miFigure .wf-sp-key{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;margin:0;font:inherit;color:inherit;}
+  #miFigure .wf-sp-key[hidden]{display:none;}
+  #miFigure .wf-sp-item{display:inline-flex;align-items:center;gap:7px;}
+  #miFigure .wf-sp-sw{flex:none;width:14px;height:14px;border-radius:2px;background:var(--ink-soft);}
+  #miFigure .wf-sp-sw--res{background:repeating-linear-gradient(135deg, var(--ink-soft) 0 1.2px, transparent 1.2px 4.6px), color-mix(in srgb, var(--ink-soft) 38%, var(--white));}
+  #miFigure .wf-sp-item .vn-ico{flex:none;width:22px;height:15px;} #miFigure .wf-sp-item .vn-ico--both{width:12px;}
+  #miFigure .wf-sp-item .vn-bld{stroke:var(--ink);} #miFigure .wf-sp-item .vn-arr--in{stroke:var(--flow-in);}
+  #miFigure .wf-sp-n{margin-left:2px;color:var(--ink-soft);font-variant-numeric:tabular-nums;}
+  /* "Commuters", as the switch and the card say it; "from outside Boston" where the frame has the room for it on the
+     switch's line (716px; the frame is 767 at a 1200px window). A phone keeps the key's line while the switch is off and
+     drops the two icons, so the switch and the key stand on two lines and the chart holds still as the switch turns */
+  #miFigure .wf-sp-long{display:none;}
+  @media (min-width:1200px){ #miFigure .wf-sp-long{display:inline;} }
+  @media (max-width:599px){
+    #miFigure.is-b4sec .wf-split{gap:6px 16px;align-content:flex-start;min-height:calc(2.7em + 6px);}
+    #miFigure .wf-sp-key{gap:6px 16px;}
+    #miFigure .wf-sp-item .vn-ico{display:none;}
+  }
+  @media (prefers-reduced-motion: reduce){ #miFigure :is(.wf-tog-track,.wf-tog-knob){transition:none;} }
   #page-export-basket[data-b4="tree"] .wf-b4-nottree{display:none;}
   /* the treemap: screen px at the frame's width, so it needs no --k */
   #wfTreeSvg{display:block;width:100%;height:auto;overflow:visible;font-family:"Source Sans 3","Source Sans Pro",sans-serif;}
@@ -6535,7 +6562,13 @@
   #wfTreeSvg[data-who="tri"]:not([data-on~="out"]) .wf-tr-out{fill:var(--border);}
   #wfTreeSvg .wf-tr-split.is-edge{stroke:var(--flow-both-text);stroke-width:1.5;}
   /* beat 4 under opt-2 (2026-11-03): the block is its sector's colour (the bg's own fill), without parts */
-  #wfTreeSvg[data-mode="sec"] :is(.wf-tr-non,.wf-tr-res,.wf-tr-out,.wf-tr-split){display:none;}
+  #wfTreeSvg[data-mode="sec"] :is(.wf-tr-non,.wf-tr-out,.wf-tr-split2){display:none;}
+  /* beat 4's switch (2026-12-07): a sector's block is its colour, and the residents' part at its foot is drawn only while
+     the switch is on (data-split; "out" while it is leaving), in the sector's own lined fill */
+  #wfTreeSvg[data-mode="sec"]:not([data-split]) .wf-tr-res,#wfTreeSvg[data-mode="sec"]:not([data-split="on"]) .wf-tr-split{display:none;}
+  #wfTreeSvg[data-mode="sec"] .wf-tr-res{pointer-events:none;}
+  #wfTreeSvg[data-mode="sec"] .wf-tr-floor{paint-order:stroke;stroke-width:3.5px;stroke-linejoin:round;}
+  #wfTreeSvg .wf-hatch-wash{fill:var(--white);fill-opacity:.52;} #wfTreeSvg .wf-hatch-line{fill:var(--ink);fill-opacity:.42;}
   #wfTreeSvg[data-who="res"] .wf-tr-non{fill:var(--border);}
   #wfTreeSvg[data-who="non"] .wf-tr-res{fill:var(--border);}
   #wfTreeSvg[data-who="plain"] :is(.wf-tr-non,.wf-tr-res){fill:var(--border);}
@@ -7099,6 +7132,57 @@
   #miFigure.is-mclust .mc-fig{display:block;}
   #miFigure.is-mclust :is(.mi-head,.mi-caption,#miTreemapSvg,#miTip,#miTradMenu,#miSplitHead,#miClusterHead,#miAllHead,.wf-fig),
   #miFigure.is-mclust > .mi-table{display:none !important;}
+  /* ---- beat 5 since 2026-12-07 (Nil: "apply idea 2", boston-map-sectors-sketches.html): Boston on the metro's map, then
+     its share of the metro's jobs in every sector (window.BM, state 13). The frame, the sentence, Play again, the card
+     and the key are the bars' before it (.mc-*); the type is the figures' hierarchy (names and values 13, the axis
+     title 14/600, ticks 13/500, notes 13 in the soft ink) ---- */
+  #miFigure .bm-fig{display:none;}
+  #miFigure.is-bm .bm-fig{display:block;}
+  #miFigure.is-bm .mc-fig{display:none;}
+  .bm-svg{display:block;overflow:visible;}
+  .bm-blk{shape-rendering:crispEdges;}
+  .bm-metro{fill:var(--border);fill-rule:evenodd;stroke:var(--geo-metro);stroke-width:1.2;stroke-dasharray:4 3;stroke-linejoin:round;vector-effect:non-scaling-stroke;}
+  .bm-city{fill:var(--geo-city);fill-rule:evenodd;stroke:var(--white);stroke-width:.8;stroke-linejoin:round;vector-effect:non-scaling-stroke;}
+  .bm-lead{fill:none;stroke:var(--geo-city);stroke-width:1.2;} .bm-lead--metro{stroke:var(--geo-metro);}
+  .bm-geo{font-size:calc(13px * var(--mi-g, 1));font-weight:600;fill:var(--geo-metro);}
+  .bm-geo--city{fill:var(--geo-city);}
+  /* this beat's words beside the figure (2026-12-08, Nil: the two findings "bold", "the finance yellow"): the findings in
+     the sentences' heavier weight, a sector's name on its bar's colour (set by say()), 2px corners as a nested mark */
+  #page-export-basket .lede .bm-em{font-weight:600;}
+  #page-export-basket .lede .bm-sec{padding:1px 5px;border-radius:2px;color:var(--ink);font-weight:600;-webkit-box-decoration-break:clone;box-decoration-break:clone;}
+  #page-export-basket .lede .bm-sec.is-dark{color:var(--white);}
+  /* the head and the grid of the bars before these (#wfTreeSvg .wf-rk-rule, -grid, -base) */
+  .bm-grid{stroke:var(--border);stroke-width:1;shape-rendering:crispEdges;}
+  .bm-base{stroke:var(--control-edge);stroke-width:1;stroke-dasharray:3 3;}
+  .bm-rule{stroke:var(--border-strong);stroke-width:1;}
+  .bm-tick{font-size:calc(13px * var(--mi-g, 1));font-weight:500;fill:var(--axis-ink);}
+  .bm-axis{font-size:calc(var(--axis-title-size) * var(--mi-g, 1));font-weight:600;fill:var(--axis-ink);}
+  .bm-rlab{font-size:calc(13px * var(--mi-g, 1));fill:var(--ink);} .bm-rlab.is-hot{fill:var(--teal-dark);}
+  .bm-pct{font-size:calc(13px * var(--mi-g, 1));font-weight:400;fill:var(--ink);}
+  .bm-svg text{pointer-events:none;}
+  /* the key keeps its room while the map plays, so the frame holds still when the bars arrive */
+  .bm-key{transition:opacity .4s ease;} .bm-key:not(.is-on){opacity:0;}
+  /* the key as the keys under the section's other bars (.wf-key): no rule above it (2026-11-18, Nil), 14px (11-19) in
+     the one soft grey, 13px swatches; each mark as the chart draws it, in the soft ink where the chart has a sector's
+     colour, as the switch's key on the beat before */
+  #miFigure .bm-fig .bm-key{gap:6px 24px;border-top:0;font-size:14px;line-height:1.35;color:var(--ink-soft);}
+  #miFigure .bm-fig .bm-key li{gap:7px;}
+  #miFigure .bm-fig .bm-key i{width:13px;height:13px;border-radius:3px;}
+  .bm-key .bm-k-in{background:var(--ink-soft);} .bm-key .bm-k-rest{background:color-mix(in srgb, var(--ink-soft) 30%, var(--white));}
+  @media (prefers-reduced-motion: reduce){ .bm-key{transition:none;} }
+  /* on a phone Play again follows the sentence on its last line, so the band keeps the line a row of its own would take */
+  @media (max-width:599px){
+    #miFigure .bm-fig .mc-head{display:block;} #miFigure .bm-fig .mc-lead{display:inline;}
+    #miFigure[data-row="sentence"] .bm-fig .mc-title{display:inline;}
+    #miFigure .bm-fig .who-fl-replay.mc-play{display:inline-flex;vertical-align:middle;margin-left:10px;}
+    #miFigure .bm-fig .who-fl-replay.mc-play[hidden]{display:none;}
+    /* the key is the frame's last line there: it keeps clear of the Present button on the frame's foot */
+    #miFigure .bm-fig .bm-key{margin-top:6px;padding:8px 0;gap:6px 16px;}
+  }
+  #bmTip .tip-grid dt{display:flex;align-items:center;gap:5px;}
+  #bmTip .tip-grid dt > i.tip-sw{width:10px;height:10px;flex:none;border-radius:2px;}
+  #bmTip .tip-grid--ruled{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
+  #bmTip .tip-sh{margin-left:4px;}
   .mc-head{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:0 0 6px;}
   .mc-head .mc-title{flex:1 1 auto;min-width:0;margin:0;font-size:var(--fig-title-size);line-height:var(--fig-title-lh);font-weight:var(--fig-title-weight);color:var(--ink);}
   /* beats 4 and 5's sentence was 600 throughout (2026-11-16); since 2026-11-18 (Nil: "do not make the control sentence
@@ -9848,7 +9932,7 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
           <li data-step="tierSection"><span class="dot"></span><button onclick="goTo('tierSection')">How tradable is the metro&rsquo;s work?</button></li>
           <li data-step="specializedSection"><span class="dot"></span><button onclick="goTo('specializedSection')">Which tradable industries is the metro most specialized in?</button></li>
           <li data-step="adminCountsSection"><span class="dot"></span><button onclick="goTo('adminCountsSection')"><span class="mi-rail-default">Which work happens in Boston, and which do its residents do?</span><span class="mi-rail-alt" hidden>What does Boston do for a living?</span></button></li>
-          <li data-step="adminSharesSection"><span class="dot"></span><button onclick="goTo('adminSharesSection')"><span class="mi-rail-default">Which work does Boston host for the metro?</span><span class="mi-rail-alt" hidden>How much of the metro&rsquo;s work is in Boston?</span></button></li>
+          <li data-step="adminSharesSection"><span class="dot"></span><button onclick="goTo('adminSharesSection')"><span class="mi-rail-default">Which work does Boston host for the metro?</span><span class="mi-rail-alt" hidden>Where is Boston in Boston Metro?</span></button></li>
           <li data-step="adminNetSection"><span class="dot"></span><button onclick="goTo('adminNetSection')">Where is Boston a receiver or a sender of workers?</button></li>
           <li data-step="check-export"><span class="dot"></span><button onclick="goTo('check-export')">Test your knowledge</button></li>
           <li data-step="apply-export"><span class="dot"></span><button onclick="goTo('apply-export')">Put your insights</button></li>
@@ -10605,12 +10689,20 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
                 <span class="mi-pick wf-tview-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-tview" id="wfTView" aria-label="The jobs as a treemap or as a ranking"><option value="map">treemap</option><option value="rank">ranking</option></select></span><span class="mi-pick wf-skview-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-skview" id="wfSkView" aria-label="The jobs as a flow diagram or as a ranking"><option value="sankey">flow diagram</option><option value="rank">ranking</option></select></span></span><span class="wf-s-sort">, sorted by
                 <span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-rksort" id="wfRkSort" aria-label="Order of the rows"><option value="all">jobs in Boston</option><option value="non">non-residents&rsquo; jobs</option><option value="res">residents&rsquo; jobs</option></select></span></span><span class="wf-s-who">, held by
                 <span class="wf-who" id="wfWho" role="group" aria-label="Which groups the treemap shows" data-look="swatch"><button type="button" class="wf-who-btn wf-who-btn--non" data-who="non" aria-pressed="true" aria-describedby="wfWhoHint"><i class="wf-who-sw" aria-hidden="true"><svg class="wf-who-tick" viewBox="0 0 10 8" aria-hidden="true"><path d="M1 4.2 3.7 6.8 9 1.2"/></svg></i><span class="wf-who-ico" aria-hidden="true"></span><span class="wf-who-w"><span class="wf-who-l"><span class="city-short">Boston</span> </span>non-residents</span></button><span class="wf-who-and"> and </span><button type="button" class="wf-who-btn wf-who-btn--res" data-who="res" aria-pressed="true" aria-describedby="wfWhoHint"><i class="wf-who-sw" aria-hidden="true"><svg class="wf-who-tick" viewBox="0 0 10 8" aria-hidden="true"><path d="M1 4.2 3.7 6.8 9 1.2"/></svg></i><span class="wf-who-ico" aria-hidden="true"></span><span class="wf-who-w"><span class="wf-who-l"><span class="city-short">Boston</span> </span>residents</span></button></span></span>, <span class="wf-s-year">in&nbsp;<span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-year" id="wfSYearT" aria-label="Year"><option value="2023" selected>2023</option><option value="2013">2013</option></select></span></span><span class="mi-sr" id="wfWhoHint">Shows or hides this group in every sector&rsquo;s block. One group always stays shown. Each sector&rsquo;s split is estimated.</span></p>
-              <!-- beat 4's opt-2 (2026-11-03, Nil: "have a two checker showing: jobs holding by residents and jobs holding by
-                   non-residents"): two ticks under the sentence; the blocks and the bars count the jobs of the groups ticked -->
-              <div class="wf-checks" id="wfChecks" role="group" aria-label="Whose jobs the chart counts">
-                <label class="wf-check"><input type="checkbox" data-who="res" checked aria-describedby="wfChecksHint"><span class="wf-check-ico" data-ico="both" aria-hidden="true"></span><span>Jobs held by residents <span class="wf-check-n" data-n="res">190K</span></span></label>
-                <label class="wf-check"><input type="checkbox" data-who="non" checked aria-describedby="wfChecksHint"><span class="wf-check-ico" data-ico="in" aria-hidden="true"></span><span>Jobs held by non-residents <span class="wf-check-n" data-n="non">528K</span></span></label>
-                <span class="mi-sr" id="wfChecksHint">Counts this group&rsquo;s jobs in every sector, or leaves them out. One group always stays shown. Each sector&rsquo;s split is estimated.</span>
+              <!-- beat 4's switch (2026-12-07, Nil: "keep the tree map. have a toggle that will show the two group when turned
+                   on. the tree map should get shaded or patterned or faded ... find a user friendly way to name the toggle.
+                   have a user friendly legend when toggle is on"): one switch under the sentence in place of the two ticks
+                   of 2026-11-03 ("have a two checker showing: jobs holding by residents and jobs holding by non-residents"),
+                   which re-tiled the blocks to one group. Off, the blocks and the bars are the sectors alone. On, each keeps
+                   its place and size and its residents' part, at its foot (a bar's far end), turns pale with fine lines;
+                   the key for the two marks stands beside the switch, with each group's jobs -->
+              <div class="wf-split" id="wfSplit">
+                <button type="button" class="wf-tog" id="wfSplitTog" role="switch" aria-checked="false" aria-describedby="wfSplitHint"><span class="wf-tog-track" aria-hidden="true"><span class="wf-tog-knob"></span></span><span class="wf-tog-lab">Show commuters and residents</span></button>
+                <p class="wf-sp-key" id="wfSplitKey" hidden>
+                  <span class="wf-sp-item"><i class="wf-sp-sw wf-sp-sw--non" aria-hidden="true"></i><span class="wf-sp-ico" data-ico="in" aria-hidden="true"></span><span>Commuters<span class="wf-sp-long"> from outside <span class="city-short">Boston</span></span> <span class="wf-sp-n" data-n="non">528K</span></span></span>
+                  <span class="wf-sp-item"><i class="wf-sp-sw wf-sp-sw--res" aria-hidden="true"></i><span class="wf-sp-ico" data-ico="both" aria-hidden="true"></span><span><span class="city-short">Boston</span> residents <span class="wf-sp-n" data-n="res">190K</span></span></span>
+                </p>
+                <span class="mi-sr" id="wfSplitHint">Splits every sector&rsquo;s block or bar in two: the jobs held by commuters from outside Boston, in the sector&rsquo;s full colour, and the jobs held by Boston residents, pale with fine lines. Each sector&rsquo;s split is estimated.</span>
               </div>
               <p class="mi-sentence wf-sentence wf-sentence--tree" id="wfSentenceTree3">All <span class="wf-b4-tree"><span class="wf-n" data-n="all">876K</span> jobs in <span class="city-short">Boston</span> or held by its residents</span><span class="wf-b4-sk"><span class="wf-n" data-n="metro">2.8M</span> jobs in <span class="city-short">Boston</span> Metro</span><span class="wf-s-view">, shown as a
                 <span class="mi-pick wf-tview-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-tview" id="wfTView3" aria-label="The jobs as a treemap or as a ranking"><option value="map">treemap</option><option value="rank">ranking</option></select></span><span class="mi-pick wf-skview-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-skview" id="wfSkView3" aria-label="The jobs as a flow diagram or as a ranking"><option value="sankey">flow diagram</option><option value="rank">ranking</option></select></span></span><span class="wf-s-sort">, sorted by
@@ -10683,6 +10775,18 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
                 <div class="rca-tip" id="mcTip" role="tooltip" hidden></div></div>
               <ul class="mc-key" id="mcKey" aria-label="Sectors"></ul>
               <p class="mc-note">Counted where people work (LODES 2023), a different source from the 2.3M jobs of the first beats. Each sector&rsquo;s split among the four groups is an estimate.</p>
+            </div>
+            <!-- beat 5 since 2026-12-07 (Nil: "apply idea 2"): where Boston is in Boston Metro (window.BM, state 13). It plays
+                 by itself on the way in from beat 4: Boston's blocks go into its outline on a small map of the metro, which
+                 stays as a locator, and come out as a bar for every sector -->
+            <div class="bm-fig" id="bmFig">
+              <div class="mc-head">
+                <p class="mc-lead"><span class="mi-sentence mc-title" id="bmTitle"></span></p>
+                <button type="button" class="who-fl-replay mc-play" id="bmPlay"></button>
+              </div>
+              <div class="mc-plot"><svg class="bm-svg" id="bmSvg" role="img" aria-label="Boston's share of the metro's jobs by sector" xmlns="http://www.w3.org/2000/svg"></svg>
+                <div class="rca-tip" id="bmTip" role="tooltip" hidden></div></div>
+              <ul class="mc-key bm-key" id="bmKey" aria-label="The two parts of each bar"></ul>
             </div>
             <!-- the admin beats' chart (2026-10-26): Boston's 20 sectors as rows; the row's card; the table under it -->
             <div class="wf-fig" id="wfFig">
@@ -10880,17 +10984,23 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
         </div>
 
         <!-- beat 5: each count as a share of the metro's. Since 2026-12-03 (Nil: "5/6: show boston industries in metro") it
-             stands in the default storyline too, on the metro's bars with the admin's part in each (window.MC, state 13);
-             the words of the older charts are .mi-default -->
+             stands in the default storyline too; since 2026-12-07 as Boston on the metro's map, then its share of the
+             metro's jobs in every sector (window.BM, state 13; before that the metro's bars with the admin's part in each,
+             window.MC's "bin"); the words of the older charts are .mi-default -->
         <div class="export-subsection" id="adminSharesSection">
           <div class="subsection-header">
-            <h3 class="mi-alt" hidden>How much of the metro&rsquo;s work is in <span class="city-short">Boston</span>?</h3>
+            <h3 class="mi-alt" hidden>Where is <span class="city-short">Boston</span> in <span class="city-short">Boston</span> Metro?</h3>
             <h3 class="mi-default"><span class="wf-b4-bars">Which work does <span class="city-short">Boston</span> host for the metro?</span><span class="wf-b4-tree">Where do <span class="city-short">Boston</span>&rsquo;s residents work?</span><span class="wf-b4-sk">Who holds the jobs in <span class="city-short">Boston</span> Metro?</span></h3>
           </div>
           <div class="lede-stat-row">
-            <p class="lede mi-alt" hidden><span class="city-short">Boston</span> Metro has 2.8M jobs, and 719K of them, about one in four, are in
-              <span class="city-short">Boston</span> Admin. Finance &amp; insurance leans on the city most: about half of the
-              metro&rsquo;s finance jobs, 73K, are there.</p>
+            <!-- 2026-12-07 (Nil: "now that you've seen Boston, let's see where Boston is in Boston metro"; the finding is said
+                 here, not in the figure's title). 2026-12-08 (Nil): the share of the metro's jobs and finance's almost half
+                 are said here, in the heavier weight, the two sectors on their bars' colours -->
+            <p class="lede mi-alt" hidden>Now that you have seen <span class="city-short">Boston</span>, let&rsquo;s see where it sits in
+              <span class="city-short">Boston</span> Metro. It is a small part of the map and holds
+              <strong class="bm-em"><span data-bm-share>26%</span> of the metro&rsquo;s jobs</strong>. Sector by sector the share changes:
+              <strong class="bm-em">almost half</strong> of the metro&rsquo;s <span class="bm-sec" data-code="52">finance</span> jobs are in
+              <span class="city-short">Boston</span>, and <strong class="bm-em">one in twenty</strong> of its <span class="bm-sec" data-code="31-33">manufacturing</span> jobs.</p>
             <p class="lede wf-b4-bars mi-default"><span class="city-short">Boston</span> holds 26 of every 100 jobs in the metro, and 14 of every 100 of
               its working residents: the two dashed lines. <span class="mi-hl" data-row="52" tabindex="0">Finance &amp;
               insurance</span> is the work <span class="city-short">Boston</span> most clearly does for the whole metro: 49% of
@@ -22904,7 +23014,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     if (!pres) return;
     if (pres.who){ fitWho(); return; }
     const { panel, fig, bar, foot } = pres;
-    const svg = [].slice.call(fig.querySelectorAll("svg.viz-big")).find(sv => getComputedStyle(sv).display !== "none" && sv.getBoundingClientRect().width > 0);
+    /* (beat 5's drawing, svg.bm-svg, is fitted as the others since 2026-12-07: without it the frame fell to its 280px floor) */
+    const svg = [].slice.call(fig.querySelectorAll("svg.viz-big, svg.bm-svg")).find(sv => getComputedStyle(sv).display !== "none" && sv.getBoundingClientRect().width > 0);
     /* a chart showing all its rows is a frame its usual size that scrolls
        a longer drawing: the frame is what is fitted */
     const tall = svg && svg.parentNode && svg.parentNode.classList.contains("is-tall") ? svg.parentNode : null;
@@ -24173,6 +24284,12 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
      non-residents ... Also provide the option for bar"): the sectors in the house sector colours, grouped by sector,
      sized by the jobs of the groups ticked; the ranking's bars one colour each */
   const SEC = () => state === 0 && b4 === "tree";
+  /* beat 4's switch (2026-12-07, Nil: "have a toggle that will show the two group when turned on. the tree map should
+     get shaded or patterned or faded"): b4Split is the reader's choice, off at first and kept through the year, the
+     view and the beats around it. SPLIT says whether the two parts are drawn: the switch on, both groups counted (an
+     answer that counts one group draws that group alone) and the split adding up to the counts */
+  let b4Split = false;
+  const SPLIT = () => SEC() && b4Split && splitOk && !previewWho && (!view || !view.who || view.who === "both");
   const lookSync = () => { const v = lookSel ? lookSel.value : "swatch"; if (whoEl) whoEl.dataset.look = v; if (whoEl3) whoEl3.dataset.look = v === "pair" && phone() ? "swatch" : v; };
   lookSync();
   const isTree = () => fig.classList.contains("is-b4tree");
@@ -24515,9 +24632,16 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
      the values and the words under the rows at its end. With the tick on, the two counts' thin bars take no part in
      the move (no residents' bar grows): they wait in place, unseen, and fade in with their counts at its end.
      It ends on the resting frame paint() draws; any paint that is not its own cuts it to that frame (handReset).
-     Not under reduced motion, nor on any other way into the beat: those draw the resting frame ---- */
+     Not under reduced motion, nor on any other way into the beat: those draw the resting frame.
+     From beat 5's bars, window.BM (2026-12-08, Nil: "from Where is Boston in Boston Metro? to Where is Boston a receiver
+     or a sender of workers? design transition. they are the same industries"): the same move told for the sectors. Under
+     "@" the hand carries what differs: a second in place of 800ms; each bar starts in its sector's colour (fill) and
+     turns to the net's on the way; each name starts where it stood (nx, its right end) and travels with its bar to its
+     row in the net's order, so a sector can be followed from one ranking to the other; and what beat 5 leaves behind
+     (its map, tracks, shares and axis, copied) fades out under the rows as the move begins ---- */
   function handReset(){
     handEnd = 0;
+    svg.selectAll("g.wf-hand-under").interrupt("hand").remove();
     [gGrid, gHead, gFoot].forEach(l => l.interrupt("hand").style("opacity", null));
     gRows.selectAll(".ad-name, .ad-end, .ad-cnt").interrupt("hand").style("opacity", null);
     gRows.selectAll(".ad-bar--in, .ad-bar--out, .ad-bar--net").interrupt("hand").style("fill", null).style("transition", null);
@@ -24537,28 +24661,37 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     const all = gRows.selectAll("g.ad-row");
     all.interrupt().selectAll("*").interrupt();
     /* a box on screen in the drawing's units */
-    const S = {}; rows.forEach(d => { const r = hand[d.code]; S[d.code] = { x: (r.x - m.e) / m.a, y: (r.y - m.f) / m.d, w: r.w / m.a, h: r.h / m.d }; });
+    const meta = hand["@"] || null;
+    const S = {}; rows.forEach(d => { const r = hand[d.code]; S[d.code] = { x: (r.x - m.e) / m.a, y: (r.y - m.f) / m.d, w: r.w / m.a, h: r.h / m.d, fill: r.fill || null, nx: r.nx == null ? null : (r.nx - m.e) / m.a }; });
     const cs = getComputedStyle(fig), strong = cs.getPropertyValue("--flow-in").trim(), sends = cs.getPropertyValue("--flow-out").trim();
     const clear = function(){ d3.select(this).style("fill", null).style("transition", null); };
     all.attr("transform", d => "translate(0," + (S[d.code].y - (C.mid - S[d.code].h / 2)).toFixed(2) + ")").style("opacity", 1);
     all.selectAll(".ad-bar--metro, .ad-bar--sh").attr("width", 0).attr("height", 0).style("opacity", 0);
     all.selectAll(".ad-mhalo, .ad-mtick").style("opacity", 0);
-    const T1 = 800, thin = ".ad-bar--in:not(.ad-bar--net), .ad-bar--out:not(.ad-bar--net)";
+    const T1 = (meta && meta.dur) || 800, thin = ".ad-bar--in:not(.ad-bar--net), .ad-bar--out:not(.ad-bar--net)";
     /* the previous beat's bar is the net bar itself, and paint() takes it to its place in one move */
     if (!C.counts) all.selectAll(thin).attr("width", 0).attr("height", 0).style("opacity", 0);
     all.select(".ad-bar--net").attr("x", d => S[d.code].x).attr("width", d => S[d.code].w).attr("y", d => C.mid - S[d.code].h / 2).attr("height", d => S[d.code].h).style("opacity", 1)
-      .style("transition", "none").style("fill", strong);
+      .style("transition", "none").style("fill", d => S[d.code].fill || strong);
     handT = { dur: T1 }; try { paint(true); } finally { handT = null; }
     const L = lastC;
-    all.select(".ad-bar--net").transition("hand").duration(500).style("fill", d => d.net >= 0 ? strong : sends).on("end interrupt", clear);
+    all.select(".ad-bar--net").transition("hand").delay(meta ? T1 * .2 : 0).duration(meta ? T1 * .6 : 500).style("fill", d => d.net >= 0 ? strong : sends).on("end interrupt", clear);
+    /* what the beat before leaves behind, under the rows, at its place on screen: gone in a third of a second */
+    if (meta && meta.under){ const u = meta.under, gh = svg.insert("g", ":first-child").attr("class", "wf-hand-under").attr("aria-hidden", "true").style("pointer-events", "none")
+        .attr("transform", "translate(" + ((u.x - m.e) / m.a).toFixed(2) + "," + ((u.y - m.f) / m.d).toFixed(2) + ") scale(" + (u.k / m.a).toFixed(4) + ")");
+      u.nodes.forEach(n => gh.node().appendChild(n));
+      gh.style("opacity", 1).transition("hand").duration(320).ease(d3.easeCubicOut).style("opacity", 0).remove(); }
     if (L.counts){
       /* the tick on: the two counts' bars stand where they rest from the start, unseen, and fade in at the move's end */
       all.select(".ad-bar--in:not(.ad-bar--net)").interrupt().attr("x", L.zero).attr("width", L.wCj).attr("y", L.mid - THIN / 2).attr("height", THIN);
       all.select(".ad-bar--out:not(.ad-bar--net)").interrupt().attr("x", d => L.zero - L.wCr(d)).attr("width", L.wCr).attr("y", L.mid - THIN / 2).attr("height", THIN);
       handFade(all.selectAll(thin), T1 - 120, 250); handFade(all.selectAll(".ad-cnt"), T1 - 120, 250);
     }
-    handFade(gGrid, 400, 300); handFade(gHead, 400, 300);
-    handFade(all.selectAll(".ad-name"), 520, 280);
+    handFade(gGrid, T1 / 2, 300); handFade(gHead, T1 / 2, 300);
+    /* the names: carried from where they stood, each with its bar, or (the stacked bars' own were not these) faded in */
+    if (meta && meta.names) all.select(".ad-name").interrupt("hand").style("opacity", null).each(function(d){ const el = d3.select(this), x1 = +el.attr("x"), x0 = S[d.code].nx;
+      if (x0 != null && isFinite(x1)) el.attr("x", x0).transition("hand").duration(T1).ease(d3.easeCubicInOut).attr("x", x1); });
+    else handFade(all.selectAll(".ad-name"), 520, 280);
     all.select(".ad-end").interrupt().attr("x", L.endX);
     handFade(all.select(".ad-end"), T1 - 120, 250); handFade(gFoot, T1 - 120, 250);
     handEnd = performance.now() + T1 + 250;
@@ -24674,7 +24807,11 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
      beat 5's the three parts' sum, so a card's shares add to the whole its bar draws */
   const GROUP_ROW = { non: "Boston non-residents", res: "Boston residents", out: "Working elsewhere", rest: "The rest of the metro" };
   /* in beat 5's metro view the 1.9M are non-residents too, so there the 528K are named by their commute (2026-11-03) */
-  const NON_M4 = "Boston non-residents who commute in", rowName = k => k === "non" && M4() ? "Commuting in" : GROUP_ROW[k];
+  /* beat 4's sector blocks and bars (2026-12-07) name the two groups as their switch's key does, and mark them as the
+     chart draws them while the switch is on: the sector's colour, and its pale lined fill; the icons alone while it is off */
+  const SEC_ROW = { non: "Commuters", res: "Boston residents" };
+  const secMark = (d, k) => (SPLIT() ? '<i class="tip-sw tip-sw--sec' + (k === "res" ? ' tip-sw--lined' : '') + '" style="--sw:' + colourOf(d.sector) + '"></i>' : '') + (FI[KEY_ICO[k]] || "");
+  const NON_M4 = "Boston non-residents who commute in", rowName = k => SEC() ? SEC_ROW[k] : k === "non" && M4() ? "Commuting in" : GROUP_ROW[k];
   const stackOrder = () => { const all = M4() ? SK4 : ALL3, by = isTree() && tView === "rank" ? rankBy(partsOn()) : null; return by ? [by].concat(all.filter(k => k !== by)) : all; };
   /* opt-3's beat 5 (2026-11-03): the sector's metro jobs lead, the four groups' parts as shares of them */
   function splitHtml(d){
@@ -24683,7 +24820,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
        two info, have the number, share same styling", then the same on 5/7): the sector's jobs and their share of the
        beat's whole, Boston's or the metro's, a rule, then the groups' parts, each count and its share of the sector's */
     if (!t3 || m4) return tGrid([tRow(m4 ? "Jobs in Boston Metro" : "Jobs in Boston", fmt(tot)), tRow("Share", share(tot / (m4 ? M.jobs : A.jobs)))]) +
-      (splitOk ? tGrid(stackOrder().filter(k => m4 || k !== "out").map(k => tRow(rowName(k), fmt(partVal(d, k)) + tSh(share(partVal(d, k) / tot)), tMark(k))), true) : "");
+      (splitOk ? tGrid(stackOrder().filter(k => m4 || k !== "out").map(k => tRow(rowName(k), fmt(partVal(d, k)) + tSh(share(partVal(d, k) / tot)), SEC() ? secMark(d, k) : tMark(k))), true) : "");
     const list = (m4 ? [tRow("Jobs in Boston Metro", fmt(d.msaJobs))] : t3 ? [tRow("Total jobs", fmt(d.U))] : []).concat([tRow("Jobs in Boston", fmt(d.jobs)), tRow("Of Boston’s jobs", share(d.jobs / A.jobs))]);
     if (t3) list.push(tRow("Held by residents", fmt(d.residents) + " " + tEm("anywhere")));
     if (splitOk) stackOrder().filter(k => t3 || k !== "out").forEach(k => list.push(tRow(rowName(k), fmt(partVal(d, k)) + " " + tEm(share(partVal(d, k) / tot)), tMark(k))));
@@ -24871,6 +25008,25 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     if (f) f.top = f.y0 === 0;
     return f;
   }
+  /* a sector's lined fill (2026-12-07), the residents' part under beat 4's switch: the sector's colour under a white wash,
+     with fine ink lines at 45 degrees, so the part reads as the same sector, paler and marked, on the light fills and
+     the deep ones alike (white stripes alone were lost on the two palest sectors, a wash alone read as a block of
+     another sector). One pattern a colour, made when first asked for; the wash and the lines are the stylesheet's */
+  const hatchIds = new Map();
+  function hatchOf(sector){
+    const col = colourOf(sector); let id = hatchIds.get(col);
+    if (!id){ id = "wfHatch" + hatchIds.size; hatchIds.set(col, id);
+      let defs = svgT.select("defs.wf-hatches"); if (defs.empty()) defs = svgT.insert("defs", ":first-child").attr("class", "wf-hatches");
+      const pt = defs.append("pattern").attr("id", id).attr("patternUnits", "userSpaceOnUse").attr("width", 6).attr("height", 6).attr("patternTransform", "rotate(45)");
+      pt.append("rect").attr("width", 6).attr("height", 6).style("fill", col);
+      pt.append("rect").attr("class", "wf-hatch-wash").attr("width", 6).attr("height", 6);
+      pt.append("rect").attr("class", "wf-hatch-line").attr("width", 1.2).attr("height", 6); }
+    return "url(#" + id + ")";
+  }
+  /* the lined part's ground, the sector's colour under the wash: the edge its share's figures take, so the fine lines
+     stop short of them */
+  const paleOf = sector => d3.interpolateRgb(colourOf(sector), getComputedStyle(document.documentElement).getPropertyValue("--white").trim() || "white")(.52);
+  let tSplitOut = null;
   function treeLayout(){
     const TW = wrap ? wrap.clientWidth : 0;
     if (!TW) return tLay;
@@ -24879,7 +25035,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     /* a phone's beat 4 gives up 34px (2026-12-03): its head, the sentence over the two ticks, stands in the flow there,
        and the frame must still fit the band under the bar */
     const ph = phone(), t3 = T3(), sec = SEC(), TH = Math.round(TW * (ph ? (sec ? 670 : 756) : H0) / W), GAP = ph ? 2 : 3, on = sec ? partsOn() : null,
-      key = TW + "x" + TH + (ph ? "p" : "") + (t3 ? "t3" : "") + (sec ? "s" + on.join("") : "") + year;
+      /* base, the tiling's own key; the switch (2026-12-07) cuts the same tiling's blocks in two and fits their words again */
+      split = sec && SPLIT(), base = TW + "x" + TH + (ph ? "p" : "") + (t3 ? "t3" : "") + (sec ? "s" + on.join("") : "") + year, key = base + (split ? "S" : "");
     if (tLay && tLay.key === key) return tLay;
     /* beat 4's (opt-2, 2026-11-03): each sector inside its group, so a colour stands in one place */
     const root = (sec ? d3.hierarchy({ children: d3.groups(rows, d => d.sector).map(([sector, children]) => ({ sector, children })) })
@@ -24891,7 +25048,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       if (w < 4 || h < 4) return;
       /* ht the teal part over the first line, hm the grey under it, ho opt-3's orange at the foot; hb, the region a label
          may fall back to, is the grey part alone */
-      if (sec) box.set(d.code, { x: n.x0, y: n.y0, w, h, ht: h, hb: 0, hm: 0, ho: 0 });
+      /* a sector's block: whole, or under the switch its residents' part at the foot, as the two-part blocks had it */
+      if (sec){ const hb = split ? Math.round(h * d.pRes) : 0; box.set(d.code, { x: n.x0, y: n.y0, w, h, ht: h - hb, hb, hm: hb, ho: 0 }); }
       else if (t3){ const ht = Math.round(h * d.estNon / d.U), hm = Math.round(h * d.estRes / d.U);
         box.set(d.code, { x: n.x0, y: n.y0, w, h, ht, hb: hm, hm, ho: h - ht - hm }); }
       else { const hb = Math.round(h * d.pRes); box.set(d.code, { x: n.x0, y: n.y0, w, h, ht: h - hb, hb, hm: hb, ho: 0 }); }
@@ -24906,24 +25064,32 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       /* the largest block names its two marks in words: the teal part just over its line */
       const labB = b.fit && b.fit.top ? b.fit.bottom : 0;
       b.words = !sec && splitOk && isBig && b.ht - 6 - 11 >= labB + 4 ? [Nw + " Boston non-residents", Nw + " non-residents", Nw].find(fits) || null : null;
+      /* under beat 4's switch (2026-12-07, Nil: "when show commuters and residents - try to show the percentages both on
+         the tree map and tooltips"): each part's share of its sector's jobs at the part's foot, in the card's own
+         rounding, the residents' in its lined part and the commuters' just over the line; on a block that has its name,
+         where the part has the room. The largest block says whose share each is, where the words fit */
+      if (sec && split && b.fit && b.fit.top){ const pR = share(d.estRes / d.jobs), pN = share(d.estNon / d.jobs);
+        b.floor = b.hb >= 19 ? (isBig ? [pR + " Boston residents", pR + " residents", pR] : [pR]).find(fits) || null : null;
+        b.words = b.ht - 6 - 11 >= labB + 4 ? (isBig ? [pN + " commuters", pN] : [pN]).find(fits) || null : null; }
     });
     /* the labels are measured in the page's face: a tiling made while it is still loading is made again once it lands */
     if (document.fonts && document.fonts.status === "loading" && !tFontWait){ tFontWait = true;
       document.fonts.ready.then(() => { tFontWait = false; tWidths.clear(); tLay = null;
         if (isTree() && view && wrap && wrap.clientWidth){ treeLayout(); treePaint(false); treeFill(false); } }); }
-    return (tLay = { key, W: TW, H: TH, GAP, box, cells, big, t3, sec });
+    return (tLay = { key, base, W: TW, H: TH, GAP, box, cells, big, t3, sec, split });
   }
   const tAria = d => T3() ? d.short + ": " + fmt(d.jobs) + " jobs in Boston and " + fmt(d.residents) + " held by Boston residents." + (splitOk ? " About " + fmt(d.estNon) +
       " held by non-residents, " + fmt(d.estRes) + " by Boston residents in the city and " + fmt(d.estOut) + " by Boston residents working elsewhere, estimated." : "") :
     d.short + ": " + fmt(d.jobs) + " jobs in Boston." + (splitOk ? " About " + fmt(d.estRes) + " held by Boston residents and about " + fmt(d.estNon) + " by non-residents, estimated" +
     (d.nonFloor > 0 ? "; at least " + floorFmt(d.nonFloor) + " by non-residents for certain." : ".") : "");
   /* the blocks and their words for the tiling; build: the first frame says "jobs" before it says who holds them */
-  function treePaint(build, morph){
+  function treePaint(build, morph, flip){
     const L = tLay; if (!L) return;
     const B = d => L.box.get(d.code), anim = build && !reduced(), ease = d3.easeCubicInOut;
     if (tView !== "rank") svgT.attr("viewBox", "0 0 " + L.W + " " + L.H).attr("width", L.W).attr("height", L.H);
     gTree.selectAll("*").interrupt();
     if (tSwap){ tSwap.stop(); tSwap = null; }
+    if (tSplitOut){ tSplitOut.stop(); tSplitOut = null; }
     const sel = gTree.selectAll("g.wf-tr-cell").data(L.cells, d => d.code);
     sel.exit().remove();
     const ent = sel.enter().append("g").attr("class", "wf-tr-cell").attr("tabindex", 0).attr("role", "img").attr("data-row", d => d.code);
@@ -24932,6 +25098,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     ent.append("text").attr("class", "wf-tr-lab"); ent.append("text").attr("class", "wf-tr-floor"); ent.append("text").attr("class", "wf-tr-words is-on-in");
     const all = ent.merge(sel).order();
     all.select(".wf-tr-bg").style("fill", L.sec ? d => colourOf(d.sector) : null);
+    all.select(".wf-tr-res").style("fill", L.sec ? d => hatchOf(d.sector) : null);
+    all.select(".wf-tr-floor").style("stroke", L.sec ? d => paleOf(d.sector) : null);
     tipBind(all, TREE);
     /* the morph: each block moves and re-sizes to the other tiling over 0.9s, its parts re-cut, its words after */
     const MT = morph && !reduced() ? 900 : 0, T = x => MT ? x.transition().duration(MT).ease(ease) : x;
@@ -24973,9 +25141,17 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     } else {
       bg.style("opacity", 1);
       non.attr("y", 0).attr("height", d => B(d).ht);
-      res.attr("y", d => B(d).ht).attr("height", d => B(d).hm);
       out.attr("y", d => B(d).ht + B(d).hm).attr("height", d => B(d).ho);
       all.selectAll(".wf-tr-lab, .wf-tr-floor, .wf-tr-words, .wf-tr-split").style("opacity", 1);
+      /* beat 4's switch turned (2026-12-07): on, each residents' part rises from its block's foot to its line over
+         0.45s and the line comes after it; off, it sinks back, drawn until it has gone (data-split "out") */
+      if (flip > 0 && !reduced()){
+        res.attr("y", d => B(d).h).attr("height", 0).transition().duration(450).ease(ease).attr("y", d => B(d).ht).attr("height", d => B(d).hm);
+        all.selectAll(".wf-tr-split, .wf-tr-floor, .wf-tr-words").style("opacity", 0).transition().duration(180).delay(330).ease(ease).style("opacity", 1);
+      } else if (flip < 0 && !reduced()){
+        res.transition().duration(300).ease(ease).attr("y", d => B(d).h).attr("height", 0);
+        tSplitOut = d3.timeout(() => { tSplitOut = null; if (!(tLay && tLay.split)) svgT.attr("data-split", null); }, 320);
+      } else res.attr("y", d => B(d).ht).attr("height", d => B(d).hm);
     }
   }
   /* the state: the fills by CSS (data-who), the words swapped behind a short fade, never a move */
@@ -24983,13 +25159,18 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     const L = tLay; if (!L || !view) return;
     const t3 = !!L.t3, on = t3 ? partsOn() : null;
     const who = !splitOk ? "plain" : t3 ? "tri" : (previewWho || view.who || "both"), lit = litSet(), B = d => L.box.get(d.code);
-    svgT.attr("data-who", who).attr("data-on", on ? on.join(" ") : null).attr("data-mode", L.sec ? "sec" : null);
+    svgT.attr("data-who", who).attr("data-on", on ? on.join(" ") : null).attr("data-mode", L.sec ? "sec" : null)
+      .attr("data-split", L.sec && L.split ? "on" : tSplitOut ? "out" : null);
     const cells = gTree.selectAll("g.wf-tr-cell").classed("is-dim", d => !!lit && !lit.has(d.code));
     const words = function(d){
       const b = B(d), g = d3.select(this);
       g.selectAll(".wf-tr-split").classed("is-edge", false);
-      if (L.sec){ g.select(".wf-tr-lab").classed("is-on-in", !!b.fit && inkWhite(d.sector)).select(".wf-tr-n").text(who === "res" ? b.cnt.res : who === "non" ? b.cnt.non : b.cnt.both);
-        g.selectAll(".wf-tr-floor, .wf-tr-words").style("display", "none"); return; }
+      /* (a name that only the pale part has room for, under the switch, is in ink) */
+      if (L.sec){ g.select(".wf-tr-lab").classed("is-on-in", !!b.fit && b.fit.top && inkWhite(d.sector)).select(".wf-tr-n").text(who === "res" ? b.cnt.res : who === "non" ? b.cnt.non : b.cnt.both);
+        /* the two shares, under the switch: the commuters' in the ink its sector's fill takes, the residents' in ink */
+        g.select(".wf-tr-floor").style("display", L.split && b.floor ? null : "none").text(b.floor || "");
+        g.select(".wf-tr-words").classed("is-on-in", inkWhite(d.sector)).style("display", L.split && b.words ? null : "none").text(b.words || ""); return; }
+      g.select(".wf-tr-words").classed("is-on-in", true);
       if (t3){
         const has = k => on.indexOf(k) >= 0, many = on.length > 1, key = ALL3.filter(has).join(" ");
         g.select(".wf-tr-lab").classed("is-on-in", !!b.fit && b.fit.top && has("non")).select(".wf-tr-n").text(b.cnt[key] || "");
@@ -25033,7 +25214,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     const w = view.who || "both";
     live.textContent = w === "res" ? "Showing Boston residents: " + fmt(A.liveWork) + " of the " + fmt(A.jobs) + " jobs, about one in four. Non-residents hidden. Each sector’s part is estimated."
       : w === "non" ? "Showing Boston non-residents: " + fmt(A.in) + " of the " + fmt(A.jobs) + " jobs, about three in four. Boston residents hidden. Each sector’s part is estimated."
-      : "All " + fmt(A.jobs) + " jobs in Boston by sector, " + as + ", " + year + ": Boston residents hold " + fmt(A.liveWork) + " and non-residents who commute in " + fmt(A.in) + ". Each sector’s split is estimated.";
+      : "All " + fmt(A.jobs) + " jobs in Boston by sector, " + as + ", " + year + ": Boston residents hold " + fmt(A.liveWork) + " and non-residents who commute in " + fmt(A.in) + ". Each sector’s split is estimated." +
+        (SPLIT() ? " Every " + (tView === "rank" ? "bar" : "block") + " is cut in two: the commuters’ part in the sector’s colour, the residents’ part pale with fine lines." : "");
   }
   let tMode = null;
   function treeDraw(animate, was){
@@ -25041,14 +25223,17 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     was = was && tMode === mode; tMode = mode;
     const prev = tLay, L = treeLayout();
     /* beat 4's sectors re-tile to the groups ticked (2026-11-03): each block moves and re-sizes to its new place */
-    const retile = was && animate && L && L.sec && prev && prev.sec && L !== prev && prev.W === L.W && prev.H === L.H;
+    /* the switch alone turned (2026-12-07): the same tiling, its blocks cut in two or made whole; nothing moves */
+    const flip = !!(was && L && prev && L !== prev && L.sec && prev.sec && L.base === prev.base && L.split !== prev.split);
+    const retile = !flip && was && animate && L && L.sec && prev && prev.sec && L !== prev && prev.W === L.W && prev.H === L.H;
     if (L){
       /* the frame's width is this tiling's: the resize watcher has nothing to redo, and a build is not cut short */
       if (wrap && wrap.clientWidth) lw = wrap.clientWidth;
-      if (!was || L !== prev){ treePaint(animate && !was && !morph && tView !== "rank", (morph || retile) && tView !== "rank"); treeFill(false); }
+      if (!was || L !== prev){ treePaint(animate && !was && !morph && tView !== "rank", (morph || retile) && tView !== "rank", flip && animate && tView !== "rank" ? (L.split ? 1 : -1) : 0); treeFill(false); }
       else treeFill(animate);
     }
-    viewSync(); if (tView === "rank") rankDraw(animate);
+    splitSync();
+    viewSync(); if (tView === "rank") rankDraw(animate, flip);
     rowsSync(); captionSync(); tableSync(); treeLive();
     fig.dataset.adminReading = view.reading; fig.dataset.adminSort = view.sort;
   }
@@ -25097,12 +25282,13 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     svgT.attr("data-view", tView); vSels.forEach(v => { v.value = tViewTree; });
     if (!rank){ panSync(false); if (tLay) svgT.attr("viewBox", "0 0 " + tLay.W + " " + tLay.H).attr("width", tLay.W).attr("height", tLay.H); }
   }
-  function rankDraw(animate){
+  function rankDraw(animate, flip){
     const TW = wrap ? wrap.clientWidth : 0; if (!TW || !view) return;
-    /* a new order moves the rows as opt-1's sort does (2026-10-28): 950ms, each row 18ms after the one over it */
-    const on = partsOn(), by = rankBy(on), lit = litSet(), dur = animate && !reduced() ? 950 : 0, ease = d3.easeCubicInOut;
+    /* a new order moves the rows as opt-1's sort does (2026-10-28): 950ms, each row 18ms after the one over it. Beat 4's
+       switch (flip, 2026-12-07) moves no row: every bar is cut or made whole together, in 0.45s */
+    const on = partsOn(), by = rankBy(on), lit = litSet(), dur = animate && !reduced() ? (flip ? 450 : 950) : 0, ease = d3.easeCubicInOut;
     const all = rankOrder(on, by), n = all.length, idx = {}; all.forEach((d, i) => { idx[d.code] = i; });
-    const delay = d => dur ? idx[d.code] * 18 : 0, tr = (sel, d) => dur ? sel.transition().duration(dur).ease(ease).delay(delay(d)) : sel;
+    const delay = d => dur && !flip ? idx[d.code] * 18 : 0, tr = (sel, d) => dur ? sel.transition().duration(dur).ease(ease).delay(delay(d)) : sel;
     /* beats 1 to 3's bars in px (2026-10-27): the frame's width, or 704px panned across in a narrower frame, with u the
        drawing's unit (880 across); every row, 21u apart from 62u, a bar 14u thick, the head and the gutter as opt-1's */
     const panned = panSync(true), RW = panned ? Math.round(PAN_MIN * typeK()) : TW, u = RW / W, H = Math.round(H0 * u), yEnd = (BMT + PITCH * n) * u;
@@ -25114,7 +25300,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
        ranking alone has them (2026-10-28, Nil: "in sankey options: change the bar design so that we won't see the
        column"): under opt-3 the groups' jobs are the card's rows, the key names the colours, and the plot ends 8u and
        the widest total short of the right edge, as beats 1 to 3's bars without columns do */
-    const parts = M4() ? SK4 : T3() ? ALL3 : ["non", "res"], SW = 13 * K, GAP = 5, ICO_H = 18 * K, icoW = k => (k === "res" ? 15 : 26) * K, sec = SEC(), withCols = b4 !== "sankey" && !sec;
+    const parts = M4() ? SK4 : T3() ? ALL3 : ["non", "res"], SW = 13 * K, GAP = 5, ICO_H = 18 * K, icoW = k => (k === "res" ? 15 : 26) * K, sec = SEC(), sp = sec && SPLIT(), withCols = b4 !== "sankey" && !sec;
     const colsAt = (vi, bare) => { let right = COL_R * u; const out = [];
       for (let i = parts.length - 1; i >= 0; i--){ const k = parts[i], hs = RK_HEAD[k], head = hs[Math.min(vi, hs.length - 1)];
         const w = Math.max(SW + GAP + (bare ? 0 : icoW(k) + GAP) + textPx(head, 600), Math.max.apply(null, all.map(d => textPx(fmt(partVal(d, k)), 500))));
@@ -25184,7 +25370,11 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       const last = stack.filter(k => on.indexOf(k) >= 0 && partVal(d, k) > 0).pop(), gap = L >= 6 * u ? u : 0;
       let cum = 0;
       /* beat 4's under opt-2 (2026-11-03): one bar in its sector's colour, the groups ticked together */
-      if (sec) SK4.forEach(k => { tr(g.select(".wf-rk-seg--" + k).style("fill", k === "non" ? colourOf(d.sector) : null), d).attr("y", barY).attr("height", barH).attr("x", X0).attr("width", k === "non" ? L : 0); });
+      /* under the switch (2026-12-07) the residents' part is the bar's far end, in the sector's lined fill, a unit clear of
+         the rest; off, it waits there with no length, so a turn of the switch cuts the bar where it stands */
+      if (sec){ const cut = sp && tot > 0 ? at(partVal(d, "non")) : X0 + L, gp = sp && X0 + L - cut > 0 && cut - X0 > gap ? gap : 0;
+        SK4.forEach(k => { tr(g.select(".wf-rk-seg--" + k).style("fill", k === "non" ? colourOf(d.sector) : k === "res" ? hatchOf(d.sector) : null), d).attr("y", barY).attr("height", barH)
+          .attr("x", k === "res" ? cut : X0).attr("width", k === "non" ? Math.max(0, cut - X0 - gp) : k === "res" ? Math.max(0, X0 + L - cut) : 0); }); }
       else stack.forEach(k => { const v = on.indexOf(k) >= 0 ? partVal(d, k) : 0, x0 = at(cum), x1 = at(cum + v); cum += v;
         tr(g.select(".wf-rk-seg--" + k).style("fill", null), d).attr("y", barY).attr("height", barH).attr("x", x0).attr("width", Math.max(0, x1 - x0 - (k === last ? 0 : gap))); });
       tr(g.select(".wf-rk-hl"), d).attr("y", barY).attr("height", barH).attr("x", X0).attr("width", L);
@@ -26212,20 +26402,31 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
   }));
   /* opt-2's two blanks: each says whether its group is shown; the one still shown alone is held */
   const WHO_WORDS = { res: "Boston residents", non: "Boston non-residents" };
-  /* beat 4's two ticks under opt-2 (2026-11-03), and the jobs they count */
-  const checks = [].slice.call(document.querySelectorAll("#wfChecks input[data-who]"));
+  /* the jobs beat 4's sentence counts: every job in Boston, or one group's under an answer */
   const secN = () => { const w = view && view.who || "both"; return w === "res" ? A.liveWork : w === "non" ? A.in : A.jobs; };
-  if (window.FLOW_ICO) document.querySelectorAll("#wfChecks .wf-check-ico").forEach(e => { e.outerHTML = window.FLOW_ICO[e.dataset.ico]; });
+  /* beat 4's switch (2026-12-07), in the place of the two ticks of 2026-11-03: it says whether the two parts are drawn,
+     and its key, each group's mark, icon, name and jobs, stands beside it while they are */
+  const splitTog = document.getElementById("wfSplitTog"), splitKey = document.getElementById("wfSplitKey");
+  if (window.FLOW_ICO) document.querySelectorAll("#wfSplit .wf-sp-ico").forEach(e => { e.outerHTML = window.FLOW_ICO[e.dataset.ico]; });
+  /* (the key's counts are the year's: set with every drawing, as a year change draws anew) */
+  function splitSync(){ if (!splitTog || !view) return; const on = SPLIT(); splitTog.setAttribute("aria-checked", String(on)); if (splitKey) splitKey.hidden = !on;
+    document.querySelectorAll("#wfSplit .wf-sp-n").forEach(e => { e.textContent = fmt(e.dataset.n === "res" ? A.liveWork : A.in); }); }
+  if (splitTog) splitTog.addEventListener("click", () => {
+    if (!view || !SEC()) return;
+    /* the next state is read off the screen: under an answer, which counts one group, the switch stands off, and a press
+       leaves the answer for the two groups */
+    const nxt = !SPLIT();
+    if (asked) askOff(false);
+    b4Split = nxt; headSync(); paint(true);
+  });
   function whoSync(){
     if (whoEl3 && view){ const on = view.on3 || ALL3;
       whoEl3.querySelectorAll(".wf-who-btn").forEach(b => { const is = on.indexOf(b.dataset.who) >= 0, lock = is && on.length === 1;
         b.setAttribute("aria-pressed", String(is));
         if (lock){ b.setAttribute("aria-disabled", "true"); b.title = "At least one group stays shown"; } else { b.removeAttribute("aria-disabled"); b.removeAttribute("title"); } }); }
     if (!whoEl || !view) return; const w = view.who || "both";
-    checks.forEach(c => { const lab = c.closest("label"), last = w === c.dataset.who; c.checked = w === "both" || last;
-      lab.classList.toggle("is-last", last); if (last) lab.title = "One group always stays shown"; else lab.removeAttribute("title"); });
     document.querySelectorAll('#wfHead .wf-n[data-n="sec"]').forEach(e => { e.textContent = fmt(secN()); });
-    document.querySelectorAll("#wfChecks .wf-check-n").forEach(e => { e.textContent = fmt(e.dataset.n === "res" ? A.liveWork : A.in); });
+    splitSync();
     whoEl.querySelectorAll(".wf-who-btn").forEach(b => { const k = b.dataset.who, lock = w === k;
       b.setAttribute("aria-pressed", String(w === "both" || lock));
       if (lock){ b.setAttribute("aria-disabled", "true"); b.title = "At least one group stays shown"; } else { b.removeAttribute("aria-disabled"); b.removeAttribute("title"); } });
@@ -26245,14 +26446,6 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       view.who = nxt; headSync(); paint(true);
     });
   }
-  /* a tick counts its group's jobs in or out; the last one ticked stays, and says why */
-  checks.forEach(c => c.addEventListener("change", () => {
-    if (!view) return;
-    const on = checks.filter(x => x.checked).map(x => x.dataset.who);
-    if (!on.length){ c.checked = true; liveSay("One group always stays shown."); return; }
-    if (asked) askOff(false);
-    view.who = on.length === 2 ? "both" : on[0]; headSync(); paint(true);
-  }));
   /* opt-3's three blanks: a press turns its part on or off; the last one shown is held */
   const WHO3_WORDS = { non: "Boston non-residents", res: "Boston residents", out: "Boston residents working elsewhere" };
   if (whoEl3){
@@ -26689,6 +26882,14 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     get state(){ return state; },
     /* for the checks (2026-11-15): whether the hand-over into beat 6 is running, and the ms it has left */
     get hand(){ const left = handEnd ? handEnd - performance.now() : 0; return { running: left > 0, left: Math.max(0, Math.round(left)), counts: b6Counts }; },
+    /* beat 6's net bars as they stand on screen (2026-12-08), for beat 5's way back (window.BM): a box, its colour and
+       its name's right end to a sector, in client px; null unless they are drawn, still and unasked */
+    bars6(){
+      if (state !== 2 || away || asked || mv || !view || (view.reading !== "gain" && view.reading !== "cancel") || handEnd > performance.now() || (b4 === "sankey" && b6View === "sankey")) return null;
+      const o = {}; let n = 0;
+      gRows.selectAll("g.ad-row").each(function(d){ const b = this.querySelector(".ad-bar--net"), t = this.querySelector(".ad-name"), r = b && b.getBoundingClientRect(); if (!r || r.height < 1) return;
+        o[d.code] = { x: r.left, y: r.top, w: r.width, h: r.height, fill: getComputedStyle(b).fill, nx: t ? t.getBoundingClientRect().right : null }; n++; });
+      return n >= 5 ? o : null; },
     /* beat 6's tick, as its box sets it (2026-11-15) */
     setCounts(on){ b6Set(on); },
     /* storyline 2's beat 4 (window.MC) reads the words' year: its rows carry the flow's split (estNon, estRes, estOut, estRest) */
@@ -27247,8 +27448,343 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
   if (window.ResizeObserver) new ResizeObserver(() => { const w = host.clientWidth; if (shown && w && w !== lw && !busy && !playT){ lw = w; draw(); } }).observe(host);
 })();
 
-/* the section's control: the treemap's states 0 to 7, this figure's 8 to 11 (see the note above), and storyline 2's
-   beats 4 and 5, states 12 and 13 (window.MC, one treemap) */
+/* ---- beat 5 since 2026-12-07 (Nil: "the beat after that should show and say -- now that you've seen Boston, let's see
+   where Boston is in Boston metro"; then, of the four ideas on boston-map-sectors-sketches.html, "apply idea 2"): the map
+   as a reminder, then every sector. It plays by itself on the way in from beat 4, in one move (Nil, the same day: "do
+   not have the middle frame", the map large with 1 in 4 jobs on it): the treemap's blocks, taken where they stand on
+   screen, go into Boston's outline on a small map of the metro, which stays as a locator with Boston's share of the
+   metro's jobs under it, and come out of Boston as a bar for every sector, Boston's share of the metro's jobs in it,
+   the largest share first. Nil, also that day: "do not have the above or below feature. do not have the all job: ..
+   dashed line. simplify the axis name like Boston's share in its Metro ?? do not write takeaway sentence as the title,
+   but include such information in the narrative side", so the sentence over the figure says what is drawn and the words
+   beside it carry the finding; and on 12-08: "remove about 1% of the metro's area, remove the inline takeaways on the
+   chart. remove the bold in finance and manufacturing", so no row is picked out and the map carries one number; then
+   "you don't need the show the number column on the chart. remove the horizontal line that seperates the legend. make
+   sure that the legend and chart design follow the previous design decisions", so the bars take the head of the bars
+   before these (the axis's words over a rule, the ticks under it, the grid with the zero line dashed, the names 22
+   before the bars, each value 8 past its bar in the regular weight) and the key takes the dress of the keys under
+   them (14px in the soft ink, 13px swatches, no rule over it); each sector's jobs are in its card. Then: "remove 26%
+   of the metro's jobs and re-organize the layout. now that we removed the the text below the map, there will be open
+   space there", so the map carries no number; "the map doesn't need to be that big ... it's just a representation.
+   review and find a good size. also make sure you label the Boston Metro like how you label Boston", so it is three
+   fifths of the rows' height, at the middle of them, each place's name at the end of a line from its shape; and "put the wording 26% of the
+   metro's jobs and finance is almoxt hlaf.. in the next, making them bold or putting the finance yellow etc", so the
+   words beside the figure say both, the findings in the heavier weight and the two sectors on their bars' colours
+   (say(), .bm-em and .bm-sec; this beat alone, the section's other words stay plain).
+   Scrolling back from beat 6, or with reduced motion, the bars stand at once; Play again runs the move from the
+   treemap. window.BM, state 13. ---- */
+(function(){
+  const fig = document.getElementById("miFigure"), host = document.getElementById("bmFig"), svgEl = document.getElementById("bmSvg");
+  const tip = document.getElementById("bmTip"), titleEl = document.getElementById("bmTitle"), playBtn = document.getElementById("bmPlay"), keyEl = document.getElementById("bmKey");
+  if (!fig || !host || !svgEl || !tip || !titleEl || !playBtn || !keyEl || typeof d3 === "undefined") return;
+  /* the key comes in with the bars' words */
+  const keyOn = on => keyEl.classList.toggle("is-on", on);
+  const fmt = window.fmtCount || (n => String(n));
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const HOUSE = { "Construction": "#a25d37", "Education & Health": "#dc8271", "Financial Activities": "#e5c95e", "Leisure & Hospitality": "#9adfe7",
+    "Manufacturing": "#7f3c6b", "Natural Resources": "#5d9850", "Other": "#896885", "Professional & Business": "#485fa2", "Trade & Transportation": "#86c8ab" };
+  /* the sectors' colours as the key of beats 1 to 4 wears them, whichever palette is on */
+  const colourOf = sec => { const li = [].slice.call(document.querySelectorAll("#miSectorKey li")).find(l => l.textContent.trim().indexOf(sec) === 0);
+    const sw = li && li.querySelector("i"); const c = sw && (sw.style.background || getComputedStyle(sw).backgroundColor); return c || HOUSE[sec] || css("--border-strong"); };
+  const pale = sec => d3.interpolateRgb(colourOf(sec), css("--white") || "white")(.7);
+  const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const pc = v => Math.round(v * 100) + "%";
+  const cx = document.createElement("canvas").getContext("2d");
+  let TG = 1;   /* the type's growth above 1366 wide (--mi-g), so the measures match the drawn type */
+  const tw = (t, size, wt) => { cx.font = (wt || 400) + " " + size * TG + "px 'Source Sans 3', 'Source Sans Pro', sans-serif"; return cx.measureText(t).width; };
+  const cutTo = (t, w, wt) => { if (tw(t, 13, wt) <= w) return t; let s = t; while (s.length > 1 && tw(s + "…", 13, wt) > w) s = s.slice(0, -1); return s.replace(/[\s&,]+$/, "") + "…"; };
+  const wrapTo = (t, w, size, wt) => { const out = []; let line = ""; t.split(" ").forEach(word => { const n = line ? line + " " + word : word;
+    if (tw(n, size, wt) <= w || !line) line = n; else { out.push(line); line = word; } }); if (line) out.push(line); return out; };
+
+  /* the two outlines (section 1's, data/geo/who_commute_geo.js), drawn once 440 tall, a degree of longitude shortened by
+     the latitude's cosine; a placement {x, y, s} moves and sizes them. Without the outlines the beat is the bars alone */
+  const GEO = (function(){
+    const Q = window.WHO_COMMUTE_GEO; if (!Q || !Q.msa || !Q.boston) return null;
+    const rings = fc => { const out = []; (fc.features || [fc]).forEach(f => { const g = f.geometry || f; if (!g) return;
+      (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []).forEach(poly => poly.forEach((r, i) => out.push({ r, hole: i > 0 }))); }); return out; };
+    const mr = rings(Q.msa), cr = rings(Q.boston); if (!mr.length || !cr.length) return null;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    mr.forEach(o => o.r.forEach(c => { if (c[0] < x0) x0 = c[0]; if (c[0] > x1) x1 = c[0]; if (c[1] < y0) y0 = c[1]; if (c[1] > y1) y1 = c[1]; }));
+    const H = 440, kx = Math.cos((y0 + y1) / 2 * Math.PI / 180), k = H / (y1 - y0), W = (x1 - x0) * kx * k;
+    const pt = c => [(c[0] - x0) * kx * k, (y1 - c[1]) * k];
+    const dOf = rs => rs.map(o => "M" + o.r.map(c => { const q = pt(c); return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("L") + "Z").join("");
+    let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
+    cr.forEach(o => o.r.forEach(p => { const q = pt(p); if (q[0] < a) a = q[0]; if (q[0] > b) b = q[0]; if (q[1] < c) c = q[1]; if (q[1] > d) d = q[1]; }));
+    /* the metro's right edge over a band of y, in the map's own units: where a name can stand clear of the outline */
+    const P = mr.filter(o => !o.hole).map(o => o.r.map(pt));
+    const edge = (ya, yb) => { let m = -Infinity; P.forEach(r => { for (let i = 0; i < r.length - 1; i++){ const p = r[i], q = r[i + 1];
+      if (Math.max(p[1], q[1]) < ya || Math.min(p[1], q[1]) > yb) continue;
+      [p, q].forEach(v => { if (v[1] >= ya && v[1] <= yb && v[0] > m) m = v[0]; });
+      [ya, yb].forEach(y => { if ((p[1] - y) * (q[1] - y) < 0){ const x = p[0] + (y - p[1]) / (q[1] - p[1]) * (q[0] - p[0]); if (x > m) m = x; } }); } });
+      return isFinite(m) ? m : W; };
+    return { H, W, dM: dOf(mr), dC: dOf(cr), bb: { x0: a, x1: b, y0: c, y1: d }, edge };
+  })();
+  const AXIS = "Boston’s share in its metro", MAP_F = .6;
+
+  let rows = null, list = null, idx = null, M = null, SH = 0;
+  function data(){
+    if (rows) return true;
+    const D = window.WF && window.WF.data; if (!D || !D.rows || !D.M || !D.A) return false;
+    rows = D.rows.map(r => ({ code: r.code, short: r.short, sector: r.sector, jobs: r.jobs, msaJobs: r.msaJobs, share: r.msaJobs ? r.jobs / r.msaJobs : 0 }));
+    list = rows.slice().sort((a, b) => b.share - a.share); idx = {}; list.forEach((r, i) => { idx[r.code] = i; });
+    M = D.M; SH = D.A.jobs / D.M.jobs;
+    return true;
+  }
+
+  const svg = d3.select(svgEl), ease = d3.easeCubicInOut;
+  const gHot = svg.append("g"), gMw = svg.append("g"), gM = gMw.append("g"), gUnder = svg.append("g"), gBlk = svg.append("g"), gCw = svg.append("g"), gC = gCw.append("g"),
+    gOver = svg.append("g"), gLabS = svg.append("g");
+  if (GEO){ gM.append("path").attr("class", "bm-metro").attr("d", GEO.dM); gC.append("path").attr("class", "bm-city").attr("d", GEO.dC); }
+  [gHot, gMw, gCw, gUnder].forEach(g => g.style("pointer-events", "none"));
+  const T = (sel, dur, delay, name) => { sel.interrupt(name); return reduced() || !dur ? sel : sel.transition(name).duration(dur).delay(delay || 0).ease(ease); };
+  const show = (g, on) => g.interrupt().attr("opacity", on ? 1 : 0);
+  const setBox = (sel, f) => sel.attr("x", d => f(d).x).attr("y", d => f(d).y).attr("width", d => Math.max(0, f(d).w)).attr("height", d => Math.max(0, f(d).h));
+  const tf = p => "translate(" + p.x + "," + p.y + ") scale(" + p.s + ")";
+  const cityBox = p => ({ x: p.x + GEO.bb.x0 * p.s, y: p.y + GEO.bb.y0 * p.s, w: (GEO.bb.x1 - GEO.bb.x0) * p.s, h: (GEO.bb.y1 - GEO.bb.y0) * p.s });
+
+  /* laid out to the frame's own width, in px, so the type is the page's at any size: the locator and its numbers in a
+     column at the left and the bars beside it; on a phone the locator is a strip over the bars */
+  function layout(){
+    const w = Math.max(240, Math.round(host.clientWidth || 0)), narrow = w < 600, n = list.length, map = !!GEO;
+    TG = Math.max(1, parseFloat(getComputedStyle(host).getPropertyValue("--mi-s")) || 1);
+    const kU = Math.max(.8, w / 880), o = { w, narrow, n };
+    const nameW = d3.max(list, r => tw(r.short, 13)) + 2;
+    if (narrow){
+      /* a phone's band is short: the map stands in the names' column, beside the bars' head, so it costs the band a
+         few pixels over that head and no more */
+      const mh = 62, s = map ? mh / GEO.H : 1;
+      o.gap = 8; o.labW = Math.round(Math.min(w * .4, nameW)); o.x0 = o.labW + o.gap; o.x1 = w - 3; o.ticks = [0, .5, 1];
+      o.PS = { x: Math.max(2, Math.round((o.labW - (map ? GEO.W * s : 0)) / 2)), y: 2, s };
+      o.top = map ? 70 : 52; o.axY = o.top - 40; o.ruleY = o.top - 33; o.tickY = o.top - 13; o.gridY = o.top - 8; o.rh = 16; o.bh = 11; o.rowX = 0;
+    } else {
+      /* the head of the bars before these, in their units: the axis's words on 16 of 880, the rule on 26, the ticks on
+         48, the grid from 54, the first row on 62 */
+      const hu = Math.max(TG, Math.min(kU, 1.5));
+      o.top = Math.round(62 * hu); o.axY = Math.round(o.top - 46 * hu); o.ruleY = Math.round(o.top - 36 * hu) + .5; o.tickY = Math.round(o.top - 14 * hu); o.gridY = Math.round(o.top - 8 * hu);
+      /* the rows as the bars before these (21 units of 880), as far as the screen's height lets the frame stand whole:
+         the page keeps 300px for its bar, the sentence and the key, the presenter 230 */
+      const room = innerHeight - (document.documentElement.classList.contains("is-presenting") ? 230 : 300);
+      o.rh = Math.max(17 * TG, Math.min(21 * kU, (room - o.top) / n)); o.bh = Math.max(11, Math.round(o.rh * 2 / 3));
+      /* the bars run to the frame's edge, less half of the last tick's words */
+      o.x1 = Math.round(w - tw("100%", 13, 500) / 2 - 2); o.gap = Math.round(22 * Math.min(1, kU));
+      /* the map is a picture of where Boston is and adds no number (Nil, 2026-12-08: "the map doesn't need to be that
+         big ... it's just a representation"), so it is MAP_F of the rows' height (three fifths: 260px beside 20 rows at
+         1440 by 900, where Boston's own shape is still wide enough to take the blocks), at the middle of the rows, on the
+         frame's left edge as the sentence over it and the key under; smaller where the bars would keep under a third of
+         the frame (220px at least) beside the names in full. Its two names stand to its right on one edge, each at the end
+         of a line from its shape, clear of the metro's outline: the metro's a fifth of the way down, the city's at the
+         city (Nil: "label the Boston Metro like how you label Boston") */
+      const foot = o.top + n * o.rh - (o.rh - o.bh) / 2, rowsH = foot - o.top, barMin = Math.max(220, Math.round(.34 * w));
+      const fit = mh => { const s = mh / GEO.H, yM = GEO.H * .2, yC = (GEO.bb.y0 + GEO.bb.y1) / 2, band = 9 * TG / s;
+        const labX = Math.round(Math.max(GEO.edge(yM - band, yM + band) * s + 8, GEO.edge(yM, yM) * s + 3 + 14 + 5, GEO.edge(yC - band, yC + band) * s + 8, GEO.bb.x1 * s + 4 + 14 + 5));
+        return { mh, s, yM, yC, labX, locW: Math.round(Math.max(GEO.W * s, labX + tw("Boston Metro", 13, 600)) + 26) }; };
+      let g = { mh: 0, s: 1, locW: 0 };
+      if (map) for (let mh = Math.round(rowsH * MAP_F); ; mh -= 8){ g = fit(Math.max(120, mh)); if (mh <= 120 || o.x1 - g.locW - o.gap - nameW >= barMin) break; }
+      o.PS = { x: 0, y: Math.round(o.top + (rowsH - g.mh) / 2), s: g.s }; o.labX = g.labX; o.locW = g.locW;
+      if (map){ o.mY = Math.round(o.PS.y + g.yM * g.s); o.mX = GEO.edge(g.yM, g.yM) * g.s + 3; }
+      /* the names in full where the bars keep 220px; under that the names are cut, as the bars before these cut theirs */
+      o.labW = Math.round(Math.max(96, Math.min(nameW, o.x1 - o.locW - o.gap - 220))); o.x0 = o.locW + o.labW + o.gap; o.rowX = Math.max(0, o.locW - 8);
+      o.ticks = o.x1 - o.x0 < 300 ? [0, .5, 1] : [0, .25, .5, .75, 1];
+    }
+    o.h = Math.round(o.top + n * o.rh + 6);
+    const y = i => o.top + i * o.rh, x = v => o.x0 + v * (o.x1 - o.x0);
+    o.x = x; o.by = r => y(idx[r.code]) + (o.rh - o.bh) / 2; o.ty = r => y(idx[r.code]) + o.rh / 2 + 4.5 * TG;
+    o.target = r => ({ x: o.x0, y: o.by(r), w: Math.max(2, (o.x1 - o.x0) * r.share), h: o.bh });
+    return o;
+  }
+
+  let L = null, blk = null, shown = false, playing = false, timers = [], lw = 0, hotCode = null, playArg = null, playAt = 0;
+  const later = (f, ms) => { timers.push(setTimeout(f, ms)); };
+  function cut(){ timers.forEach(clearTimeout); timers = [];
+    [gMw, gCw, gUnder, gOver, gLabS].forEach(g => g.interrupt());
+    if (blk) blk.interrupt("move").interrupt("fade"); }
+  /* everything the beat shows, drawn for the layout and left for the move to bring in */
+  function build(){
+    svg.attr("width", L.w).attr("height", L.h).attr("viewBox", "0 0 " + L.w + " " + L.h);
+    [gHot, gUnder, gOver, gLabS].forEach(g => g.selectAll("*").remove()); hotCode = null;
+    const foot = L.top + L.n * L.rh - (L.rh - L.bh) / 2 + 2;
+    L.ticks.forEach(v => { gUnder.append("line").attr("class", v ? "bm-grid" : "bm-base").attr("x1", L.x(v)).attr("x2", L.x(v)).attr("y1", L.gridY).attr("y2", foot);
+      gUnder.append("text").attr("class", "bm-tick").attr("x", L.x(v)).attr("y", L.tickY).attr("text-anchor", L.narrow && v === 1 ? "end" : L.narrow && v === 0 ? "start" : "middle").text(pc(v)); });
+    gUnder.append("text").attr("class", "bm-axis").attr("x", L.x0).attr("y", L.axY).text(AXIS);
+    gUnder.append("line").attr("class", "bm-rule").attr("x1", L.x0).attr("x2", L.x1).attr("y1", L.ruleY).attr("y2", L.ruleY);
+    gUnder.selectAll("rect").data(list, r => r.code).join("rect").attr("fill", r => pale(r.sector)).attr("x", L.x0).attr("y", L.by).attr("width", L.x1 - L.x0).attr("height", L.bh);
+    const row = gOver.selectAll("g").data(list, r => r.code).join("g");
+    row.append("text").attr("class", "bm-rlab").attr("x", L.x0 - L.gap).attr("y", L.ty).attr("text-anchor", "end").text(r => cutTo(r.short, L.labW));
+    row.append("text").attr("class", "bm-pct").attr("x", r => Math.min(L.x(r.share) + 8, L.x1 - tw(pc(r.share), 13) - 4)).attr("y", L.ty).text(r => pc(r.share));
+    blk = gBlk.selectAll("rect").data(list, r => r.code).join("rect").attr("class", "bm-blk").attr("fill", r => colourOf(r.sector));
+    if (!GEO) return;
+    gM.attr("transform", tf(L.PS)); gC.attr("transform", tf(L.PS));
+    const bS = cityBox(L.PS), cyS = bS.y + bS.h / 2;
+    if (!L.narrow){
+      /* each place's name at the end of a line from its shape, in the shape's colour */
+      const name = (k, x, y, t) => { gLabS.append("path").attr("class", "bm-lead bm-lead--" + k).attr("d", "M" + x.toFixed(1) + " " + y + "H" + (L.labX - 5));
+        gLabS.append("text").attr("class", "bm-geo bm-geo--" + k).attr("x", L.labX).attr("y", y + 4.5 * TG).text(t); };
+      name("metro", L.mX, L.mY, "Boston Metro"); name("city", bS.x + bS.w + 4, Math.round(cyS), "Boston");
+    }
+  }
+  const REPLAY = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1M2.5 2.5v3h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Play again';
+  /* the words beside the figure (Nil, 2026-12-08): the share is read from the data, and each sector they name stands on
+     its bar's colour, in the ink where the colour is light and in white where it is dark, as the treemap's names do */
+  function say(){
+    document.querySelectorAll("#page-export-basket [data-bm-share]").forEach(el => { el.textContent = pc(SH); });
+    document.querySelectorAll("#page-export-basket .bm-sec[data-code]").forEach(el => { const r = rows.find(d => d.code === el.dataset.code); if (!r) return;
+      const c = d3.rgb(colourOf(r.sector)), lin = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+      el.style.background = c.formatHex(); el.classList.toggle("is-dark", .2126 * lin(c.r) + .7152 * lin(c.g) + .0722 * lin(c.b) < .3); });
+  }
+  /* the sentence says what is drawn, never the finding (Nil, 2026-12-07); the places in it keep the sentence's colour */
+  function words(){
+    titleEl.innerHTML = '<span class="mc-place">Boston</span>’s share of <span class="mc-place">Boston Metro</span>’s ' + fmt(M.jobs) + ' jobs by sector, in 2023';
+    keyEl.innerHTML = '<li><i class="bm-k-in" aria-hidden="true"></i>In Boston</li><li><i class="bm-k-rest" aria-hidden="true"></i>Elsewhere in Boston Metro</li>';
+    playBtn.innerHTML = REPLAY; playBtn.hidden = !GEO;
+    say();
+    playBtn.setAttribute("aria-label", "Play again: Boston’s jobs go into its outline on the metro’s map, then come out as a bar for each sector");
+    svgEl.setAttribute("aria-label", "Boston holds " + pc(SH) + " of Boston Metro’s " + fmt(M.jobs) + " jobs" +
+      ". Its share of the metro’s jobs in each sector, the largest first: " + list.map(r => r.short.toLowerCase() + " " + pc(r.share)).join(", ") + ".");
+  }
+  /* the beat as it stands once played: the locator, its two numbers and every sector's bar */
+  function draw(){
+    if (!data()) return;
+    cut(); playing = false; playArg = null; tipHide(); L = layout(); lw = L.w; build(); words();
+    show(gMw, !!GEO); show(gCw, !!GEO); show(gLabS, !!GEO); show(gUnder, 1); show(gOver, 1);
+    blk.call(setBox, L.target).attr("opacity", 1); keyOn(true);
+  }
+  /* where the blocks start: beat 4's own, as they stood on screen (hand, in client px), or its tiling drawn to this frame */
+  function starts(hand){
+    const sr = svgEl.getBoundingClientRect(), sc = sr.width / L.w || 1, box = {};
+    if (hand) Object.keys(hand).forEach(c => { const b = hand[c]; box[c] = { x: (b.x - sr.left) / sc, y: (b.y - sr.top) / sc, w: b.w / sc, h: b.h / sc }; });
+    else { const root = d3.hierarchy({ children: d3.groups(rows, d => d.sector).map(([sector, children]) => ({ sector, children })) }).sum(d => d.code ? d.jobs : 0).sort((a, b) => b.value - a.value);
+      d3.treemap().tile(d3.treemapSquarify.ratio(1)).size([L.w, L.h]).paddingInner(3).round(true)(root);
+      root.leaves().forEach(n => { const w = n.x1 - n.x0, h = n.y1 - n.y0; if (w >= 4 && h >= 4) box[n.data.code] = { x: n.x0, y: n.y0, w, h }; }); }
+    const bs = Object.keys(box).map(c => box[c]);
+    const X0 = d3.min(bs, b => b.x), Y0 = d3.min(bs, b => b.y), W0 = (d3.max(bs, b => b.x + b.w) - X0) || 1, H0 = (d3.max(bs, b => b.y + b.h) - Y0) || 1;
+    /* a sector too small for a block (agriculture, mining) waits in the middle, without a size */
+    const at = r => box[r.code] || { x: X0 + W0 / 2, y: Y0 + H0 / 2, w: 0, h: 0 };
+    return { at, into: bb => r => { const b = at(r); return { x: bb.x + (b.x - X0) / W0 * bb.w, y: bb.y + (b.y - Y0) / H0 * bb.h, w: b.w / W0 * bb.w, h: b.h / H0 * bb.h }; } };
+  }
+  /* the move. from: "hand" beat 4's blocks carried over, "tree" its tiling put up first (Play again), "map" the map alone
+     (the way in when beat 4 stood as a ranking, with no blocks to carry). The blocks go into Boston on the small map,
+     and come out of it as the bars; then the bars' words */
+  function play(from, hand){
+    if (!data()) return;
+    if (!GEO){ draw(); return; }
+    cut(); tipHide(); L = layout(); lw = L.w; build(); words(); playing = true; keyOn(false);
+    if (!playArg || playArg.from !== from || playArg.hand !== hand){ playArg = { from, hand }; playAt = performance.now(); }
+    [gMw, gCw, gUnder, gOver, gLabS].forEach(g => show(g, 0));
+    const S = starts(from === "hand" ? hand : null), bS = cityBox(L.PS);
+    blk.call(setBox, S.at).attr("opacity", from === "hand" ? 1 : 0);
+    if (reduced()){   /* no motion: the treemap a moment, then the bars, each put up whole */
+      blk.attr("opacity", 1); later(() => { if (shown) draw(); }, 1400); return; }
+    const t0 = from === "tree" ? 700 : 0, tOut = from === "map" ? 900 : t0 + 1700;
+    if (from === "tree") T(blk, 250, 0, "fade").attr("opacity", 1);
+    T(gMw, 500, t0 + 200).attr("opacity", 1);
+    if (from !== "map") T(blk, 1100, t0 + 150, "move").call(setBox, S.into(bS));
+    T(gCw, 300, from === "map" ? 400 : t0 + 1250).attr("opacity", 1);
+    T(gUnder, 500, tOut - 250).attr("opacity", 1); T(gLabS, 400, tOut).attr("opacity", 1);
+    later(() => { blk.interrupt("move").interrupt("fade").call(setBox, S.into(bS)).attr("opacity", 1);
+      blk.transition("move").delay(r => idx[r.code] * 28).duration(1000).ease(ease).call(setBox, L.target); }, tOut);
+    T(gOver, 400, tOut + 1400).attr("opacity", 1);
+    later(() => keyOn(true), tOut + 1400);
+    later(() => { playing = false; playArg = null; if (shown && host.clientWidth && Math.round(host.clientWidth) !== L.w) draw(); }, tOut + 1000 + L.n * 28 + 450);
+  }
+  playBtn.addEventListener("click", () => { playArg = null; play("tree"); });
+  /* the way back from beat 6 (2026-12-08): its net bars, read off the screen before they are put away (hand: a box, its
+     colour and its name's right end to a sector), run back to this beat's bars in one move of a second, each to its row
+     here and to its sector's colour, its name with it; the map fades in beside them, the tracks and the axis as the
+     bars come home, and the shares at the end. The same sectors, so a reader can follow one both ways */
+  function back(hand){
+    if (!data()) return;
+    cut(); tipHide(); L = layout(); lw = L.w; build(); words(); playing = true; keyOn(false);
+    playArg = { from: "back", hand }; playAt = performance.now();
+    const sr = svgEl.getBoundingClientRect(), sc = sr.width / L.w || 1, at = {}, T1 = 1000;
+    list.forEach(r => { const b = hand[r.code]; at[r.code] = b ? { x: (b.x - sr.left) / sc, y: (b.y - sr.top) / sc, w: b.w / sc, h: b.h / sc, fill: b.fill, nx: b.nx == null ? null : (b.nx - sr.left) / sc } : null; });
+    [gMw, gCw, gUnder, gLabS].forEach(g => show(g, 0)); show(gOver, 1);
+    blk.attr("opacity", 1).each(function(r){ const a = at[r.code], t = L.target(r), el = d3.select(this);
+      if (a) el.attr("x", a.x).attr("y", a.y).attr("width", a.w).attr("height", a.h).attr("fill", a.fill || colourOf(r.sector)); else el.call(setBox, () => t);
+      el.transition("move").duration(T1).ease(ease).attr("x", t.x).attr("y", t.y).attr("width", t.w).attr("height", t.h).attr("fill", colourOf(r.sector)); });
+    gOver.selectAll(".bm-rlab").each(function(r){ const a = at[r.code], el = d3.select(this), x1 = +el.attr("x"), y1 = +el.attr("y"); if (!a || a.nx == null) return;
+      el.attr("x", a.nx).attr("y", a.y + a.h / 2 + 4.5 * TG).transition("move").duration(T1).ease(ease).attr("x", x1).attr("y", y1); });
+    gOver.selectAll(".bm-pct").attr("opacity", 0).transition("move").delay(T1 - 100).duration(300).attr("opacity", 1);
+    /* the map first, beside the bars as they travel; the tracks and the axis once the bars are nearly home */
+    T(gMw, 400, 250).attr("opacity", 1); T(gCw, 300, 400).attr("opacity", 1); T(gLabS, 300, 550).attr("opacity", 1); T(gUnder, 350, T1 - 300).attr("opacity", 1);
+    later(() => keyOn(true), T1 - 200);
+    later(() => { playing = false; playArg = null; if (shown && host.clientWidth && Math.round(host.clientWidth) !== L.w) draw(); }, T1 + 450);
+  }
+
+  /* the card, as the bars before these had it: the sector's head, its jobs in the metro, then the bar's two parts */
+  const CTP = window.CityTreemaps && window.CityTreemaps.cursorTipPos;
+  const tRow = (k, v, mark) => '<dt>' + (mark || "") + k + '</dt><dd>' + v + '</dd>';
+  const tGrid = (list, ruled) => '<dl class="tip-grid' + (ruled ? ' tip-grid--ruled' : '') + '">' + list.join("") + '</dl>';
+  const tSh = t => ' <span class="tip-sh">' + t + '</span>';
+  function cardHtml(r){
+    const c = colourOf(r.sector), p = Math.round(r.share * 100);
+    return '<div class="tip-target"><i style="background:' + c + '"></i><b>' + esc(r.sector) + '</b></div>' +
+      '<div class="tip-head"><strong>' + esc(r.short) + ' <span class="tip-code">(2-digit)</span></strong></div>' +
+      tGrid([tRow("Jobs in Boston Metro", fmt(r.msaJobs))]) +
+      tGrid([tRow("In Boston", fmt(r.jobs) + tSh(p + "%"), '<i class="tip-sw" style="background:' + c + '"></i>'),
+        tRow("Elsewhere in Boston Metro", fmt(Math.max(0, r.msaJobs - r.jobs)) + tSh((100 - p) + "%"), '<i class="tip-sw" style="background:' + pale(r.sector) + '"></i>')], true);
+  }
+  function tipHide(){ tip.hidden = true; if (hotCode != null){ hotCode = null; gHot.selectAll("*").remove(); gOver.selectAll(".bm-rlab").classed("is-hot", false); } }
+  function tipAt(e){
+    if (!L || playing || !shown){ tipHide(); return; }
+    const sr = svgEl.getBoundingClientRect(), sc = sr.width / L.w || 1, x = (e.clientX - sr.left) / sc, y = (e.clientY - sr.top) / sc, i = Math.floor((y - L.top) / L.rh), r = list[i];
+    if (!r || y < L.top || x < L.rowX){ tipHide(); return; }
+    if (hotCode !== r.code){ hotCode = r.code; tip.innerHTML = cardHtml(r);
+      gHot.html('<rect class="mc-hot-band" x="' + L.rowX + '" y="' + (L.top + i * L.rh) + '" width="' + (L.w - L.rowX) + '" height="' + L.rh + '"/>');
+      gOver.selectAll(".bm-rlab").classed("is-hot", d => d.code === r.code); }
+    tip.hidden = false; if (CTP) CTP(e, host.querySelector(".mc-plot"), tip);
+  }
+  svgEl.addEventListener("pointermove", tipAt);
+  /* a tap has no hover: it shows the card, a tap off the chart lets it go */
+  svgEl.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") tipAt(e); });
+  document.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse" && !svgEl.contains(e.target)) tipHide(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") tipHide(); });
+  svgEl.addEventListener("pointerleave", tipHide);
+
+  window.BM = {
+    /* beat 4's blocks as they stand on screen, a box to a sector in client px, read before the figure changes hands;
+       null when the treemap is not what stands there */
+    take(){ const out = {}; let n = 0;
+      document.querySelectorAll("#wfTreeSvg g.wf-tr-cell").forEach(g => { const bg = g.querySelector(".wf-tr-bg"), c = g.getAttribute("data-row"); if (!bg || !c) return;
+        const b = bg.getBoundingClientRect(); if (b.width < 1 || b.height < 1) return; out[c] = { x: b.left, y: b.top, w: b.width, h: b.height }; n++; });
+      return n >= 5 ? out : null; },
+    /* the bars as they stand on screen, for beat 6's own to start from (WF's hand-over, 2026-12-08): a box, its sector's
+       colour and its name's right end to a sector, in client px; under "@" the move's length and what this beat leaves
+       behind (the map, the tracks, the shares and the axis, copied with the type they are set in) for the next drawing
+       to fade out under its rows. null unless the bars stand still */
+    frame(){
+      if (!shown || playing || !L || !blk || reduced() || !data()) return null;
+      const sr = svgEl.getBoundingClientRect(); if (!sr.width || !sr.height) return null;
+      const o = {}; let n = 0;
+      blk.each(function(r){ const b = this.getBoundingClientRect(); if (b.height < 1) return; o[r.code] = { x: b.left, y: b.top, w: b.width, h: b.height, fill: colourOf(r.sector) }; n++; });
+      if (n < list.length) return null;
+      gOver.selectAll(".bm-rlab").each(function(r){ if (o[r.code]) o[r.code].nx = this.getBoundingClientRect().right; });
+      const nodes = [gMw, gUnder, gCw, gOver, gLabS].map(g => { const src = g.node(), c = src.cloneNode(true), a = src.querySelectorAll("text"), b = c.querySelectorAll("text");
+        a.forEach((t, i) => { const cs = getComputedStyle(t); b[i].style.fontSize = cs.fontSize; b[i].style.fontWeight = cs.fontWeight; b[i].style.fill = cs.fill; });
+        c.querySelectorAll(".bm-rlab").forEach(e => e.remove()); return c; });
+      o["@"] = { dur: 1000, names: true, under: { x: sr.left, y: sr.top, k: sr.width / L.w || 1, nodes } };
+      return o; },
+    /* from is the figure's state before: on the way in from the beats above the move plays, from beat 4's treemap with
+       its blocks; from the beat below its net bars (bars, read off the screen) run back to these; on a fresh load or
+       with reduced motion the bars stand at once */
+    show(from, hand, bars){
+      shown = true; cut(); host.style.visibility = "hidden";
+      requestAnimationFrame(() => { host.style.visibility = ""; if (!shown || !data()) return;
+        if (bars && from === 10 && !reduced()) back(bars);
+        else if (GEO && !reduced() && from >= 0 && from <= 8) play(hand ? "hand" : "map", hand); else draw(); });
+    },
+    hide(){ shown = false; cut(); playing = false; playArg = null; tipHide(); host.style.visibility = ""; },
+    /* for the checks: whether the move is running */
+    get playing(){ return playing; }
+  };
+  /* a new width: the bars are drawn again; while the move runs (the presenter fits its frame as a beat arrives) it
+     starts over at the new width if it had only begun, and gives way to the bars if not */
+  if (window.ResizeObserver) new ResizeObserver(() => { const w = Math.round(host.clientWidth || 0); if (!shown || !w || w === lw) return; lw = w;
+    if (playing && playArg && playArg.from !== "back" && performance.now() - playAt < 1500) play(playArg.from, playArg.hand); else draw(); }).observe(host);
+})();
+
+/* the section's control: the treemap's states 0 to 7, this figure's 8 to 11 (see the note above), storyline 2's
+   beat 4, state 12 (window.MC), and beat 5, state 13: since 2026-12-07 Boston in Boston Metro (window.BM) */
 (function(){
   const FIRST = 8, fig = document.getElementById("miFigure"), isMC = i => i >= 12 && i <= 15;
   if (!fig) return;
@@ -27256,18 +27792,25 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
   window.MI2 = {
     setStep(i){
       i = i | 0; const from = at; at = i;
-      const mc = isMC(i), admin = !mc && i >= FIRST;
-      /* scrolling on from Boston admin's stacked bars into beat 6 (2026-11-15): their boxes on screen, read before they are hidden */
-      const hand = i === 10 && (from === 13 || from === 15) && window.MC && window.MC.frame ? window.MC.frame() : null;
+      const mc = isMC(i), admin = !mc && i >= FIRST, bm = i === 13 && !!window.BM;
+      /* scrolling on from beat 4's treemap into beat 5 (2026-12-07): its blocks on screen, read before they are hidden */
+      const bmHand = bm && from === 8 ? window.BM.take() : null;
+      /* scrolling back from beat 6's net bars into beat 5 (2026-12-08): their boxes on screen, read before they are put away */
+      const bmBack = bm && from === 10 && window.WF && window.WF.bars6 ? window.WF.bars6() : null;
+      /* scrolling on into beat 6 from beat 5's bars (2026-12-08), or from Boston admin's stacked bars (2026-11-15): their
+         boxes on screen, read before they are hidden */
+      const hand = i !== 10 ? null : (from === 13 && window.BM && window.BM.frame && window.BM.frame()) || ((from === 13 || from === 15) && window.MC && window.MC.frame ? window.MC.frame() : null);
       fig.classList.toggle("is-mclust", mc);
+      fig.classList.toggle("is-bm", bm);
       fig.classList.toggle("is-admin", admin);
-      if (!mc && window.MC) window.MC.hide();
+      if ((!mc || bm) && window.MC) window.MC.hide();
+      if (!bm && window.BM) window.BM.hide();
       if (mc){
         const vb = fig.querySelector(".tradable-viz-wrapper"); if (vb) vb.style.height = "";
         if (fig.dataset.capfold) delete fig.dataset.capfold;
         if (window.WF) window.WF.stand();
         fig.dataset.step = String(i);
-        if (window.MC) window.MC.show(i, from);
+        if (bm) window.BM.show(from, bmHand, bmBack); else if (window.MC) window.MC.show(i, from);
       } else if (admin){
         /* the ranking sets the wrapper's height by hand; the admin figure takes its own */
         const vb = fig.querySelector(".tradable-viz-wrapper"); if (vb) vb.style.height = "";
