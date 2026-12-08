@@ -4043,12 +4043,13 @@
         rankIdx: new Map(ranked.map(d => [d.name, rankOfAll.get(d.name)])),
         pos: new Map(ranked.map((d, i) => [d.name, i])),       /* the order on screen, which sorting changes */
         rankRow: new Map(ranked.map(d => [d.name, d])),
-        /* the axis and the bars start at 0 (2026-10-04, from
-           peer-mark-sketches.html, option 1), so a peer rate under the
-           national one - most of them, for these industries - falls inside
-           the plot; 1x, the national rate, is a line of its own */
+        /* the third beat's axis and bars start at 1x, the national rate (2026-12-08, Nil: "start the graph from 1x
+           and delete the national average"): every industry in its pool stands over 1x, so a bar is how far the
+           metro is past the nation. While a peer is on, the axis opens to 0 as it stood from 2026-10-04: most peer
+           rates for these industries fall under the national one (10 of the leading 14 averages) and would have
+           nowhere to stand. The whole mix's ranking (step 3, not shown) keeps its 0 */
         xr: d3.scaleLinear()
-          .domain([0, (d3.max(ranked, d => Math.max(d.rca, d.peerRate || 0, ...cityVals(d).map(v => v || 0))) || 2) * 1.06])
+          .domain([among && !peerAvg && !peerOn.size ? 1 : 0, (d3.max(ranked, d => Math.max(d.rca, d.peerRate || 0, ...cityVals(d).map(v => v || 0))) || 2) * 1.06])
           .range([ml + 12, right]),
         /* against the peers: how far the metro's rate is ahead of theirs,
            in the concentration view's own unit and on its own linear axis
@@ -4145,8 +4146,8 @@
         ? { box: posSplit.get(d.name) || allSpot(d), fill: GREY, op: 0, rx: 0 }
         : sortKey === "gap"
           ? { box: gapBox(R1, d.row, R1.pos.get(d.name)), fill: leadFill(d.row), op: 1, rx: 0 }
-          : { box: { x: xr(0), y: rowY(R1.pos.get(d.name), R1) - BAR_H / 2,
-                     w: Math.max(2, xr(d.row.rca) - xr(0)), h: BAR_H },
+          : { box: { x: xr.range()[0], y: rowY(R1.pos.get(d.name), R1) - BAR_H / 2,
+                     w: Math.max(2, xr(d.row.rca) - xr.range()[0]), h: BAR_H },
               fill: d.rank < 3 ? TEAL : MUTED, op: 1, rx: 0 },
       /* the three clusters by tradability, the most tradable on the left */
       4: d => !secShown(d) || !inFocus(d) || !tierShown(d) ? { box: clusterSpot(d), fill: clusterFill(d), op: 0, rx: 0 }
@@ -4184,8 +4185,8 @@
         : sortKey === "gap"
           ? { box: gapBox(R2, d.row2, R2.pos.get(d.name)), fill: leadFill(d.row2),
               op: 1, rx: 0, delay: arriving ? 300 : 0 }
-          : { box: { x: R2.xr(0), y: rowY(R2.pos.get(d.name), R2) - bhOf(R2) / 2,
-                     w: Math.max(2, R2.xr(d.row2.rca) - R2.xr(0)), h: bhOf(R2) },
+          : { box: { x: R2.xr.range()[0], y: rowY(R2.pos.get(d.name), R2) - bhOf(R2) / 2,
+                     w: Math.max(2, R2.xr(d.row2.rca) - R2.xr.range()[0]), h: bhOf(R2) },
               fill: d.rank2 < 3 ? TEAL : MUTED, op: 1, rx: 0, delay: arriving ? 300 : 0 }
     };
 
@@ -4422,6 +4423,12 @@
       A.append("text").attr("class", "mi-colhead")
         .attr("x", TC_R).attr("y", HEAD_Y).attr("text-anchor", "end").text("Tradability");
     }
+    /* an axis name: the longest of its wordings that fits the rule it stands on. Measured as drawn; where the page is
+       still hidden and the drawing reads nought, by the canvas at the name's 14px */
+    function axName(t, names, room){
+      names.some(s => { t.text(s); const n = t.node(), w = n.getComputedTextLength ? n.getComputedTextLength() : 0;
+        return (w || textW(s, 100, 600) / 100 * fsUnits() * 14 / 13) <= room; });
+    }
     function headRules(A, plotL, plotEnd, tier){
       const y = HEAD_RULE_Y;
       /* one rule under each column, and nothing between them: the breaks in
@@ -4440,9 +4447,11 @@
       /* the rows carry the mode, so the score's track stands down under
          the words without touching the first ranking's rows */
       G.classed("is-tier", tierMode);
-      /* 0, where the bars start, and the even steps above it */
+      /* where the bars start (1x, or 0 while a peer is on), and the even steps above it. 1x is a step like the rest:
+         the dashed line that ran down the rows to the name "National rate" (2026-12-04) is gone (2026-12-08, Nil:
+         "start the graph from 1x and delete the national average") */
       const yEnd = MT + spanOf(R) * rhOf(R), rh = rhOf(R), bh = bhOf(R);
-      A.selectAll("g.mi-tick").data([0].concat(R.xr.ticks(5).filter(t => t >= 2))).join("g")
+      A.selectAll("g.mi-tick").data((R.xr.domain()[0] >= 1 ? [1] : [0, 1]).concat(R.xr.ticks(5).filter(t => t >= 2))).join("g")
         .attr("class", "mi-tick")
         .call(g => g.append("line").attr("class", "mi-grid")
           .attr("x1", d => R.xr(d)).attr("x2", d => R.xr(d))
@@ -4450,28 +4459,12 @@
         .call(g => g.append("text").attr("class", "mi-ticklab")
           .attr("x", d => R.xr(d)).attr("y", TICK_Y).attr("text-anchor", "middle")
           .text(d => d === 0 ? "0" : d + "\u00d7"));
-      /* 1x, the national rate: every industry here stands beyond it, and the
-         peers' marks fall either side of it, so it is the line the chart is
-         read against - darker than the grid, carried past the rows, named */
-      const nx = R.xr(1);
-      /* 2026-12-04, Nil: "better label the national ave line, you can use an additional arrow or line or get the
-         label closer". The line stopped under the last row and its name stood a row lower, off to the side, in the
-         soft grey of a note. Now the line itself runs down to its name, which stands against the line's foot in
-         the line's own ink: one mark from the 1x over the rows to the words under them */
-      const natY = R === R2 ? footLine(R) : yEnd + 18;
-      /* drawn in the rows' layer, over the bars, on a white edge, so it
-         reads across the dark ones too */
-      [["mi-nation-halo"], ["mi-nation"]].forEach(([cls]) => G.append("line").attr("class", cls)
-        .attr("x1", nx).attr("x2", nx).attr("y1", GRID_TOP - 6).attr("y2", natY + 0.3 * fsUnits()));
-      /* the rows' layer stays up under the peers order, so the line is put away there by hand */
-      R.nation = G.selectAll(".mi-nation, .mi-nation-halo");
-      A.append("text").attr("class", "mi-ticklab mi-nation-tick")
-        .attr("x", nx).attr("y", TICK_Y).attr("text-anchor", "middle").text("1\u00d7");
-      A.append("text").attr("class", "mi-nation-lab mi-nation-lab--line")
-        .attr("x", nx + 7).attr("y", natY).text("National rate");
-      A.append("text").attr("class", "mi-axname")
-        .attr("x", R.ml + 12).attr("y", HEAD_Y)
-        .text("Times more specialized");
+      /* the axis says where and against what (2026-12-08, Nil: "make the label more user friendly, like times more
+         specialized in where from what?"): the metro by name, against the US. A shorter rule takes shorter words, and
+         a frame the drawing pans in counts only the part in view, so the name is whole before any panning */
+      axName(A.append("text").attr("class", "mi-axname").attr("x", R.ml + 12).attr("y", HEAD_Y),
+        ["Times more specialized in " + cityName + " Metro than in the US", "Times more specialized than the US", "Times more specialized"],
+        Math.min(plotR(tierMode), fig.dataset.pan === "1" && vizWrap ? vizWrap.clientWidth / scaleNow() - 4 : Infinity) - R.ml - 12);
       /* the jobs column: its head, and each row's count at the right edge */
       A.append("text").attr("class", "mi-colhead")
         .attr("x", JOBS_R).attr("y", HEAD_Y).attr("text-anchor", "end").text("Jobs");
@@ -4687,7 +4680,6 @@
       const val = R.row.select(".mi-val");
       val.text(d => gap ? (gapOf(d) == null ? "No value" : fmtLead(gapOf(d))) : d.rca.toFixed(1) + "\u00d7");
       placePeers(R, animate);
-      if (R.nation) t(R.nation).style("opacity", gap ? 0 : 1);
     }
     /* The peers' marks and the row's value, wherever the order or the switches put them. Under the peers order
        the average is the 0 line, so its tick stands down and a city stands at its own lead over that average.
@@ -7589,11 +7581,12 @@
       if (id === "avg"){ if (peerAvg === on) return; peerAvg = on; }
       else { if (!PEER_CITIES.some(c => c.id === id) || peerOn.has(id) === on) return; if (on) peerOn.add(id); else peerOn.delete(id); }
       syncPeers();
-      /* a city standing further out than the axis reaches gives the ranking a new scale, drawn again at
-         once; otherwise only the marks move */
+      /* the first peer on opens the axis to 0 and the last one off brings it back to 1x, and a city standing
+         further out than the axis reaches gives the ranking a new scale: drawn again at once, the bars travelling
+         to their new lengths where the start moved; otherwise only the marks move */
       const same = (a, b) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9;
-      const fresh = id === "avg" ? null : ranking(rankPool(), true);
-      if (fresh && rebuildR2Ref && !(same(fresh.xr.domain(), R2.xr.domain()) && same(fresh.xg.domain(), R2.xg.domain()))) rebuildR2Ref(false);
+      const fresh = ranking(rankPool(), true);
+      if (fresh && rebuildR2Ref && !(same(fresh.xr.domain(), R2.xr.domain()) && same(fresh.xg.domain(), R2.xg.domain()))) rebuildR2Ref(fresh.xr.domain()[0] !== R2.xr.domain()[0]);
       else placePeers(R2, false);
       placePeers(R1, false);
     }
