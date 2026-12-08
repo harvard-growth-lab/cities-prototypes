@@ -5665,10 +5665,8 @@
     });
 
     const colorEl = document.getElementById(p + "Color");
-    /* the complexity rank in the first beat's text (and, where a section
-       still has one, its complexity explainer) */
-    const complexityBits = [p + "RankCard", p + "ComplexityInfo"]
-      .map(id => document.getElementById(id)).filter(Boolean);
+    /* the first beat's complexity rank opened here while the map was
+       coloured by complexity; since 2026-12-08 it stands in the beat's words */
     function setColorBy(c){
       colorBy = c === "complexity" ? "complexity" : "sector";
       fig.dataset.color = colorBy;
@@ -5677,17 +5675,6 @@
          reader with a filtered map and nothing to undo it, the sectors come
          back as the key leaves */
       if (colorBy === "complexity" && secFiltered() && resetSec) resetSec();
-      /* those show only while the first beat is coloured by complexity. They
-         are only touched on that beat: showing or hiding them in a beat above
-         the reader would shift the page under them. They open and close in
-         place, so the centred text re-settles smoothly rather than jumping,
-         and while closed they leave the tab order and the reading order */
-      if (step === 0 || step < 0) complexityBits.forEach(el => {
-        const off = colorBy !== "complexity";
-        el.classList.toggle("is-off", off);
-        el.setAttribute("aria-hidden", String(off));
-        el.inert = off;
-      });
       if (colorEl) colorEl.querySelectorAll(".seg-btn[data-color]").forEach(x => {
         const on = x.dataset.color === colorBy;
         x.classList.toggle("is-active", on);

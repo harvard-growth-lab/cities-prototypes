@@ -5638,8 +5638,6 @@
     :is(#page-export-basket, #ovWrap, #page-doing) .term::after{background-color:ButtonText;forced-color-adjust:none;}
   }
   :is(#page-export-basket, #ovWrap, #page-doing) .has-term-card{position:relative;}
-  /* the rank card clips its own growing; a term's card hanging from it is let out */
-  #page-export-basket #miRankCard.has-term-card{overflow:visible;}
   .term-card{
     position:absolute;z-index:30;display:block;width:300px;max-width:100%;padding:12px 14px 12px;
     background:var(--white);border:1px solid var(--border-strong);border-radius:8px;box-shadow:var(--shadow-md);
@@ -6191,6 +6189,10 @@
   #miFigure .wf-s-year{white-space:nowrap;}
   #miFigure.is-admin .wf-table{flex:none;margin-top:4px;}
   #miFigure.is-admin .mi-caption > :not(.wf-key){visibility:hidden;}
+  /* beat 6's net alone has no key (2026-12-08): the strip folds, and where there was one ("tall") the gap before it
+     goes too; the drawing takes their room (netRows). The first rule is written over beat 6's grid rule below */
+  #page-export-basket #miFigure.is-admin[data-step="10"][data-nokey]:not(.is-b4sk) .mi-caption{display:none;}
+  #page-export-basket #miFigure.is-admin[data-step="10"][data-nokey="tall"]:not(.is-b4sk) .tradable-viz-wrapper{margin-bottom:0;}
   #miFigure .wf-key{display:none;}
   /* a step larger and set off from the chart by a rule (2026-11-04, Nil: "make the legend bigger and more visible", beats 4 to 6) */
   #miFigure.is-admin .wf-key{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;margin:0;padding-top:10px;font-size:13px;line-height:1.35;color:var(--ink-soft);}   /* no rule above the key (2026-11-18, Nil) */
@@ -6260,7 +6262,6 @@
   #wfTip .tip-sw--cin{background:var(--flow-in-soft);box-shadow:inset 0 0 0 1px var(--flow-in);} #wfTip .tip-sw--cout{background:var(--flow-out-soft);box-shadow:inset 0 0 0 1px var(--flow-out);}
   /* beat 6's choice lives in its sentence as a blank (2026-11-16, Nil: "the toggle seems off - the location how it
      clutters, the long sentence"): "net" or "net, with both counts", beside the year's blank */
-  #miFigure #wfSentenceSk6 .wf-b6-pick{margin-right:0;}
   /* beat 6's key keeps inside the frame (2026-11-15): the strip under the drawing is as tall as the hidden sector key
      that holds it open or as this key, whichever is the taller (the two in one grid cell), so a key of more lines in a
      narrower frame grows the frame instead of running under its edge; and never under 58px, the key's two lines with
@@ -6674,7 +6675,14 @@
   .mi-gauge .wg-ghost{stroke:var(--ink);stroke-width:2.5;stroke-dasharray:4 3;}
   .mi-gauge .wg-ghost-halo{stroke:var(--white);stroke-width:6;stroke-linecap:round;opacity:0;transition:opacity .3s ease;}
   .mi-gauge .wg-ghost-halo.is-on{opacity:.9;}
-  .mi-gauge .wg-flows{grid-template-columns:26px auto auto minmax(0,1fr);margin-top:6px;}
+  /* the title with its class's icon, section 1's (2026-12-08, Nil: "bring the icon from the first section"). It keeps the
+     height of the most lines any sector's title takes (gFit) and stands in the middle of it, so Boston's one line has no
+     empty line under it ("there seems to be an unnecessary space below there") */
+  .mi-gauge .wg-who{display:flex;align-items:center;gap:8px;margin:8px 0 0;}
+  .mi-gauge .wg-who-ico{flex:none;width:24px;height:24px;}
+  /* the two counts under it, each with section 1's icon on the title icon's own column */
+  .mi-gauge .wg-flows{grid-template-columns:24px auto auto minmax(0,1fr);gap:4px 8px;height:auto;margin-top:8px;}
+  .mi-gauge .wg-ico{justify-self:center;width:18px;height:18px;color:var(--ink-soft);}
   .mi-gauge .wg-w{color:var(--ink);white-space:nowrap;}
   /* a full line's air above it, set off from the bars (2026-11-03, Nil: "have some regular space before Boston gains 81K") */
   .mi-gauge .wg-net{margin:14px 0 0;font-size:var(--t-note);line-height:1.3;color:var(--ink);}
@@ -7338,31 +7346,11 @@
   .mi-figure[data-step="6"][data-sort="gap"] .spec-key--gap{opacity:1;}
   .spec-key .sk-ahead{width:15px;height:11px;background:var(--teal);}
   .spec-key .sk-behind{width:15px;height:11px;background:var(--orange);}
-  /* ── the rank, as a standing figure ─────────────────────────────────
-     A track and a marker read as a control the reader could drag, which
-     this is not. The number does the work, set off by a teal rule and
-     carrying its caption in the same hue. */
-  .rank-strip{width:100%;margin:18px 0 4px;}
-  /* the rank card: the anchor card's grammar with the number as its figure */
-  .rank-card{gap:18px;padding:16px 20px 16px 18px;}
-  .rc-fig{flex:none;display:flex;flex-direction:column;align-items:center;min-width:64px;}
-  .rc-fig .rs-num{font-size:34px;}
-  .rc-of{display:none;}
-  .rc-sub{margin:6px 0 0;font-size:13px;color:var(--ink);}
-  /* the first beat's complexity pieces open and close in place, so the
-     centred text re-settles smoothly rather than jumping */
-  #miRankCard, #miComplexityInfo{max-height:900px;overflow:hidden;
-    transition:max-height .45s ease, opacity .3s ease, margin .45s ease, padding .45s ease, border-width .45s ease;}
-  #miRankCard.is-off, #miComplexityInfo.is-off{max-height:0;opacity:0;
-    margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0;border-width:0;}
-  @media (prefers-reduced-motion: reduce){ #miRankCard, #miComplexityInfo{transition:none;} }
-  .rs-head{display:flex;align-items:center;gap:12px;margin:0;}
-  .rs-num{
-    font-size:38px;font-weight:700;line-height:1;color:var(--teal);
-    letter-spacing:-.02em;font-variant-numeric:tabular-nums;
-  }
-  .rs-ord{font-size:19px;font-weight:700;margin-left:1px;}
-  .rs-of{font-size:14px;line-height:1.35;color:var(--teal);font-weight:600;}
+  /* beat 1's complexity rank, in its words since 2026-12-08: a podium (the rank card's, without its star, which
+     blurs at the type's size) in the text's ink and held to the number, and the rank in the sentences' heavier weight */
+  #page-export-basket .lede .mi-rank{font-weight:600;color:var(--teal);}      /* teal, Nil 2026-12-08: the icon takes it too */
+  #page-export-basket .lede .mi-rank-n{white-space:nowrap;}
+  #page-export-basket .lede .mi-rank-ico{display:inline-block;width:1.15em;height:1.15em;margin:0 .22em 0 .05em;vertical-align:-.2em;}
 
   /* the sector key: one row of swatches under the map, wrapping as needed */
   /* the key, after the reference: every sector in its fixed order, each an
@@ -9508,10 +9496,6 @@
          at a size that leaves the sentence a line it can hold */
       .anchor-card{gap:14px;padding:14px 14px 14px 12px;}
       .ac-ring{width:68px;height:68px;}
-      .rank-strip{margin:14px 0 4px;}
-      .rank-card{gap:12px;padding:14px;}
-      .rc-fig{min-width:52px;}
-      .rc-fig .rs-num{font-size:28px;}
 
       /* two specs meet on the scatters: one floors them at 660 and
          scrolls the block from 900 down, the other gives them the whole
@@ -9741,6 +9725,11 @@
   #ovWrap #ddFig .who-sc .sc-tick{font-weight:400;}
   #ovWrap #ddFig .who-sc :is(.sc-lab--here, .sc-zlab.is-here){font-size:14px;}
   #miFigure #miAdminSvg .ad-axt,#miFigure #miAdminSvg .ad-head{fill:var(--axis-ink);font-size:calc(var(--axis-title-size) * var(--mi-type, 1) * var(--mi-g, 1) / var(--k, 1));}
+  /* beat 6's two-line axis (2026-12-08): the axis title's size, the first line in its side's colour, the second soft */
+  #miFigure #miAdminSvg :is(.ad-axw, .ad-axs){font-size:calc(var(--axis-title-size) * var(--mi-type, 1) * var(--mi-g, 1) / var(--k, 1));}
+  #miFigure #miAdminSvg .ad-axw{font-weight:600;}
+  #miFigure #miAdminSvg .ad-axw--in{fill:var(--flow-in-text);} #miFigure #miAdminSvg .ad-axw--out{fill:var(--flow-out-text);}
+  #miFigure #miAdminSvg .ad-axs{font-weight:400;fill:var(--ink-soft);}
   #miFigure #miTreemapSvg .mi-axname,
   #miFigure #miTreemapSvg .mi-colhead:not(.mi-more-txt){fill:var(--axis-ink);font-size:calc(var(--axis-title-size) * var(--mi-type) * var(--mi-g) / var(--mi-s));}
   #miFigure #miTreemapSvg .mi-tradmenu:hover .mi-colhead,
@@ -9779,7 +9768,8 @@
 /* and ?voice=short (2026-12-01): section 1's Where does Boston Admin stand? in the takeaways' short sentences (the
    tables' ?table=band and ?table=lines went with their options the same day); ?b1map=wide, that beat's map as wide as the commuting beats' */
 /* and a fourth (2026-11-16): ?rest=frame|quiet|dash|faint, how "Neither live nor work in Boston" steps back in section 2's beat 4 */
-if (location.search){ const keep = [/[?&]b6=both\b/.test(location.search) ? "b6=both" : "", /[?&]deep=beats\b/.test(location.search) ? "deep=beats" : "", /[?&]dd=2\b/.test(location.search) ? "dd=2" : "", (location.search.match(/[?&](rest=(?:grey|frame|quiet|dash|faint))\b/) || [])[1] || "", /[?&]held=four\b/.test(location.search) ? "held=four" : "", /[?&]voice=long\b/.test(location.search) ? "voice=long" : "", /[?&]b1map=wide\b/.test(location.search) ? "b1map=wide" : "", (location.search.match(/[?&](view=[12345])\b/) || [])[1] || "", (location.search.match(/[?&](rows=(?:slider|dumbbell|table|v2))\b/) || [])[1] || ""].filter(Boolean);
+/* and ?b56=net (2026-12-08): section 2's beat 5 goes on to beat 6 in one move, not the two ways then the net */
+if (location.search){ const keep = [/[?&]b6=both\b/.test(location.search) ? "b6=both" : "", /[?&]deep=beats\b/.test(location.search) ? "deep=beats" : "", /[?&]dd=2\b/.test(location.search) ? "dd=2" : "", (location.search.match(/[?&](rest=(?:grey|frame|quiet|dash|faint))\b/) || [])[1] || "", /[?&]held=four\b/.test(location.search) ? "held=four" : "", /[?&]voice=long\b/.test(location.search) ? "voice=long" : "", /[?&]b1map=wide\b/.test(location.search) ? "b1map=wide" : "", (location.search.match(/[?&](view=[12345])\b/) || [])[1] || "", (location.search.match(/[?&](rows=(?:slider|dumbbell|table|v2))\b/) || [])[1] || "", /[?&]b56=net\b/.test(location.search) ? "b56=net" : ""].filter(Boolean);
   history.replaceState(null, "", location.pathname + (keep.length ? "?" + keep.join("&") : "") + location.hash); }</script>
 <script>/* ?colours=16, 11, 10 or 9 shows that colour system beside the thirteen (HANDOFF §6c) */
 (function(){ var m = /[?&]colours=(16|11|10|9)\b/.exec(location.search); if (m) document.documentElement.dataset.colours = m[1]; })();</script>
@@ -10384,16 +10374,19 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
           <h2>What does the metro do for a living?</h2>
         </div>
         <!-- beat 1: every industry, sized by its jobs and grouped into
-             sectors; the complexity pieces sit here, since this is the beat
-             whose map the reader colours -->
+             sectors. The metro's complexity rank closes its words for good
+             (2026-12-08, Nil): it was a card that opened only while the map
+             was coloured by complexity; now an icon, the rank in the
+             sentences' heavier weight, and the term's card for what it means -->
         <div class="lede-stat-row">
+          <!-- shortened 2026-12-08 (Nil: "make the text shorter but keep the complexity"): trade & transportation's
+               sixth and the second and third largest industries went; they stand on the treemap -->
           <p class="lede">2.3 million jobs across 877 industries. <span class="mi-hl"
             data-sector="Professional &amp; Business" tabindex="0">Professional &amp; business services</span> and
-            <span class="mi-hl" data-sector="Education &amp; Health" tabindex="0">education &amp; health</span> are
-            the two largest sectors, each about a quarter of the jobs, and <span class="mi-hl"
-            data-sector="Trade &amp; Transportation" tabindex="0">trade &amp; transportation</span> holds another
-            sixth. The single largest industry is general hospitals, at 5.4% of all jobs, then
-            full-service restaurants at 4.6% and colleges and universities at 3.7%.</p>
+            <span class="mi-hl" data-sector="Education &amp; Health" tabindex="0">education &amp; health</span> each
+            hold about a quarter of them, and general hospitals is the largest single industry, at 5.4%. Its mix
+            of industries ranks <strong class="mi-rank"><span class="mi-rank-n"><svg class="mi-rank-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 21h19"/><path d="M8.5 21V6h7v15"/><path d="M8.5 21v-8H3v8"/><path d="M15.5 21v-11H21v11"/></svg>8th</span> of
+            382 US metros</strong> by <button type="button" class="term" data-term="cxRank" aria-expanded="false">complexity</button>.</p>
         </div>
         <!-- "Ask the chart": questions the figure answers under settings most
              readers never try. A row sets that view (the beat's own view plus
@@ -10417,18 +10410,6 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
             </div>
           </div>
         </div>
-        <!-- the complexity rank is the complexity colouring's takeaway: it comes
-             forward when the reader colours the map by complexity -->
-        <div class="rank-strip anchor-card rank-card is-off" id="miRankCard" aria-hidden="true" inert>
-            <div class="rc-fig" aria-hidden="true">
-              <span class="rs-num">8<span class="rs-ord">th</span></span>
-              <span class="rc-of">of 382</span>
-            </div>
-            <div class="ac-body">
-              <p class="ac-head"><span class="ac-anchor" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M8.5 20v-8h7v8"/><path d="M3 20v-4.5h5.5"/><path d="M15.5 14H21v6"/><path d="m12 3.2 1.1 2.2 2.4.4-1.7 1.7.4 2.4L12 8.8l-2.2 1.1.4-2.4-1.7-1.7 2.4-.4z"/></svg></span><span>of 382 US metros</span></p>
-              <p class="rc-sub"><button type="button" class="term" data-term="complexity" aria-expanded="false">Complexity</button> rank, 2024</p>
-            </div>
-          </div>
         <!-- One figure serves all three beats. The engine lifts it into the
              scrolly's stage, where it stays put while the text scrolls past
              and each beat drives it to its own state. -->
@@ -10713,7 +10694,11 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
                    or the flow as a blank (2026-10-28, Nil: "6/7: also give options to sankey and bar like the other ones.
                    But this time, default to bar"), in beats 4 and 5's words -->
               <!-- no blank for a flow diagram since 2026-11-04 (Nil: "remove the current options"): beat 6 is the two ways, left and right -->
-              <p class="mi-sentence wf-sentence wf-sentence--sk6" id="wfSentenceSk6"><span class="mi-s-place" data-place="admin"></span> workers received or sent by sector, <span class="mi-nb"><span class="mi-pick wf-b6-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-b6show" id="wfB6Show" aria-label="Net alone, or net with the two counts it comes from" aria-describedby="wfB6Hint"><option value="net" selected>net</option><option value="both">net, with both counts</option></select></span>,</span> <span class="wf-s-year">in&nbsp;<span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-year" id="wfSYear6" aria-label="Year"><option value="2023" selected>2023</option><option value="2013">2013</option></select></span></span><span class="mi-sr" id="wfB6Hint">With both counts, every sector gets two thin bars behind its net bar: the jobs located in Boston to the right of the zero line, the jobs Boston&rsquo;s residents hold to the left, each with its count.</span></p>
+              <!-- its words since 2026-12-08 (Nil, of the axis's new labels: "does Net label in the control sentence make sense?", "How
+                   about the Net label?"): the axis's. The blank is what the bars show, "jobs minus working residents" or "jobs and
+                   working residents" (Nil: "Alone sounds too strange. this is a serious data dashboard for policymakers"; it was
+                   "shown alone / with both counts" for an hour, and before that "workers received or sent by sector, net") -->
+              <p class="mi-sentence wf-sentence wf-sentence--sk6" id="wfSentenceSk6"><span class="mi-s-place" data-place="admin"></span> <span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-b6show" id="wfB6Show" aria-label="What the bars show" aria-describedby="wfB6Hint"><option value="net" selected>jobs minus working residents</option><option value="both">jobs and working residents</option></select></span> by sector, <span class="wf-s-year">in&nbsp;<span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select class="wf-year" id="wfSYear6" aria-label="Year"><option value="2023" selected>2023</option><option value="2013">2013</option></select></span></span><span class="mi-sr" id="wfB6Hint">Jobs and working residents adds two thin bars behind each sector&rsquo;s bar: the jobs in Boston to the right of the zero line, Boston&rsquo;s working residents to the left, each with its count.</span></p>
               <div class="mi-table wf-table"><button type="button" class="mi-table-btn" id="wfTableBtn" aria-expanded="false" aria-controls="wfTableWrap"><span class="mi-table-btn-txt">Show as table</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
             </div>
             <div class="tradable-split-header" id="miSplitHead">
@@ -11058,9 +11043,11 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
           <div class="lede-stat-row">
             <!-- the two ways side by side (2026-11-04, Nil: "show both coming and going like right and left bars and
                  highlight the difference, instead showing just the net") -->
-            <p class="lede">Each solid bar is the net: how many more workers <span class="city-short">Boston</span> receives than it sends in a
-              sector. Health care receives the most, 81K; only
-              manufacturing and three small sectors send more workers than they receive.</p>
+            <!-- 2026-12-08 (Nil: "revise the language in the narrative part together with the title"): the chart's terms, jobs
+                 and working residents, tied to the heading's receiver and sender; it read "Each solid bar is the net" -->
+            <p class="lede">Each bar is a sector&rsquo;s jobs in <span class="city-short">Boston</span> minus the <span class="city-short">Boston</span> residents who work in
+              that sector. With more jobs than working residents, <span class="city-short">Boston</span> receives workers: 81K in
+              health care, the most. Only in manufacturing and three small sectors does it send workers.</p>
           </div>
           <div class="lean-note who-gauge mi-gauge" id="miGauge"></div>
         </div>
@@ -11827,6 +11814,14 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       both: '<svg class="vn-ico vn-ico--both" viewBox="0 0 24 30" aria-hidden="true">' + BLD + '</svg>',
       out: '<svg class="vn-ico" viewBox="0 0 42 30" aria-hidden="true">' + BLD + ARR(27, "out") + '</svg>' };
   })();
+  /* what kind of place it is (offices for a business hub, a house for a residential hub, scales for balanced) and its two
+     counts (a case for the jobs, a person for the working residents): section 1's statement block draws these, and so
+     does section 2's needle (2026-12-08, Nil: "bring the icon from the first section") */
+  window.ZONE_ICO = { bus: '<path d="M4 21V6l7-3v18M11 21V10h8v11M2.5 21h19M7 8.5v.01M7 12v.01M7 15.5v.01M15 13.5v.01M15 17v.01"/>',
+                      res: '<path d="M3 11.5 12 4l9 7.5M5.5 9.8V20h13V9.8M10 20v-5.5h4V20"/>',
+                      bal: '<path d="M12 4v16M7.5 20h9M5 7.5h14M5 7.5 2.6 13.5a2.5 2.5 0 0 0 4.8 0L5 7.5ZM19 7.5l-2.4 6a2.5 2.5 0 0 0 4.8 0L19 7.5Z"/>',
+                      jobs: '<path d="M4 8h16v11H4zM9 8V5.5h6V8M4 13h16"/>',
+                      people: '<circle cx="12" cy="7.5" r="3.2"/><path d="M5.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6"/>' };
   const WHO_SHADE = (() => {
     const S = {
       /* the darkest blue is a navy (2026-11-02, Nil: "apply all fixes"): #114f73 and #16587f sat 4.9 from Boston's teal,
@@ -12749,6 +12744,9 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
   const TERMS = {
     complexity: { name: "Complexity",
       def: "How much know-how an industry takes to run. Work that needs many specialized skills is complex; work that almost anywhere can do is not." },
+    /* beat 1's rank (2026-12-08): the metro's complexity, not an industry's; its glossary entry is complexity's */
+    cxRank: { name: "Complexity rank", gl: "complexity",
+      def: "How much know-how the metro\u2019s industries take to run, weighted by how much of each it does, against the other US metros. 1st is the most complex of the 382 (2024)." },
     tradability: { name: "Tradability",
       def: "How much of what an industry makes can be sold outside the metro. Each industry falls in one of three tiers: traded, partly traded or local." },
     specialization: { name: "Specialization",
@@ -12818,7 +12816,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         ev.stopPropagation();
         const from = termOpen, key = from && from.dataset.term;
         closeTerm(false);
-        openGlossary(key, from);
+        openGlossary((TERMS[key] && TERMS[key].gl) || key, from);
       });
       termCard.addEventListener("mouseenter", () => clearTimeout(termT));
       termCard.addEventListener("mouseleave", () => { if (!termPinned) termT = setTimeout(() => closeTerm(false), 240); });
@@ -12831,7 +12829,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     /* the card hangs in the term's own paragraph, under the term (or over
        it where the screen has no room below), held inside the paragraph */
     /* in the ranking's head row the card is held to the row, not the key's own short line */
-    const host = b.closest(".rank-strip") || b.closest(".mi-sort") || b.closest("p") || b.parentNode;
+    const host = b.closest(".mi-sort") || b.closest("p") || b.parentNode;
     host.classList.add("has-term-card"); termHost = host;
     b.insertAdjacentElement("afterend", termCard);
     const hr = host.getBoundingClientRect(), br = b.getBoundingClientRect();
@@ -20661,15 +20659,13 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
        each with its icon, and the one plain sentence that says what they come to; no sum, no thresholds */
     const RATIO = JOBS / RES, ZK = RATIO > 1.25 ? "bus" : RATIO < .8 ? "res" : "bal";
     const ico = (d, cls) => '<svg class="who-why-ico' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
-    const ZICO = { bus: '<path d="M4 21V6l7-3v18M11 21V10h8v11M2.5 21h19M7 8.5v.01M7 12v.01M7 15.5v.01M15 13.5v.01M15 17v.01"/>',
-                   res: '<path d="M3 11.5 12 4l9 7.5M5.5 9.8V20h13V9.8M10 20v-5.5h4V20"/>',
-                   bal: '<path d="M12 4v16M7.5 20h9M5 7.5h14M5 7.5 2.6 13.5a2.5 2.5 0 0 0 4.8 0L5 7.5ZM19 7.5l-2.4 6a2.5 2.5 0 0 0 4.8 0L19 7.5Z"/>' };
+    const ZICO = window.ZONE_ICO;
     const ZSAY = { bus: 'a <b>business hub</b>', res: 'a <b>residential hub</b>', bal: '<b>balanced</b>' };
     const why = document.createElement("div"); why.className = "who-why who-why--" + ZK;
     why.innerHTML = '<p class="who-why-say">' + ico(ZICO[ZK], "who-why-ico--z") + '<span><span class="city-short">Boston</span> is ' + ZSAY[ZK] + '</span></p>' +
       '<ul class="who-why-nums">' +
-        '<li>' + ico('<path d="M4 8h16v11H4zM9 8V5.5h6V8M4 13h16"/>') + '<span><b>' + fmtN(JOBS) + '</b> jobs in <span class="city-short">Boston</span></span></li>' +
-        '<li>' + ico('<circle cx="12" cy="7.5" r="3.2"/><path d="M5.5 20c.6-3.8 3.2-6 6.5-6s5.9 2.2 6.5 6"/>') + '<span><b>' + fmtN(RES) + '</b> working residents</span></li>' +
+        '<li>' + ico(ZICO.jobs) + '<span><b>' + fmtN(JOBS) + '</b> jobs in <span class="city-short">Boston</span></span></li>' +
+        '<li>' + ico(ZICO.people) + '<span><b>' + fmtN(RES) + '</b> working residents</span></li>' +
       '</ul>' +
       '<p class="who-why-sum">That is <b>' + RATIO.toFixed(1) + '</b> jobs for every working resident.</p>';
     lede2.after(why);
@@ -21043,7 +21039,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     const gArc = (v0, v1, r0, r1) => { const a0 = gAng(v0), a1 = gAng(v1), p0 = gPt(a0, r1), p1 = gPt(a1, r1), p2 = gPt(a1, r0), p3 = gPt(a0, r0);
       return "M" + p0[0] + "," + p0[1] + " A" + r1 + "," + r1 + " 0 0 1 " + p1[0] + "," + p1[1] + " L" + p2[0] + "," + p2[1] + " A" + r0 + "," + r0 + " 0 0 0 " + p3[0] + "," + p3[1] + "Z"; };
     const gEl = (n, a, txt) => { const e = document.createElementNS(GNS, n); Object.entries(a).forEach(([k, v]) => e.setAttribute(k, v)); if (txt != null) e.textContent = txt; return e; };
-    const ZONES = [{ v0: .25, v1: .8, k: "res", label: "Residential" }, { v0: .8, v1: 1.25, k: "bal", label: "Balanced" }, { v0: 1.25, v1: 4, k: "bus", label: "Business" }];
+    const ZONES = [{ v0: .25, v1: .8, k: "res", label: "Residential hub" }, { v0: .8, v1: 1.25, k: "bal", label: "Balanced" }, { v0: 1.25, v1: 4, k: "bus", label: "Business hub" }];
     const zoneOf = r => r < .8 ? "res" : r <= 1.25 ? "bal" : "bus";
     const gsvg = gEl("svg", { class: "wg-svg", viewBox: "0 0 320 200", role: "img" });
     /* the balanced zone runs from the one colour to the other (2026-10-22, Nil: "don't use white, maybe do gradient") */
@@ -22477,7 +22473,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
   var page = document.getElementById(cfg.pageId);
   var pagesEl = document.getElementById("pages");
   if (!page || !pagesEl) return;
-  var TEXT_SEL = ".subsection-header, .geo-badge, .lede, .lede-stat-row, .lean-note, .ask-chart, .collapsible-info, .rank-strip";
+  var TEXT_SEL = ".subsection-header, .geo-badge, .lede, .lede-stat-row, .lean-note, .ask-chart, .collapsible-info";
   var ctLayout = "1", built = null, cur = -1;
 
   /* the whole section is read at the metro scale, so every beat's tag says
@@ -24116,7 +24112,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
   /* ---- the readings and the orders ---- */
   /* msaJobs: beat 7's order (2026-10-29), the metro's own ranking */
   const SORTS = { msaJobs: r => -r.msaJobs, jobs: r => -r.jobs, residents: r => -r.residents, shareJobs: r => -r.shJ, shareResidents: r => -r.shR, gain: r => -r.net };
-  const SORT_WORDS = { msaJobs: "jobs in the metro", jobs: "jobs in Boston", residents: "residents’ jobs", shareJobs: "Boston’s share of the metro’s jobs", shareResidents: "share of its working residents", gain: "workers Boston receives, net" };
+  const SORT_WORDS = { msaJobs: "jobs in the metro", jobs: "jobs in Boston", residents: "residents’ jobs", shareJobs: "Boston’s share of the metro’s jobs", shareResidents: "share of its working residents", gain: "jobs minus working residents" };
   /* a share in a column or a card (2026-10-29): whole percent, one decimal under 1%, and two under 0.1% so that no
      share that is not nought reads as nought (mining's 350 jobs of the metro's 2.8M, 0.01%); none is "0%" */
   const shr = v => { if (!(v > 0)) return "0%"; const t = v * 100; if (t >= 1) return Math.round(t) + "%";
@@ -24335,6 +24331,29 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     return Object.assign({ fitW, VW, k, gut, x0: gut + 12 }, gainEnds(gut + 12, RE, px));
   }
 
+  /* the net alone has no key under it since 2026-12-08 (Nil: "with this new labeling on x axis, we don't need legend
+     remove that and adjust the sizings accordingly"): its head names both sides of the zero. In beat 6 the strip under
+     the drawing that held the key folds (fig[data-nokey]) and the drawing takes its room and the gap before it, so the
+     frame keeps the height it had: the rows as much further apart, the bars up to 2 thicker. The rows also take the 14
+     units under them that held "Boston sends" and "Boston receives" (the zero line still runs 4 past the last row). The
+     strip is measured as it would stand without the key's words (its floor or the hidden sector key holds it open); a
+     frame fitted under 704px has no strip ("flat"), so there the drawing keeps its height. Section 3 did the same on
+     2026-11-21 ("with no source line or key under it, the chart takes that room too") */
+  const capEl = fig.querySelector(".mi-caption"), FOOT = 14;
+  function netRows(on, k, n){
+    delete fig.dataset.nokey;
+    if (!on || !(k > 0)) return { ex: 0, P: PITCH, B: BBAR, H: H0 };
+    let ex = 0;
+    if (capEl){
+      const kd = keyEl ? keyEl.style.display : ""; if (keyEl) keyEl.style.display = "none";
+      const h = capEl.offsetHeight, box = capEl.previousElementSibling && fig.querySelector(".tradable-viz-wrapper");
+      if (h) ex = Math.round((h + Math.max(parseFloat(getComputedStyle(capEl).marginTop) || 0, box ? parseFloat(getComputedStyle(box).marginBottom) || 0 : 0)) / k * 100) / 100;
+      if (keyEl) keyEl.style.display = kd;
+    }
+    fig.dataset.nokey = ex ? "tall" : "flat";
+    const RP = PITCH + (ex + FOOT) / Math.max(1, n || 20);
+    return { ex, P: RP, B: BBAR + Math.min(2, (RP - PITCH) / 2), H: H0 + ex };
+  }
   function paint(animate){
     if (!view) return;
     /* a card never rides into another drawing, as beats 1 to 3's (hideMapTip(true) on every paint) */
@@ -24349,12 +24368,12 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     fig.classList.toggle("is-b4sk", skOn);
     /* the key's strip folds under the flow (skRoom folds it as it lays the flow out) */
     if (!skOn) delete fig.dataset.skfold;
-    if (skOn){ fig.classList.remove("is-b4tree"); panSync(false); skDraw(animate, wasSk); return; }
+    if (skOn){ fig.classList.remove("is-b4tree"); delete fig.dataset.nokey; panSync(false); skDraw(animate, wasSk); return; }
     if (wasSk){ skHot = null; if (sRead) fitPick(sRead); if (sSort) fitPick(sSort); }
     viewEff();
     const tree = (state === 0 || state === 1) && (b4 === "tree" || (b4 === "sankey" && skView === "rank")), was = isTree();
     fig.classList.toggle("is-b4tree", tree); fig.classList.toggle("is-b4sec", tree && SEC());
-    if (tree){ treeDraw(animate, was); return; }
+    if (tree){ delete fig.dataset.nokey; treeDraw(animate, was); return; }
     /* the sentence's blanks were out of the flow under the treemap's sentence: cut them to their words again */
     if (was){ if (sRead) fitPick(sRead); if (sSort) fitPick(sSort); }
     const R = READ[view.reading], shown = shownRows(), n = shown.length, idx = {}; shown.forEach((r, i) => { idx[r.code] = i; });
@@ -24371,7 +24390,10 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
        (2026-10-29), so k is fixed before the width is known; every other drawing reads its scale off the svg */
     const k = onMetro && panned ? Math.round(PAN_MIN * typeK() / W * 1000) / 1000 : Math.round(drawK(svgEl, panned, VW) * 1000) / 1000, px = v => v / k;
     if (k > 0 && svgEl.__k !== k){ svgEl.__k = k; svgEl.style.setProperty("--k", String(k)); }
-    svgEl.setAttribute("viewBox", "0 0 " + VW + " " + H0); svgEl.setAttribute("width", VW); svgEl.setAttribute("height", H0);
+    /* the rows' pitch, the bars' thickness and the drawing's height: the constants, but for the net alone, whose rows
+       take the room of the key it no longer has (netRows) */
+    const NR = netRows(R.scale === "gain" && state === 2, k, n), RP = NR.P, RB = NR.B, RH = NR.H;
+    svgEl.setAttribute("viewBox", "0 0 " + VW + " " + RH); svgEl.setAttribute("width", VW); svgEl.setAttribute("height", RH);
     /* the names' gutter, the widest name and 12 (barGutter), the plot 12 past it. Measured at 700, the weight a lit row's
        name takes (as beat 3 measures its bold top three), since a phrase can light any row without a repaint. Fitted to
        a narrow frame, the gutter is two fifths of it at most and a longer name is cut with an ellipsis, so the bars keep
@@ -24407,7 +24429,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       /* 180px for the metro plot: under it, panned, the foot names the bar's two parts before the dashed line's own label */
       const MIN2 = px(180 + 90);
       if (panned && room < MIN2){ const need = MIN2 - room; VW = +(W + need).toFixed(3); RE = VW - (W - COL_R); cols = colsAt(1, COL_R + need); room = cols[0].left - 24 - g.x0 - GAP2 - vM - vS;
-        svgEl.setAttribute("viewBox", "0 0 " + VW + " " + H0); svgEl.setAttribute("width", VW); }
+        svgEl.setAttribute("viewBox", "0 0 " + VW + " " + RH); svgEl.setAttribute("width", VW); }
       svgEl.style.minWidth = panned && VW > W ? Math.round(VW * k) + "px" : "";
       const p1 = Math.round(room * .62);
       g.x1 = g.x0 + p1; g.b0 = g.x1 + vM + GAP2; g.b1 = g.b0 + (room - p1);
@@ -24445,9 +24467,9 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
          length is the same number of workers in either year */
       Object.assign(g, gainEnds(g.x0, RE, px));
     } else g.x1 = COL_R - 8 - px(Math.max.apply(null, allRows.map(r => textPx(endTxt(r), 600))));
-    const sx = scaleX(g, R.scale), yEnd = BMT + PITCH * n, lit = litSet();
+    const sx = scaleX(g, R.scale), yEnd = BMT + RP * n, lit = litSet();
     /* the gain's frame as drawn, for beat 6's moves to end on (2026-10-28): its rows' places and names as written */
-    if (onNet){ lastGain = { VW, k, gut, x0: g.x0, x1: g.x1, zero: g.zero, n, idx: Object.assign({}, idx), names: {} };
+    if (onNet){ lastGain = { VW, k, gut, x0: g.x0, x1: g.x1, zero: g.zero, n, idx: Object.assign({}, idx), names: {}, P: RP, B: RB, H: RH };
       shown.forEach(d => { lastGain.names[d.code] = fitText(d.short, (gut - 10) * k); }); }
     /* the head: the axis title over the plot, a rule under it and under each column, the ticks, the grid from 54 */
     gHead.selectAll("*").remove(); gGrid.selectAll("*").remove(); gDash.selectAll("*").remove(); gFoot.selectAll("*").remove();
@@ -24462,20 +24484,35 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       const hd = (cls, x, anchor, list, total, room) => { const w = list.find(t => textPx(t + " " + total, 700) <= room * k) || list[list.length - 1];
         const t = gHead.append("text").attr("class", "ad-axt " + cls).attr("x", x).attr("y", HEAD_Y).attr("text-anchor", anchor);
         t.append("tspan").text(w + " "); t.append("tspan").attr("class", "ad-axt-n").text(total); };
-      hd("ad-axt--out", g.zero - 8, "end", ["Jobs Boston’s residents hold", "Residents hold"], fmt(A.residents), g.zero - 8 - 4);
-      hd("ad-axt--in", g.zero + 8, "start", ["Jobs located in Boston", "Jobs in Boston"], fmt(A.jobs), RE - g.zero - 8);
+      /* the menu's words since 2026-12-08, "jobs and working residents" (they were "Jobs Boston's residents hold", "Jobs located in Boston") */
+      hd("ad-axt--out", g.zero - 8, "end", ["Working residents", "Residents"], fmt(A.residents), g.zero - 8 - 4);
+      hd("ad-axt--in", g.zero + 8, "start", ["Jobs in Boston"], fmt(A.jobs), RE - g.zero - 8);
+    } else if (onNet){
+      /* beat 6's x axis after Nil's picture (2026-12-08, "make the x axis labels same with the attached pict"): each side
+         of the zero named over the plot in two lines, the first in its bars' colour with its arrow, the second in the soft
+         ink; no title, rule, ticks or grid but the zero (the bars carry their values), and no words under the rows. The
+         longer words where they fit, the shorter on a narrow frame */
+      const T = typeK(), y2 = GRID_TOP - px(9 * T), y1 = y2 - px(20 * T), fits = (t, wt, room) => textPx(t, wt) * 14 / 13 <= room * k;
+      const side = (cls, x, anchor, l1, l2, room) => {
+        gHead.append("text").attr("class", "ad-axw ad-axw--" + cls).attr("x", x).attr("y", y1).attr("text-anchor", anchor).text(l1.find(t => fits(t, 600, room)) || l1[l1.length - 1]);
+        gHead.append("text").attr("class", "ad-axs").attr("x", x).attr("y", y2).attr("text-anchor", anchor).text(l2.find(t => fits(t, 400, room)) || l2[l2.length - 1]); };
+      side("out", g.zero - 8, "end", ["\u2190 More working residents", "\u2190 More residents"], ["than jobs"], g.zero - 8 - 4);
+      side("in", g.zero + 8, "start", ["More jobs than working residents \u2192", "More jobs than residents \u2192", "More jobs \u2192"],
+        ["Workers come into Boston", "Workers come in"], RE - g.zero - 8);
     } else gHead.append("text").attr("class", "ad-axt").attr("x", axX).attr("y", HEAD_Y).text(axT);
-    [[axX, g.x1]].concat(cols.map(c => [c.left, c.right])).forEach(([a, b]) => gHead.append("line").attr("class", "ad-rule").attr("x1", a).attr("x2", b).attr("y1", RULE_Y).attr("y2", RULE_Y));
+    (onNet ? [] : [[axX, g.x1]]).concat(cols.map(c => [c.left, c.right])).forEach(([a, b]) => gHead.append("line").attr("class", "ad-rule").attr("x1", a).attr("x2", b).attr("y1", RULE_Y).attr("y2", RULE_Y));
     /* the ticks a label apart: every other one where the plot is narrow */
     const tks = ticksOf(R.scale), every = Math.max(1, Math.ceil(52 / ((sx(tks[1]) - sx(tks[0])) * k)));
     /* thinned, the ticks are counted from the zero, so the zero always stands (the two ways' scale starts under it) */
     const zi = Math.max(0, tks.indexOf(0));
     tks.filter((v, i) => (i - zi) % every === 0 || (onBoth && i === 0 && zi > 0 && (sx(0) - sx(v)) * k >= 40)).forEach(v => { const x = sx(v), base = v === 0;
+      if (onNet){ if (base) gGrid.append("line").attr("class", "ad-grid is-base").attr("x1", x).attr("x2", x).attr("y1", GRID_TOP).attr("y2", yEnd + 4); return; }
       gGrid.append("line").attr("class", "ad-grid" + (base ? " is-base" : "")).attr("x1", x).attr("x2", x).attr("y1", GRID_TOP).attr("y2", base && (onNet || onBoth || onC) ? yEnd + 4 : yEnd);
       gHead.append("text").attr("class", "ad-tick" + (base && (onNet || onBoth || onC) ? " is-zero" : "")).attr("x", x).attr("y", TICK_Y).attr("text-anchor", "middle").text(tickLab(R.scale, v)); });
     /* the two ways from zero, each word in its bars' colour (2026-10-28), as section 1's "Boston loses" and "Boston gains" */
-    if (onNet || onBoth || onC){
-      /* beat 6's words under its rows name each side of the zero in full (2026-11-15), on a phone too, where the key stands down */
+    if (onBoth || onC){
+      /* beat 6's words under its rows name each side of the zero in full (2026-11-15), on a phone too, where the key stands down;
+         since 2026-12-08 the net's head names them, so the net has none */
       gFoot.append("text").attr("class", "ad-foot-lab ad-foot-lab--out").attr("x", g.zero - 6).attr("y", yEnd + 18).attr("text-anchor", "end").text(onC || onNet ? "Boston sends" : "sends");
       gFoot.append("text").attr("class", "ad-foot-lab ad-foot-lab--in").attr("x", g.zero + 6).attr("y", yEnd + 18).text(onC || onNet ? "Boston receives" : "receives");
     }
@@ -24516,8 +24553,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     /* the rows: one group per sector, keeping its identity across the states */
     const sel = gRows.selectAll("g.ad-row").data(shown, d => d.code);
     const ent = sel.enter().append("g").attr("class", "ad-row").attr("data-row", d => d.code).attr("tabindex", 0).attr("role", "img")
-      .attr("transform", d => "translate(0," + (BMT + PITCH * (idx[d.code] || 0)) + ")").style("opacity", 0);
-    ent.append("rect").attr("class", "ad-hot").attr("x", 0).attr("y", 0).attr("width", VW).attr("height", PITCH).attr("fill", "transparent");
+      .attr("transform", d => "translate(0," + (BMT + RP * (idx[d.code] || 0)) + ")").style("opacity", 0);
+    ent.append("rect").attr("class", "ad-hot").attr("x", 0).attr("y", 0).attr("width", VW).attr("height", RP).attr("fill", "transparent");
     /* beat 7's metro bar stands under the Boston part (2026-10-29), its share bar and second value beside the columns */
     ent.append("rect").attr("class", "ad-bar ad-bar--metro").attr("height", 0).attr("width", 0);
     ent.append("rect").attr("class", "ad-bar ad-bar--in").attr("height", 0).attr("width", 0);
@@ -24533,7 +24570,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     ["out", "in"].forEach(kk => ent.append("text").attr("class", "ad-cnt ad-cnt--" + kk).attr("text-anchor", "end"));
     /* the name last, on a white ground of its own (2026-10-29): panned on a phone, beat 7 holds the names in place over
        the bars sliding under them (pinNames) */
-    ent.append("rect").attr("class", "ad-namebg").attr("x", 0).attr("y", 0).attr("height", PITCH);
+    ent.append("rect").attr("class", "ad-namebg").attr("x", 0).attr("y", 0).attr("height", RP);
     ent.append("text").attr("class", "ad-name");
     sel.exit().interrupt().transition().duration(dur / 2).style("opacity", 0).remove();
     /* the rows in the order drawn (2026-10-28), so Tab walks them top to bottom: a row keeps its place in the document
@@ -24542,13 +24579,13 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     tipBind(all, BARS);
     all.classed("is-dim", d => !!lit && !lit.has(d.code)).classed("is-pinned", d => d.code === pinned)
       .attr("aria-label", d => onMetro ? d.short + ": " + fmt(d.msaJobs) + " jobs in Boston Metro, " + shr(d.msaJobs / M.jobs) + " of the metro’s jobs; " + fmt(d.jobs) + " of them in Boston, " + pc(d.shJ) + "; " + fmt(d.residents) + " held by Boston’s residents"
-        : onC || onNet ? d.short + ": Boston " + (d.net >= 0 ? "receives " + fmt(d.net) : "sends " + fmt(-d.net)) + " net; " + fmt(d.jobs) + " jobs located in Boston, " + fmt(d.residents) + " jobs Boston’s residents hold"
+        : onNet || onC ? d.short + ": " + (d.net > 0 ? fmt(d.net) + " more jobs than working residents" : d.net < 0 ? fmt(-d.net) + " more working residents than jobs" : "as many jobs as working residents") + "; " + fmt(d.jobs) + " jobs in Boston, " + fmt(d.residents) + " working residents"
         : onBoth ? d.short + ": about " + fmt(d.estNon) + " commute into Boston and " + fmt(d.estOut) + " out of it, so Boston " + (d.net >= 0 ? "receives " + fmt(d.net) + " more workers than it sends" : "sends " + fmt(-d.net) + " more workers than it receives")
         : d.short + ": " + fmt(d.jobs) + " jobs in Boston, " + fmt(d.residents) + " held by its residents, Boston " + (d.net >= 0 ? "receives " + fmt(d.net) + " more than it sends" : "sends " + fmt(-d.net) + " more than it receives") + "; " + pc(d.shJ) + " of the metro’s jobs in the sector");
-    all.transition().duration(dur).ease(ease).delay(delay).attr("transform", d => "translate(0," + (BMT + PITCH * idx[d.code]) + ")").style("opacity", 1);
-    all.select(".ad-hot").attr("width", VW).attr("height", PITCH);
+    all.transition().duration(dur).ease(ease).delay(delay).attr("transform", d => "translate(0," + (BMT + RP * idx[d.code]) + ")").style("opacity", 1);
+    all.select(".ad-hot").attr("width", VW).attr("height", RP);
     /* the row's middle: one bar 14 thick on it, two 7 thick a unit apart; the words on its baseline, 4 under the middle */
-    const mid = PITCH / 2, txtY = mid + 4, barH = two ? 7 : onC ? THIN : BBAR, yIn = two ? mid - 7.5 : onC ? mid - THIN / 2 : mid - BBAR / 2, yOut = two ? mid + .5 : onC ? mid - THIN / 2 : mid - BBAR / 2;
+    const mid = RP / 2, txtY = mid + 4, barH = two ? 7 : onC ? THIN : RB, yIn = two ? mid - 7.5 : onC ? mid - THIN / 2 : mid - RB / 2, yOut = two ? mid + .5 : onC ? mid - THIN / 2 : mid - RB / 2;
     all.select(".ad-name").attr("x", gut - 10).attr("y", txtY).attr("text-anchor", "end").text(d => fitText(d.short, (gut - 10) * k));
     const wIn = d => barLen((R.scale === "share" ? sx(d.shJ) : R.scale === "mix" ? sx(d.jobs / A.jobs) : sx(d.jobs)) - g.x0);
     const wOut = d => barLen((R.scale === "share" ? sx(d.shR) : R.scale === "mix" ? sx(d.residents / A.residents) : sx(d.residents)) - g.x0);
@@ -24567,10 +24604,10 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     const wBin = d => !onBoth ? 0 : d.net > 0 ? bOut0(d) + wNet(d) : bIn0(d), wBout = d => !onBoth ? 0 : d.net < 0 ? bIn0(d) + wNet(d) : bOut0(d);
     /* beat 7 (2026-10-29): the metro's bar under the Boston part, and the share bar on the second plot */
     const wM = d => onMetro ? barLen(sx(d.msaJobs) - g.x0) : 0, wS = d => onMetro ? barLen(sxB(d.shJ) - g.b0) : 0;
-    all.select(".ad-bar--metro").transition().duration(dur).ease(ease).delay(delay).attr("x", g.x0).attr("y", yIn).attr("height", onMetro ? BBAR : 0).attr("width", wM).style("opacity", onMetro ? 1 : 0);
-    all.select(".ad-bar--sh").transition().duration(dur).ease(ease).delay(delay).attr("x", onMetro ? g.b0 : g.x0).attr("y", yIn).attr("height", onMetro ? BBAR : 0).attr("width", wS).style("opacity", onMetro ? 1 : 0);
+    all.select(".ad-bar--metro").transition().duration(dur).ease(ease).delay(delay).attr("x", g.x0).attr("y", yIn).attr("height", onMetro ? RB : 0).attr("width", wM).style("opacity", onMetro ? 1 : 0);
+    all.select(".ad-bar--sh").transition().duration(dur).ease(ease).delay(delay).attr("x", onMetro ? g.b0 : g.x0).attr("y", yIn).attr("height", onMetro ? RB : 0).attr("width", wS).style("opacity", onMetro ? 1 : 0);
     all.select(".ad-end2").attr("y", txtY).attr("text-anchor", onBoth ? "end" : "start").text(d => onMetro ? pc(d.shJ) : onBoth ? fmt(d.estOut) : "").transition().duration(dur).ease(ease).delay(delay).attr("x", d => onMetro ? g.b0 + wS(d) + 8 : onBoth ? g.zero - wBout(d) - 8 : g.x0).style("opacity", onMetro || onBoth ? 1 : 0);
-    all.select(".ad-namebg").attr("width", gut + 2).attr("height", PITCH);
+    all.select(".ad-namebg").attr("width", gut + 2).attr("height", RP);
     const fade = kk => view.fore && view.fore !== kk ? .25 : 1;
     all.select(".ad-bar--in").classed("ad-bar--soft", onBoth || onC || park).classed("ad-bar--thin", onC || park).transition().duration(dur).ease(ease).delay(delay).attr("x", onBoth || onC || park ? g.zero : g.x0).attr("y", park ? mid - THIN / 2 : yIn).attr("height", onIn ? barH : park ? THIN : 0).attr("width", onIn ? (onC ? wCj : onBoth ? wBin : wIn) : 0).style("opacity", onIn ? fade("in") : park ? 1 : 0);
     all.select(".ad-bar--out").classed("ad-bar--soft", onBoth || onC || park).classed("ad-bar--thin", onC || park).transition().duration(dur).ease(ease).delay(delay).attr("x", d => onC ? g.zero - wCr(d) : onBoth ? g.zero - wBout(d) : park ? g.zero : g.x0).attr("y", park ? mid - THIN / 2 : yOut).attr("height", onOut ? barH : park ? THIN : 0).attr("width", onOut ? (onC ? wCr : onBoth ? wBout : wOut) : 0).style("opacity", onOut ? fade("out") : park ? 1 : 0);
@@ -24579,7 +24616,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     /* the two ways: the difference solid, over the longer way's far end (a gain past the out's length to the right, a
        loss past the in's length to the left), the rest of both pale */
     all.select(".ad-bar--net").classed("ad-bar--in", d => d.net >= 0).classed("ad-bar--out", d => d.net < 0)
-      .transition().duration(dur).ease(ease).delay(delay).attr("y", mid - BBAR / 2).attr("height", onNet || onBoth || onC ? BBAR : 0)
+      .transition().duration(dur).ease(ease).delay(delay).attr("y", mid - RB / 2).attr("height", onNet || onBoth || onC ? RB : 0)
       .attr("x", d => onBoth ? (d.net >= 0 ? g.zero + wBout(d) : g.zero - wBout(d)) : !(onNet || onC) || d.net >= 0 ? g.zero : g.zero - wNet(d))
       .attr("width", d => onBoth || onNet || onC ? wNet(d) : 0).style("opacity", onNet || onBoth || onC ? 1 : 0);
     /* the mix: beat 3's peer mark on each bar at the metro's own share of that work, 4 past the bar on its outer side
@@ -24593,10 +24630,10 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
        each bar, whose two lines met in the unit's gap and ran the pair together. One shape in every reading, so it moves
        with the bars */
     const hlD = d => { let x, y, h, wa, wb;
-      if (onMetro){ x = g.x0; y = yIn; h = BBAR; wa = wb = wM(d); }
-      else if (onNet || onC){ x = d.net >= 0 ? g.zero : g.zero - wNet(d); y = mid - BBAR / 2; h = BBAR; wa = wb = wNet(d); }
-      else if (onBoth){ x = g.zero - wBout(d); y = mid - BBAR / 2; h = BBAR; wa = wb = wBout(d) + wBin(d); }
-      else { x = g.x0; y = yIn; h = two ? 15 : BBAR; wa = onIn ? wIn(d) : wOut(d); wb = two ? wOut(d) : wa; }
+      if (onMetro){ x = g.x0; y = yIn; h = RB; wa = wb = wM(d); }
+      else if (onNet || onC){ x = d.net >= 0 ? g.zero : g.zero - wNet(d); y = mid - RB / 2; h = RB; wa = wb = wNet(d); }
+      else if (onBoth){ x = g.zero - wBout(d); y = mid - RB / 2; h = RB; wa = wb = wBout(d) + wBin(d); }
+      else { x = g.x0; y = yIn; h = two ? 15 : RB; wa = onIn ? wIn(d) : wOut(d); wb = two ? wOut(d) : wa; }
       return "M" + x + "," + y + "H" + (x + wa) + "V" + (y + h / 2) + "H" + (x + wb) + "V" + (y + h) + "H" + x + "Z"; };
     ent.select(".ad-hl").attr("d", hlD);
     all.select(".ad-hl").transition().duration(dur).ease(ease).delay(delay).attr("d", hlD);
@@ -24612,7 +24649,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     all.select(".ad-cnt--out").attr("x", onC ? g.cL : g.x0).attr("y", txtY).text(d => onC ? fmt(d.residents) : "");
     all.select(".ad-cnt--in").attr("x", onC ? g.cR : g.x0).attr("y", txtY).text(d => onC ? fmt(d.jobs) : "");
     /* the frame as drawn, for the hand-over to end on (2026-11-15) */
-    lastC = onC || onNet ? { zero: g.zero, mid, wNet, wCj, wCr, endX, n, counts: onC } : null;
+    lastC = onC || onNet ? { zero: g.zero, mid, wNet, wCj, wCr, endX, n, counts: onC, x0: g.x0, re: RE, pitch: RP, bar: RB } : null;
     /* the number columns at the right */
     [0, 1, 2, 3].forEach(i => { const c = cols[i];
       all.select(".ad-col" + i).attr("x", c ? c.right : COL_R).attr("y", txtY)
@@ -24621,7 +24658,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     rowsSync(); captionSync(); tableSync(); pinNames(onMetro && panned);
     fig.dataset.adminReading = view.reading; fig.dataset.adminSort = view.sort;
     /* what the figure shows, for a reader who cannot see it */
-    const live = document.getElementById("miLive"), readWord = view.reading === "cancel" ? "workers Boston receives or sends, net, over the jobs located in Boston and the jobs its residents hold" : view.reading === "both" ? "who commutes into Boston and out of it" : (document.querySelector("#wfSRead option[value='" + view.reading + "']") || {}).textContent || view.reading;
+    const live = document.getElementById("miLive"), readWord = view.reading === "cancel" ? "jobs and working residents, with their difference" : view.reading === "gain" && state === 2 ? "jobs minus working residents" : view.reading === "both" ? "who commutes into Boston and out of it" : (document.querySelector("#wfSRead option[value='" + view.reading + "']") || {}).textContent || view.reading;
     if (live) live.textContent = "Boston’s work by sector, " + readWord + ", sorted by " + SORT_WORDS[view.sort] + ", " + year + ".";
   }
   /* ---- the hand-over into beat 6 from storyline 2 and 3's stacked bars, window.MC's "adm" (2026-11-15, Nil: "from the
@@ -24638,10 +24675,19 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
      "@" the hand carries what differs: a second in place of 800ms; each bar starts in its sector's colour (fill) and
      turns to the net's on the way; each name starts where it stood (nx, its right end) and travels with its bar to its
      row in the net's order, so a sector can be followed from one ranking to the other; and what beat 5 leaves behind
-     (its map, tracks, shares and axis, copied) fades out under the rows as the move begins ---- */
+     (its map, tracks, shares and axis, copied) fades out under the rows as the move begins.
+     Then the same day (Nil: "maybe keep the color of the bars, then change it during the animation. try an animation
+     where you show the both ways then the net"), "@".ways: the bars keep their sectors' colours while they go to their
+     rows in the net's order and open into the two ways from a zero line, the commuters in to its right and the
+     commuters out to its left, named over them; a moment to read; then the two cancel, the out side going into the
+     zero and the in side giving up as much, and what is left, the net, turns blue where Boston receives and orange
+     where it sends; then the scale opens to the net's own and the net's axis comes in. About three seconds. The two
+     ways are drawn over the rows (rect.wf-tw, g.wf-tw-head) and put away at the end, where the net bars are shown.
+     The split of each sector into its two ways is the estimate beats 4 and 6 use. ?b56=net keeps the one move ---- */
   function handReset(){
     handEnd = 0;
     svg.selectAll("g.wf-hand-under").interrupt("hand").remove();
+    svg.selectAll("g.wf-tw-head").interrupt("hand").remove(); gRows.selectAll("rect.wf-tw").interrupt("hand").remove();
     [gGrid, gHead, gFoot].forEach(l => l.interrupt("hand").style("opacity", null));
     gRows.selectAll(".ad-name, .ad-end, .ad-cnt").interrupt("hand").style("opacity", null);
     gRows.selectAll(".ad-bar--in, .ad-bar--out, .ad-bar--net").interrupt("hand").style("fill", null).style("transition", null);
@@ -24668,14 +24714,52 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     all.attr("transform", d => "translate(0," + (S[d.code].y - (C.mid - S[d.code].h / 2)).toFixed(2) + ")").style("opacity", 1);
     all.selectAll(".ad-bar--metro, .ad-bar--sh").attr("width", 0).attr("height", 0).style("opacity", 0);
     all.selectAll(".ad-mhalo, .ad-mtick").style("opacity", 0);
+    const ways = !!(meta && meta.ways);
     const T1 = (meta && meta.dur) || 800, thin = ".ad-bar--in:not(.ad-bar--net), .ad-bar--out:not(.ad-bar--net)";
+    /* the two ways' times: held from TC, cancelled by TR, the scale the net's own by TE */
+    const TC = T1 + 900, TR = TC + 800, TE = TR + 750, tEnd = ways ? TE : T1;
     /* the previous beat's bar is the net bar itself, and paint() takes it to its place in one move */
     if (!C.counts) all.selectAll(thin).attr("width", 0).attr("height", 0).style("opacity", 0);
-    all.select(".ad-bar--net").attr("x", d => S[d.code].x).attr("width", d => S[d.code].w).attr("y", d => C.mid - S[d.code].h / 2).attr("height", d => S[d.code].h).style("opacity", 1)
-      .style("transition", "none").style("fill", d => S[d.code].fill || strong);
+    all.select(".ad-bar--net").attr("x", d => S[d.code].x).attr("width", d => S[d.code].w).attr("y", d => C.mid - S[d.code].h / 2).attr("height", d => S[d.code].h).style("opacity", ways ? 0 : 1)
+      .style("transition", "none").style("fill", d => ways ? null : S[d.code].fill || strong);
     handT = { dur: T1 }; try { paint(true); } finally { handT = null; }
     const L = lastC;
-    all.select(".ad-bar--net").transition("hand").delay(meta ? T1 * .2 : 0).duration(meta ? T1 * .6 : 500).style("fill", d => d.net >= 0 ? strong : sends).on("end interrupt", clear);
+    if (ways){
+      const ease = d3.easeCubicInOut, y = L.mid - L.bar / 2, yEnd = BMT + L.pitch * L.n;
+      /* the two ways' scale: one unit a worker on both sides, the most any sector sends out left of the zero and the most
+         it takes in right of it, in the plot's room right of the names */
+      const u1 = Math.max(0, L.re - L.x0 - 16) / (OUT_MAX + IN_MAX), z1 = L.x0 + 8 + OUT_MAX * u1;
+      /* the net bar waits, unseen, where it rests, and is shown as the two ways are put away */
+      all.select(".ad-bar--net").interrupt().attr("x", d => d.net >= 0 ? L.zero : L.zero - L.wNet(d)).attr("width", L.wNet).attr("y", y).attr("height", L.bar)
+        .style("transition", null).style("fill", null).style("opacity", 0).transition("hand").delay(TE).duration(0).style("opacity", 1);
+      all.each(function(d){ const g = d3.select(this), s0 = S[d.code], col = s0.fill || strong, net = d.net >= 0 ? strong : sends;
+        const iw = Math.max(0, d.estNon * u1), ow = Math.max(0, d.estOut * u1), nw = Math.abs(d.net) * u1, keepIn = d.net >= 0;
+        const fx = keepIn ? L.zero : L.zero - L.wNet(d), fw = L.wNet(d);
+        const mk = (cls, w) => g.insert("rect", ".ad-namebg").attr("class", "wf-tw " + cls).attr("x", s0.x).attr("y", C.mid - s0.h / 2).attr("width", w).attr("height", s0.h).style("fill", col);
+        /* in: out of the bar as it stood to the zero line's right; then cut by the out's length; then to the net's scale */
+        mk("wf-tw-in", s0.w).transition("hand").duration(T1).ease(ease).attr("x", z1 + .5).attr("y", y).attr("width", iw).attr("height", L.bar)
+          .transition().delay(TC - T1).duration(TR - TC - 100).ease(ease).attr("width", keepIn ? nw : 0).style("fill", keepIn ? net : col)
+          .transition().delay(100).duration(TE - TR).ease(ease).attr("x", keepIn ? fx : L.zero).attr("width", keepIn ? fw : 0)
+          .transition().duration(0).remove();
+        /* out: from the bar's start, leftwards of the zero line; then into the zero, or, where Boston sends, cut by the in's length */
+        mk("wf-tw-out", 0).transition("hand").duration(T1).ease(ease).attr("x", z1 - .5 - ow).attr("y", y).attr("width", ow).attr("height", L.bar)
+          .transition().delay(TC - T1).duration(TR - TC - 100).ease(ease).attr("x", keepIn ? z1 - .5 : z1 - .5 - nw).attr("width", keepIn ? 0 : nw).style("fill", keepIn ? col : net)
+          .transition().delay(100).duration(TE - TR).ease(ease).attr("x", keepIn ? L.zero : fx).attr("width", keepIn ? 0 : fw)
+          .transition().duration(0).remove();
+      });
+      /* the two ways' zero line and their names, as beat 6's two-way reading had them (2026-11-04), in the ways' colours;
+         the names go as the two cancel, the line moves to the net's zero and gives way to the net's own grid */
+      const th = svg.insert("g", ".ad-rows").attr("class", "wf-tw-head").attr("aria-hidden", "true").style("pointer-events", "none");
+      th.append("line").attr("class", "ad-grid is-base").attr("x1", z1).attr("x2", z1).attr("y1", GRID_TOP).attr("y2", yEnd + 4).style("opacity", 0)
+        .transition("hand").delay(T1 * .4).duration(300).style("opacity", 1)
+        .transition().delay(TR - T1 * .4 - 300).duration(TE - TR).ease(ease).attr("x1", L.zero).attr("x2", L.zero);
+      th.selectAll("text").data([["out", z1 - 6, "end", "commute out of Boston"], ["in", z1 + 6, "start", "commute into Boston"]]).join("text")
+        .attr("class", t => "ad-axt ad-axt--" + t[0]).attr("x", t => t[1]).attr("y", HEAD_Y).attr("text-anchor", t => t[2]).text(t => t[3]).style("opacity", 0)
+        .transition("hand").delay(T1 * .5).duration(300).style("opacity", 1)
+        .transition().delay(TC - T1 * .5 - 300 + 300).duration(300).style("opacity", 0);
+      th.transition("hand").delay(TE + 50).duration(0).remove();
+    }
+    else all.select(".ad-bar--net").transition("hand").delay(meta ? T1 * .2 : 0).duration(meta ? T1 * .6 : 500).style("fill", d => d.net >= 0 ? strong : sends).on("end interrupt", clear);
     /* what the beat before leaves behind, under the rows, at its place on screen: gone in a third of a second */
     if (meta && meta.under){ const u = meta.under, gh = svg.insert("g", ":first-child").attr("class", "wf-hand-under").attr("aria-hidden", "true").style("pointer-events", "none")
         .attr("transform", "translate(" + ((u.x - m.e) / m.a).toFixed(2) + "," + ((u.y - m.f) / m.d).toFixed(2) + ") scale(" + (u.k / m.a).toFixed(4) + ")");
@@ -24685,16 +24769,17 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       /* the tick on: the two counts' bars stand where they rest from the start, unseen, and fade in at the move's end */
       all.select(".ad-bar--in:not(.ad-bar--net)").interrupt().attr("x", L.zero).attr("width", L.wCj).attr("y", L.mid - THIN / 2).attr("height", THIN);
       all.select(".ad-bar--out:not(.ad-bar--net)").interrupt().attr("x", d => L.zero - L.wCr(d)).attr("width", L.wCr).attr("y", L.mid - THIN / 2).attr("height", THIN);
-      handFade(all.selectAll(thin), T1 - 120, 250); handFade(all.selectAll(".ad-cnt"), T1 - 120, 250);
+      handFade(all.selectAll(thin), tEnd - 120, 250); handFade(all.selectAll(".ad-cnt"), tEnd - 120, 250);
     }
-    handFade(gGrid, T1 / 2, 300); handFade(gHead, T1 / 2, 300);
+    /* (the two ways: the net's axis as the bars arrive on its scale, not before, where its zero and theirs would disagree) */
+    handFade(gGrid, ways ? TE - 200 : T1 / 2, 300); handFade(gHead, ways ? TE - 250 : T1 / 2, 300);
     /* the names: carried from where they stood, each with its bar, or (the stacked bars' own were not these) faded in */
     if (meta && meta.names) all.select(".ad-name").interrupt("hand").style("opacity", null).each(function(d){ const el = d3.select(this), x1 = +el.attr("x"), x0 = S[d.code].nx;
       if (x0 != null && isFinite(x1)) el.attr("x", x0).transition("hand").duration(T1).ease(d3.easeCubicInOut).attr("x", x1); });
     else handFade(all.selectAll(".ad-name"), 520, 280);
     all.select(".ad-end").interrupt().attr("x", L.endX);
-    handFade(all.select(".ad-end"), T1 - 120, 250); handFade(gFoot, T1 - 120, 250);
-    handEnd = performance.now() + T1 + 250;
+    handFade(all.select(".ad-end"), tEnd - 120, 250); handFade(gFoot, tEnd - 120, 250);
+    handEnd = performance.now() + tEnd + 250;
     return true;
   }
   /* ---- beat 6's tick (2026-11-15, Nil: "put the right and left column as toggle, and turn it off by default"). One
@@ -24784,7 +24869,9 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         .concat(splitOk ? [tRow("Commute in", fmt(d.estNon), FI.in), tRow("Live and work in Boston", fmt(d.estRes), FI.both), tRow("Commute out", fmt(d.estOut), FI.out)] : []));
     /* the gain beat's (2026-11-03, Nil: "have the same tooltip applied to 5/7 and 6/7"): its flow's sector card */
     /* beat 6 (2026-11-15): the net first, then the two counts it comes from, the tick on or off */
-    if (view && (view.reading === "cancel" || view.reading === "gain")) return tSecHead(d, held) + cancelHtml(d, view.reading === "cancel");
+    /* the net alone (2026-12-08, Nil: "with new x axis labeling - make sure the tooltip content aligns with the new
+       labeling as well"): its card speaks the axis's words, the side the sector stands on, then the two counts */
+    if (view && (view.reading === "gain" || view.reading === "cancel")) return tSecHead(d, held) + netHtml(d, view.reading === "cancel");
     if (gain) return tSecHead(d, held) + gainHtml(d);
     return tSecHead(d, held) +
       tGrid([tRow("Jobs in Boston", fmt(d.jobs), FI.in), tRow("Of Boston’s jobs", share(d.jobs / A.jobs)),
@@ -25889,10 +25976,14 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
   }
   /* beat 6's bars' card (2026-11-15): the net first, named as the chart's words name it, then the two counts it comes
      from in the heads' words; sw, each with its thin bar's swatch, where the thin bars are drawn (the tick on) */
-  function cancelHtml(d, sw){
-    const recv = d.net >= 0;
-    return '<div class="tip-lead tip-lead--gain tip-lead--net"><span>Net: Boston ' + (recv ? "receives" : "sends") + '</span><b>' + fmt(Math.abs(d.net)) + '</b></div>' +
-      tGrid([tRow("Jobs located in Boston", fmt(d.jobs), sw ? '<i class="tip-sw tip-sw--cin"></i>' : ""), tRow("Jobs Boston’s residents hold", fmt(d.residents), sw ? '<i class="tip-sw tip-sw--cout"></i>' : "")]);
+  /* the net alone's card (2026-12-08): the difference and the axis's words for the sector's side of the zero, "81K more
+     jobs than working residents"; then the two counts by the names the axis gives them. A sector with as many of each says so */
+  function netHtml(d, sw){
+    /* the count first, as a sentence (Nil, the same day: "it should say xxK more jobs than.."), from the card's left */
+    const lead = d.net > 0 ? "more jobs than working residents" : d.net < 0 ? "more working residents than jobs" : "As many jobs as working residents";
+    /* sw: each count with its thin bar's swatch, where the thin bars are drawn (jobs and working residents) */
+    return '<div class="tip-lead tip-lead--net">' + (d.net ? '<b>' + fmt(Math.abs(d.net)) + '</b>' : "") + '<span>' + lead + '</span></div>' +
+      tGrid([tRow("Jobs in Boston", fmt(d.jobs), sw ? '<i class="tip-sw tip-sw--cin"></i>' : ""), tRow("Working residents", fmt(d.residents), sw ? '<i class="tip-sw tip-sw--cout"></i>' : "")]);
   }
   /* beat 6's flow's cards: a fold's titled by its words, its sectors and their gains under the title */
   function sk6Card(n, held){
@@ -26033,9 +26124,9 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     if (keyEl && keyEl.offsetHeight){ const kr = keyEl.getBoundingClientRect(); key = keyEl.cloneNode(true); key.removeAttribute("id");
       key.style.left = (kr.left - fr.left) + "px"; key.style.top = (kr.top - fr.top) + "px"; key.style.width = kr.width + "px"; }
     return { bars: true, G, k, ox, oy, X, Y, copies, key, z: 13 * typeK(), zU, Z: X(G.zero), nameX: X(G.gut - 10), off8: 8 * k,
-      rowTop: i => Y(BMT + PITCH * i), barTop: i => Y(BMT + PITCH * i + PITCH / 2 - BBAR / 2), base: i => Y(BMT + PITCH * i + PITCH / 2 + 4),
-      barH: BBAR * k, rowH: PITCH * k, rowW: G.VW * k, gridTop: Y(GRID_TOP), yEnd: Y(BMT + PITCH * G.n), idx: G.idx, names: G.names,
-      barW: d => barLen(Math.abs(d.net) / GAIN_MAX * (G.x1 - G.zero)) * k, H: H0 * k };
+      rowTop: i => Y(BMT + G.P * i), barTop: i => Y(BMT + G.P * i + G.P / 2 - G.B / 2), base: i => Y(BMT + G.P * i + G.P / 2 + 4),
+      barH: G.B * k, rowH: G.P * k, rowW: G.VW * k, gridTop: Y(GRID_TOP), yEnd: Y(BMT + G.P * G.n), idx: G.idx, names: G.names,
+      barW: d => barLen(Math.abs(d.net) / GAIN_MAX * (G.x1 - G.zero)) * k, H: G.H * k };
   }
   /* ---- what a move reads off the flow (2026-10-28): each sector as the flow stands it, its node, its name's right end
      and its net where the flow writes one (beat 6's), and the row it goes to in the bars; a fold's members start as
@@ -26360,9 +26451,9 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       /* the net over its two counts (2026-11-15): the solid bars named as the net and what a net is, then the two thin
          bars by their side. Worded to stand in one line with the tick off and two with it on in a frame 650px wide (the
          longer wording ran to three lines and under the frame's edge at 1024) */
-      : r === "cancel" ? '<span><i class="wf-k-sw wf-k-sw--in" aria-hidden="true"></i><b>Net: <span class="city-short">Boston</span> receives</b>, jobs located here minus the jobs its residents hold</span><span><i class="wf-k-sw wf-k-sw--out-solid" aria-hidden="true"></i><b>Net: <span class="city-short">Boston</span> sends</b></span><span><i class="wf-k-sw wf-k-sw--cin" aria-hidden="true"></i>thin bar to the right: jobs located in <span class="city-short">Boston</span></span><span><i class="wf-k-sw wf-k-sw--cout" aria-hidden="true"></i>thin bar to the left: jobs <span class="city-short">Boston</span>’s residents hold</span>' + src
-      /* the net bars alone (2026-11-15): the same two items, the bars named as the net and what a net is */
-      : r === "gain" ? '<span><i class="wf-k-sw wf-k-sw--in" aria-hidden="true"></i><b>Net: <span class="city-short">Boston</span> receives</b>, jobs located here minus the jobs its residents hold</span><span><i class="wf-k-sw wf-k-sw--out-solid" aria-hidden="true"></i><b>Net: <span class="city-short">Boston</span> sends</b></span>' + src
+      : r === "cancel" ? '<span><i class="wf-k-sw wf-k-sw--in" aria-hidden="true"></i><b>More jobs than working residents</b>: <span class="city-short">Boston</span> receives workers</span><span><i class="wf-k-sw wf-k-sw--out-solid" aria-hidden="true"></i><b>More working residents than jobs</b>: <span class="city-short">Boston</span> sends workers</span><span><i class="wf-k-sw wf-k-sw--cin" aria-hidden="true"></i>thin bar to the right: jobs in <span class="city-short">Boston</span></span><span><i class="wf-k-sw wf-k-sw--cout" aria-hidden="true"></i>thin bar to the left: working residents</span>' + src
+      /* the net bars alone: no key since 2026-12-08 (Nil), the head over the plot names both sides (netRows) */
+      : r === "gain" ? ""
       /* the two ways (2026-11-04): each way's pale bar, and the solid part as the difference */
       : r === "both" ? '<span><i class="wf-k-sw wf-k-sw--in-soft" aria-hidden="true"></i>' + I + 'commute into <span class="city-short">Boston</span>, to the right</span><span><i class="wf-k-sw wf-k-sw--out-soft" aria-hidden="true"></i>' + O + 'commute out, to the left</span><span><i class="wf-k-sw wf-k-sw--in" aria-hidden="true"></i><i class="wf-k-sw wf-k-sw--out" aria-hidden="true"></i>solid: the difference, what <span class="city-short">Boston</span> <b>receives</b> or <b>sends</b>, net</span><span>each sector’s split is estimated</span>' + src
       : r === "jobs" ? '<span>' + I + 'jobs in <span class="city-short">Boston</span>, whoever holds them</span>' + src
@@ -26542,22 +26633,24 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
         '</tbody><tfoot><tr><th scope="row">All sectors</th>' + cell(fmt(A.in)) + cell(fmt(A.out)) + cell("+" + fmt(A.jobs - A.residents)) + '</tr></tfoot></table>';
       return;
     }
-    tWrap.innerHTML = '<table class="mi-tbl"><caption class="mi-sr">Boston’s 20 sectors, sorted by ' + SORT_WORDS[view.sort] + ', ' + year + '</caption><thead><tr><th scope="col">Sector</th><th scope="col" class="num">Jobs located in Boston</th><th scope="col" class="num">Jobs Boston’s residents hold</th><th scope="col" class="num">Boston receives or sends, net</th><th scope="col" class="num">Jobs per resident worker</th><th scope="col" class="num">Of the metro’s jobs</th><th scope="col" class="num">Of its working residents</th></tr></thead><tbody>' +
+    tWrap.innerHTML = '<table class="mi-tbl"><caption class="mi-sr">Boston’s 20 sectors, sorted by ' + SORT_WORDS[view.sort] + ', ' + year + '</caption><thead><tr><th scope="col">Sector</th><th scope="col" class="num">Jobs in Boston</th><th scope="col" class="num">Working residents</th><th scope="col" class="num">Jobs minus working residents</th><th scope="col" class="num">Jobs per working resident</th><th scope="col" class="num">Of the metro’s jobs</th><th scope="col" class="num">Of its working residents</th></tr></thead><tbody>' +
       order().map(r => '<tr><th scope="row">' + esc(r.short) + '</th>' + cell(fmt(r.jobs)) + cell(fmt(r.residents)) + cell((r.net >= 0 ? "+" : "−") + fmt(Math.abs(r.net))) + cell(rx(r.ratio)) + cell(pc(r.shJ)) + cell(pc(r.shR)) + '</tr>').join("") + '</tbody></table>';
   }
   if (tBtn) tBtn.addEventListener("click", () => { tableOpen = !tableOpen; tBtn.setAttribute("aria-expanded", String(tableOpen)); tBtn.querySelector(".mi-table-btn-txt").textContent = tableOpen ? "Hide the table" : "Show as table"; if (tWrap) tWrap.hidden = !tableOpen; tableSync(); });
 
   /* ---- the needle beside the gain-and-loss beat: section 1's component, read per sector ---- */
   const gauge = document.getElementById("miGauge");
-  let needle, ghost, gBig, gWho, gVerdict, gFlows, gGhost, gsvg;
+  let needle, ghost, gBig, gWho, gWhoT, gWhoI, gVerdict, gFlows, gGhost, gsvg;
   const GG = { cx: 160, cy: 168, r: 150, rIn: 122, min: .25, max: 4 };
   const gAng = v => Math.PI - (Math.log(v) - Math.log(GG.min)) / (Math.log(GG.max) - Math.log(GG.min)) * Math.PI;
   const gPt = (a, r) => [GG.cx + Math.cos(a) * r, GG.cy - Math.sin(a) * r];
   const gArc = (v0, v1, r0, r1) => { const a0 = gAng(v0), a1 = gAng(v1), p0 = gPt(a0, r1), p1 = gPt(a1, r1), p2 = gPt(a1, r0), p3 = gPt(a0, r0);
     return "M" + p0[0] + "," + p0[1] + " A" + r1 + "," + r1 + " 0 0 1 " + p1[0] + "," + p1[1] + " L" + p2[0] + "," + p2[1] + " A" + r0 + "," + r0 + " 0 0 0 " + p3[0] + "," + p3[1] + "Z"; };
   const gEl = (n, a, txt) => { const e = document.createElementNS(NS, n); Object.entries(a).forEach(([k, v]) => e.setAttribute(k, v)); if (txt != null) e.textContent = txt; return e; };
-  const ZONES = [{ v0: .25, v1: .8, k: "res", label: "Residential" }, { v0: .8, v1: 1.25, k: "bal", label: "Balanced" }, { v0: 1.25, v1: 4, k: "bus", label: "Business" }];
+  const ZONES = [{ v0: .25, v1: .8, k: "res", label: "Residential hub" }, { v0: .8, v1: 1.25, k: "bal", label: "Balanced" }, { v0: 1.25, v1: 4, k: "bus", label: "Business hub" }];
   const zoneOf = r => r < .8 ? "res" : r <= 1.25 ? "bal" : "bus";
+  const ZI = window.ZONE_ICO || {};
+  const gIco = (d, cls) => '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (d || "") + '</svg>';
   const HAND = '<svg class="xp-ico" viewBox="0 0 44 44" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 20V8a3 3 0 0 1 6 0v9"/><path d="M24 17a3 3 0 0 1 6 0v3a3 3 0 0 1 6 0v4c0 7-3 12-10 12h-2c-4 0-6-1.6-8.5-5.5L11 24a2.8 2.8 0 0 1 4.8-2.8L18 24"/><path d="M10 8 6 4M14 5.5 13 1.5M6.5 12 2.5 11"/></svg>';
   let ghostHalo;
   function gaugeBuild(){
@@ -26585,9 +26678,11 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     gsvg.appendChild(gEl("circle", { cx: GG.cx, cy: GG.cy, r: 4, class: "wg-pivot" }));
     gBig = gEl("text", { x: GG.cx, y: GG.cy - 22, class: "wg-big", "text-anchor": "middle" }, ""); gsvg.appendChild(gBig);
     gauge.appendChild(gsvg);
-    /* (2026-11-03, Nil) the bars say who commutes in and out, and the gain with the ratio is their third row */
-    gauge.insertAdjacentHTML("beforeend", '<p class="wg-who"></p><div class="wg-flows" aria-hidden="true"></div><p class="wg-net"></p>');
-    gWho = gauge.querySelector(".wg-who"); gVerdict = gauge.querySelector(".wg-net"); gFlows = gauge.querySelector(".wg-flows"); gGhost = gauge.querySelector(".wg-ghostlab");
+    /* the card under the dial reads as section 1's statement block (2026-12-08, Nil: "I liked this"): what Boston is, with
+       its class's icon; the jobs in Boston and the working residents, a bar each; then their difference and the ratio the
+       needle points at. The bars were who commutes in and out (2026-11-03), drawn 3.4 to 1 under a needle at 2.1 */
+    gauge.insertAdjacentHTML("beforeend", '<p class="wg-who">' + gIco("", "wg-who-ico") + '<span class="wg-who-t"></span></p><div class="wg-flows" aria-hidden="true"></div><p class="wg-net"></p>');
+    gWho = gauge.querySelector(".wg-who"); gWhoT = gWho.querySelector(".wg-who-t"); gWhoI = gWho.querySelector(".wg-who-ico"); gVerdict = gauge.querySelector(".wg-net"); gFlows = gauge.querySelector(".wg-flows"); gGhost = gauge.querySelector(".wg-ghostlab");
     needleDraw(null);
   }
   /* the dashed line at Boston across every sector, the year's own ratio */
@@ -26684,8 +26779,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
   /* the pin the gain-and-loss beat opens on: none, so the needle reads Boston across every sector until a sector is
      hovered or tapped (2026-11-03, Nil: "make the chart default to Boston"; it opened on the ranking's first row) */
   const homePin = () => null;
-  /* a bar's row (2026-11-03, Nil: "wrote xx commute in"): the icon, the count, who they are, the bar */
-  const gRow = (k, n, share, words) => (window.FLOW_ICO ? window.FLOW_ICO[k] : "") + '<b class="wg-n">' + fmt(n) + '</b><span class="wg-w">' + words + '</span><span class="wg-tr wg-tr--' + k + '"><i style="width:' + (share * 100).toFixed(1) + '%"></i></span>';
+  /* a bar's row: the icon, the count, what is counted, the bar */
+  const gRow = (k, ic, n, share, words) => gIco(ZI[ic], "wg-ico") + '<b class="wg-n">' + fmt(n) + '</b><span class="wg-w">' + words + '</span><span class="wg-tr wg-tr--' + k + '"><i style="width:' + (share * 100).toFixed(1) + '%"></i></span>';
   /* the needle's words for a sector, or for Boston across every sector */
   function needleWords(d){
     const own = !d, i = own ? A.jobs : d.jobs, o = own ? A.residents : d.residents;
@@ -26693,12 +26788,14 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
        back from 11-04's commuters in over out, 3.4) */
     const ratio = o > 0 ? i / o : GG.max, z = zoneOf(ratio);
     const nm = own ? "" : d.short.charAt(0).toLowerCase() + d.short.slice(1);
-    const kind = z === "bus" ? "a business admin" : z === "res" ? "a residential admin" : "balanced";
+    /* the arc's own words (2026-12-08, Nil: "Boston is a business hub"; "a business admin" was the 10-22 wording) */
+    const kind = z === "bus" ? "a business hub" : z === "res" ? "a residential hub" : "balanced";
     const num = rx(ratio).replace("×", "");
     /* "in the sector", not "in it": two rows under the sector's name, "it" read as Boston (2026-11-03 review) */
-    const per = own ? num + " jobs in Boston for every working resident" : (z === "bal" ? "about one job" : num + " jobs") + " in Boston for every resident who works in " + (d.code ? "the sector" : "these sectors");
-    const gain = i === o ? "Boston sends as many workers as it receives" : "Boston " + (i > o ? "receives " : "sends ") + fmt(Math.abs(i - o)) + (i > o ? " more workers than it sends" : " more workers than it receives");
-    return { own, ratio, z, nm, per, gain, who: own ? "Boston is " + kind : "For " + nm + ", Boston is " + kind, net: '<b>Net: ' + gain + '</b>, with ' + per };
+    const per = own ? num + " jobs for every working resident" : (z === "bal" ? "about one job" : num + " jobs") + " for every resident who works in " + (d.code ? "the sector" : "these sectors");
+    /* the difference in the chart's and its card's words: jobs and working residents, no "net", no receives or sends */
+    const gain = i === o ? "As many jobs as working residents" : fmt(Math.abs(i - o)) + (i > o ? " more jobs than working residents" : " more working residents than jobs");
+    return { own, i, o, ratio, z, nm, per, gain, who: own ? "Boston is " + kind : "For " + nm + ", Boston is " + kind, net: '<b>' + gain + '</b>: ' + per };
   }
   function needleDraw(d){
     if (!needle) return;
@@ -26707,15 +26804,14 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     gBig.textContent = rx(w.ratio); gBig.setAttribute("class", "wg-big wg-big--" + z);
     ghost.classList.toggle("is-on", !own); ghostHalo.classList.toggle("is-on", !own); gGhost.classList.toggle("is-on", !own);
     gGhost.querySelector("span").textContent = "Dashed line: Boston across every sector, " + rx(R_ALL);
-    gWho.className = "wg-who wg-who--" + z; gWho.textContent = w.who;
-    /* the bars are who commutes (2026-11-03): in, the jobs non-residents hold; out, the jobs residents hold elsewhere. Their
-       difference is the jobs less the residents, the gain; per sector the two are the split's estimate, as beat 6's flow's */
-    const ci = own ? A.in : d.estNon, co = own ? A.out : d.estOut, top = Math.max(ci, co, 1);
-    gFlows.innerHTML = gRow("in", ci, ci / top, "commute in") + gRow("out", co, co / top, "commute out");
+    gWho.className = "wg-who wg-who--" + z; gWhoT.textContent = w.who;
+    if (gWhoI.dataset.z !== z){ gWhoI.innerHTML = ZI[z] || ""; gWhoI.dataset.z = z; }
+    /* the bars are the two counts the needle divides and the chart subtracts: the jobs in Boston, and the Boston residents
+       who work, in every sector or in the one in hand. Both are counted, where a sector's commuters were the split's estimate */
+    const top = Math.max(w.i, w.o, 1);
+    gFlows.innerHTML = gRow("in", "jobs", w.i, w.i / top, "jobs in Boston") + gRow("out", "people", w.o, w.o / top, "working residents");
     gVerdict.innerHTML = w.net;
-    const sentence = own ? fmt(ci) + " people commute into Boston and " + fmt(co) + " of its residents commute out."
-      : fmt(ci) + " people commute into Boston to work in " + w.nm + " and " + fmt(co) + " of its residents commute out to work in it elsewhere.";
-    gsvg.setAttribute("aria-label", w.who + ". " + sentence + " Net: " + w.gain + ", with " + w.per + ".");
+    gsvg.setAttribute("aria-label", w.who + ": " + fmt(w.i) + " jobs in Boston and " + fmt(w.o) + " working residents. " + w.gain + ", " + w.per + ".");
     gFit();
   }
   /* the needle keeps one height whatever it shows (2026-11-03, Nil: "make sure the height of the needle feature doesn't
@@ -26727,11 +26823,11 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     const sw = gsvg.getBoundingClientRect().width; if (sw) gauge.style.setProperty("--gk", (sw / 320).toFixed(4));
     const key = year + ":" + gauge.offsetWidth + ":" + getComputedStyle(gWho).fontSize; if (key === gFitKey) return;
     gFitKey = key;
-    const keep = [gWho.textContent, gVerdict.innerHTML]; let hw = 0, hn = 0;
+    const keep = [gWhoT.textContent, gVerdict.innerHTML]; let hw = 0, hn = 0;
     gWho.style.minHeight = gVerdict.style.minHeight = "";
-    [null].concat(rows, sk6List().filter(d => !d.code)).forEach(d => { const w = needleWords(d); gWho.textContent = w.who; gVerdict.innerHTML = w.net;
+    [null].concat(rows, sk6List().filter(d => !d.code)).forEach(d => { const w = needleWords(d); gWhoT.textContent = w.who; gVerdict.innerHTML = w.net;
       hw = Math.max(hw, gWho.getBoundingClientRect().height); hn = Math.max(hn, gVerdict.getBoundingClientRect().height); });
-    gWho.textContent = keep[0]; gVerdict.innerHTML = keep[1];
+    gWhoT.textContent = keep[0]; gVerdict.innerHTML = keep[1];
     /* the sector's name keeps two lines at least, three where the longest takes them (2026-11-03, Nil: "have 2-3 row
        space for the industry name so that as I hover on the bars the needle wouldn't keep jumping") */
     hw = Math.max(hw, 2 * (parseFloat(getComputedStyle(gWho).lineHeight) || 0));
@@ -27521,6 +27617,9 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     return { H, W, dM: dOf(mr), dC: dOf(cr), bb: { x0: a, x1: b, y0: c, y1: d }, edge };
   })();
   const AXIS = "Boston’s share in its metro", MAP_F = .6;
+  /* ?b56=net: on to beat 6 in the one move of the morning of 2026-12-08, not the two ways then the net (read at load: the
+     page puts its own address up once the tool opens) */
+  const B56_NET = /[?&]b56=net\b/.test(location.search);
 
   let rows = null, list = null, idx = null, M = null, SH = 0;
   function data(){
@@ -27753,7 +27852,9 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
        behind (the map, the tracks, the shares and the axis, copied with the type they are set in) for the next drawing
        to fade out under its rows. null unless the bars stand still */
     frame(){
-      if (!shown || playing || !L || !blk || reduced() || !data()) return null;
+      /* (not in the presenter: it fits its frame to each beat's drawing as the beat arrives, and that redraw would cut the
+         move a few frames in; beat 6 is put up whole there) */
+      if (!shown || playing || !L || !blk || reduced() || !data() || document.documentElement.classList.contains("is-presenting")) return null;
       const sr = svgEl.getBoundingClientRect(); if (!sr.width || !sr.height) return null;
       const o = {}; let n = 0;
       blk.each(function(r){ const b = this.getBoundingClientRect(); if (b.height < 1) return; o[r.code] = { x: b.left, y: b.top, w: b.width, h: b.height, fill: colourOf(r.sector) }; n++; });
@@ -27762,7 +27863,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
       const nodes = [gMw, gUnder, gCw, gOver, gLabS].map(g => { const src = g.node(), c = src.cloneNode(true), a = src.querySelectorAll("text"), b = c.querySelectorAll("text");
         a.forEach((t, i) => { const cs = getComputedStyle(t); b[i].style.fontSize = cs.fontSize; b[i].style.fontWeight = cs.fontWeight; b[i].style.fill = cs.fill; });
         c.querySelectorAll(".bm-rlab").forEach(e => e.remove()); return c; });
-      o["@"] = { dur: 1000, names: true, under: { x: sr.left, y: sr.top, k: sr.width / L.w || 1, nodes } };
+      const ways = !B56_NET;
+      o["@"] = { dur: ways ? 900 : 1000, ways, names: true, under: { x: sr.left, y: sr.top, k: sr.width / L.w || 1, nodes } };
       return o; },
     /* from is the figure's state before: on the way in from the beats above the move plays, from beat 4's treemap with
        its blocks; from the beat below its net bars (bars, read off the screen) run back to these; on a fresh load or
