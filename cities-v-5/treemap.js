@@ -4364,38 +4364,55 @@
        its state: the axis and its name, the leading three braced, and each
        row's name, value, peer tick and badge */
     function drawGapAxis(R, AG){
-      /* the concentration view's steps, signed, and 0 - the peers' own rate -
-         as the line the bars leave from, named under the rows as the
-         national rate is in that view */
-      const yEnd = MT + spanOf(R) * rhOf(R);
-      /* the steps are the concentration view's own (2x as shipped), carried
-         below 0 when a lead is negative */
-      const [lo, hi] = R.xg.domain();
-      /* the steps are the specialization view's own (2x as shipped) while
-         the two views share a domain; across a wider span, as many as the
-         plot's width holds a label apart */
-      const plotPx = Math.abs(R.xg.range()[1] - R.xg.range()[0]) * scaleNow();
-      const room = Math.max(3, Math.floor(plotPx / 52));
-      let step = d3.tickStep(0, R.xr.domain()[1], 5);
-      if (R.split || (hi - lo) / step > room) step = d3.tickStep(lo, hi, room);
-      const ticks = d3.range(Math.ceil(lo / step) * step, hi + 1e-9, step).map(t => Math.round(t * 1e6) / 1e6);
-      AG.selectAll("g.mi-tick").data(ticks).join("g").attr("class", "mi-tick")
-        .call(g => g.append("line").attr("class", d => "mi-grid" + (d === 0 ? " is-base" : ""))
-          .attr("x1", d => R.xg(d)).attr("x2", d => R.xg(d))
-          .attr("y1", GRID_TOP).attr("y2", d => d === 0 ? yEnd + 4 : yEnd))
-        .call(g => g.append("text").attr("class", d => "mi-ticklab" + (d === 0 ? " mi-nation-tick" : ""))
-          .attr("x", d => R.xg(d)).attr("y", TICK_Y).attr("text-anchor", "middle")
-          .text(d => d === 0 ? "0" : fmtLead(d).replace(".0", "")));
-      AG.append("text").attr("class", "mi-nation-lab")
-        .attr("x", R.xg(0) + 5).attr("y", R === R2 ? footLine(R) : yEnd + 18).text("Same as the peers");
-      AG.append("text").attr("class", "mi-axname")
-        .attr("x", R.ml + 12).attr("y", HEAD_Y)
-        .text("Ahead of the peer metros, in times the national rate");
+      /* the peers order in the dress of the section's last beat (2026-12-08, Nil: "make the labeling looks like
+         section-2: 6/6. Right and left arrows with colored user-friendly labels, the middle line then labeled"): no
+         axis name over a rule and no steps. Either side of 0, the peers' own rate, two lines say what a bar that way
+         means, the first in its bars' colour with an arrow, the second soft; 0 is the one line, run down to its name
+         under the rows; each bar carries its own figure. Until then the head was "Ahead of the peer metros, in times
+         the national rate" over signed steps */
+      const yEnd = MT + spanOf(R) * rhOf(R), x0 = R.xg(0), natY = R === R2 ? footLine(R) : yEnd + 18;
+      AG.append("line").attr("class", "mi-grid is-base")
+        .attr("x1", x0).attr("x2", x0).attr("y1", GRID_TOP).attr("y2", natY + 0.3 * fsUnits());
+      /* the line's name is a term, as a word with an info mark in the text is (2026-12-08, Nil: "remove the legend
+         and carry information tooltip to the 'Same as the peer metros' labeling the line"): the words, the mark
+         after them (the text's own ring, dot and stem, at the type's size, its centre .32em over the baseline) and
+         a band round both that takes the pointer. The page's term handlers open the peers' card for it, and show()
+         gives it its place in the tab order with its layer */
+      const ZERO = "Same as the peer metros", fu = fsUnits(), zx = x0 + 7;
+      const zg = AG.append("g").attr("class", "mi-zero-term term").attr("data-term", "peers").attr("role", "button")
+        .attr("aria-expanded", "false").attr("aria-label", ZERO + ". About the peer metros");
+      const zhit = zg.append("rect").attr("class", "mi-zero-hit").attr("y", natY - 1.1 * fu).attr("height", 1.55 * fu).attr("rx", 2);
+      const ztx = zg.append("text").attr("class", "mi-nation-lab").attr("x", zx).attr("y", natY).text(ZERO);
+      const zlive = ztx.node().getComputedTextLength ? ztx.node().getComputedTextLength() : 0, zw = zlive || textW(ZERO, 100, 600) / 100 * fu;
+      zhit.attr("x", zx - 4).attr("width", zw + 1.22 * fu + 9);
+      zg.append("g").attr("class", "mi-zero-ico")
+        .attr("transform", "translate(" + (zx + zw + 0.22 * fu) + "," + (natY - 0.82 * fu) + ") scale(" + fu / 16 + ")")
+        .html('<circle cx="8" cy="8" r="6.6" fill="none" stroke-width="1.3"/><path d="M8 7.5v3.7" fill="none" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.95" r=".95" stroke="none"/>');
+      /* the head's two lines: the first on the column heads' line, the second a line of the head's type under it.
+         A side takes the first of its wordings whose two lines both fit its room: to the right as far as the jobs
+         column, or the part in view where the drawing pans; to the left as far as the drawing's edge, or the Show
+         button where it stands in the head. Nothing behind the peers, no left side */
+      const u = fsUnits() / 13, y1 = HEAD_Y, y2 = HEAD_Y + 19 * u;
+      const wide = (str, wt) => textW(str, 100, wt) / 100 * 14 * u;
+      const side = (cls, x, anchor, pairs, room) => {
+        const p = pairs.find(q => wide(q[0], 600) <= room && wide(q[1], 400) <= room) || pairs[pairs.length - 1];
+        AG.append("text").attr("class", "mi-axname mi-axw mi-axw--" + cls).attr("x", x).attr("y", y1).attr("text-anchor", anchor).text(p[0]);
+        AG.append("text").attr("class", "mi-axname mi-axs").attr("x", x).attr("y", y2).attr("text-anchor", anchor).text(p[1]);
+      };
+      const inHead = R === R2 && (!moreAtFoot() || rankAll);
+      const viewR = fig.dataset.pan === "1" && vizWrap ? vizWrap.clientWidth / scaleNow() - 4 : Infinity;
+      side("ahead", x0 + 8, "start", [
+        ["More specialized than the peer metros \u2192", cityName + " Metro\u2019s lead, in times the national rate"],
+        ["More specialized than the peers \u2192", "Lead in times the national rate"],
+        ["More specialized \u2192", "than the peer metros"]], Math.min(JOBS_L - 14, viewR) - x0 - 8);
+      if (R.xg.domain()[0] < 0) side("behind", x0 - 8, "end", [
+        ["\u2190 Less specialized", "than the peer metros"],
+        ["\u2190 Less", "specialized"]], x0 - 8 - (inHead ? R.ml : 4));
       AG.append("text").attr("class", "mi-colhead")
         .attr("x", JOBS_R).attr("y", HEAD_Y).attr("text-anchor", "end").text("Jobs");
       if (R === R2 && (!moreAtFoot() || rankAll)) moreBtn(AG, R.ml - 10, HEAD_Y, R.total, rankTop(), "specialised industries", false, rankAll, rankFold());
       tradHead(AG, R);
-      headRules(AG, R.ml + 12, plotR(inTier(R)), inTier(R));
+      headRules(AG, null, 0, inTier(R));
     }
     /* the tradability column's head, its range on the same line, and the rules
        that make the three columns read as a table head */
@@ -4437,7 +4454,8 @@
          the widest word by 4 and the head by 8, as the jobs rule clears its
          column */
       const tradL = tier ? 790 : TC_R - TC_W - 8;
-      [[plotL, plotEnd], [JOBS_L, JOBS_R], [tradL, TC_R]].forEach(seg => {
+      /* no rule over a plot whose head is two lines either side of its 0 (the peers order) */
+      (plotL == null ? [] : [[plotL, plotEnd]]).concat([[JOBS_L, JOBS_R], [tradL, TC_R]]).forEach(seg => {
         A.append("line").attr("class", "mi-headrule")
           .attr("x1", seg[0]).attr("x2", seg[1]).attr("y1", y).attr("y2", y);
       });
@@ -5387,6 +5405,8 @@
         /* a faded group still sits over everything beneath it, so the pointer
            has to be handed back with the opacity */
         g.style("pointer-events", on ? null : "none");
+        /* and a term drawn in it (the peers order's line) leaves the tab order with it */
+        g.selectAll(".mi-zero-term").attr("tabindex", on ? 0 : null);
         return (dur ? g.transition().delay(on ? (delay || 0) : 0).duration(dur / 2) : g)
           .style("opacity", on ? 1 : 0);
       };

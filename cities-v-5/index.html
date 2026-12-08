@@ -9734,6 +9734,20 @@
   #miFigure #miTreemapSvg .mi-colhead:not(.mi-more-txt){fill:var(--axis-ink);font-size:calc(var(--axis-title-size) * var(--mi-type) * var(--mi-g) / var(--mi-s));}
   #miFigure #miTreemapSvg .mi-tradmenu:hover .mi-colhead,
   #miFigure #miTreemapSvg .mi-tradmenu.is-open .mi-colhead{fill:var(--teal);}
+  /* beat 3's peers order takes beat 6's two-line head (2026-12-08): the axis title's size, the first line in its bars'
+     colour with an arrow, the second soft */
+  #miFigure #miTreemapSvg .mi-axname.mi-axw--ahead{fill:var(--teal);}
+  #miFigure #miTreemapSvg .mi-axname.mi-axw--behind{fill:var(--orange-text);}
+  #miFigure #miTreemapSvg .mi-axname.mi-axs{font-weight:400;fill:var(--ink-soft);}
+  /* the 0 line's name is a term (2026-12-08): its words in their own dress, the text's info mark after them, and both
+     answer the pointer and the keys as a term in the text does */
+  #miFigure #miTreemapSvg .mi-zero-term{cursor:help;pointer-events:auto;}
+  #miFigure #miTreemapSvg .mi-zero-hit{fill:transparent;}
+  #miFigure #miTreemapSvg .mi-zero-ico{stroke:var(--ink-soft);fill:var(--ink-soft);}
+  #miFigure #miTreemapSvg .mi-zero-term:is(:hover, [aria-expanded="true"]) .mi-nation-lab{fill:var(--teal);}
+  #miFigure #miTreemapSvg .mi-zero-term:is(:hover, [aria-expanded="true"]) .mi-zero-ico{stroke:var(--teal);fill:var(--teal);}
+  #miFigure #miTreemapSvg .mi-zero-term:focus{outline:none;}
+  #miFigure #miTreemapSvg .mi-zero-term:focus-visible .mi-zero-hit{stroke:var(--teal);stroke-width:2;}
   #wfTreeSvg .wf-rk text.wf-rk-axt,#wfTreeSvg .wf-rk text.wf-rk-head{fill:var(--axis-ink);font-size:calc(var(--axis-title-size) * var(--mi-type, 1));}
   /* ---- the legends at 14px (2026-11-19, Nil: "make legends 14px except the tree map legends"), in one place so the
      rules they lift stay as they were: the keys under and beside the charts; the treemaps' sector and complexity keys stay
@@ -10521,15 +10535,11 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
                 <span class="mi-s-place" data-place="metro"></span> <span class="mi-s-rank-lead">most specialized tradable industries,</span> sorted by
                 <span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select id="miSSortRank" aria-label="Order of the ranking"><option value="rca">specialization</option><option value="jobs">jobs</option><option value="gap">specialization against peers</option></select></span>
               </p>
-              <!-- the ranking's key under the peers order, at the right of its own
-                   row: the line the bars leave from (its two bar swatches, "more
-                   specialized here" and "less", were taken out on 2026-10-07 at
-                   Nil's ask: the signed values and the axis say which way a bar
-                   runs). The other orders' key, the peers' mark, is the row of
-                   switches under the chart since 2026-12-03 -->
-              <p class="spec-key spec-key--gap" id="miSpecKeyGap">
-                <span class="sk-item"><i class="sk-base" aria-hidden="true"></i><span>the same share as the <button type="button" class="term" data-term="peers" aria-expanded="false">peers</button></span></span>
-              </p>
+              <!-- no key in this row: under the peers order the line the bars leave from is
+                   named on the chart, "Same as the peer metros", and that name carries the
+                   peers' card (2026-12-08, Nil: "remove the legend and carry information
+                   tooltip to the 'Same as the peer metros' labeling the line"). The other
+                   orders' key, the peers' mark, is the row of switches under the chart -->
             </div>
             <!-- The studies are not controls the reader is meant to use: they
                  are the questions still to be settled. One word carries them
@@ -11659,7 +11669,7 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
 <script src="data/geo/who_commute_geo.js"></script>
 <script src="industries-2024.js"></script>
 <script src="industries-2014.js"></script>
-<script src="treemap.js?v=2026-12-08-from1"></script>
+<script src="treemap.js?v=2026-12-08-zeroterm"></script>
 <script>
 /* the place's locator before every chart's sentence (2026-12-01, Nil: "you see how we have Boston map icon in Now let's
    look at Boston admin: who holds its jobs? try to implement there everywhere ... start the sentences like that for all
@@ -12829,9 +12839,12 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     /* the card hangs in the term's own paragraph, under the term (or over
        it where the screen has no room below), held inside the paragraph */
     /* in the ranking's head row the card is held to the row, not the key's own short line */
-    const host = b.closest(".mi-sort") || b.closest("p") || b.parentNode;
+    /* a term drawn in a chart (the peers order's line in beat 3) hangs its card in the figure, outside the
+       drawing and any box the drawing scrolls or pans in */
+    const drawn = !!b.ownerSVGElement;
+    const host = drawn ? (b.closest(".mi-figure") || b.ownerSVGElement.parentNode) : b.closest(".mi-sort") || b.closest("p") || b.parentNode;
     host.classList.add("has-term-card"); termHost = host;
-    b.insertAdjacentElement("afterend", termCard);
+    if (drawn) host.appendChild(termCard); else b.insertAdjacentElement("afterend", termCard);
     const hr = host.getBoundingClientRect(), br = b.getBoundingClientRect();
     termCard.style.left = "0px"; termCard.style.top = "0px";
     const cw = termCard.offsetWidth, ch = termCard.offsetHeight;
@@ -12846,23 +12859,30 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     termOpen = b; termPinned = !!pin;
   }
   document.addEventListener("click", ev => {
-    const b = ev.target.closest && ev.target.closest("button.term[data-term]");
+    const b = ev.target.closest && ev.target.closest(".term[data-term]");
     if (b){ if (termOpen === b && termPinned) closeTerm(false); else openTerm(b, true); return; }
     if (termOpen && !(termCard && termCard.contains(ev.target))) closeTerm(false);
   });
   document.addEventListener("mouseover", ev => {
-    const b = ev.target.closest && ev.target.closest("button.term[data-term]");
+    const b = ev.target.closest && ev.target.closest(".term[data-term]");
     if (!b) return;
     if (termOpen === b){ clearTimeout(termT); return; }      /* back on the open term: it stays */
     clearTimeout(termT); termT = setTimeout(() => openTerm(b, false), 160);
   });
   document.addEventListener("mouseout", ev => {
-    const b = ev.target.closest && ev.target.closest("button.term[data-term]");
+    const b = ev.target.closest && ev.target.closest(".term[data-term]");
     if (!b) return;
     clearTimeout(termT);
     /* whichever term the pointer leaves, an unpinned card closes unless
        the pointer arrives on it or on its term in time */
     if (termOpen && !termPinned) termT = setTimeout(() => closeTerm(false), 240);
+  });
+  /* a drawn term is no button of the page's: Enter or Space presses it */
+  document.addEventListener("keydown", ev => {
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    const b = ev.target.closest && ev.target.closest("g.term[data-term]"); if (!b) return;
+    ev.preventDefault();
+    if (termOpen === b && termPinned) closeTerm(false); else openTerm(b, true);
   });
   /* Escape closes the card first and stops there, so one press does one thing */
   document.addEventListener("keydown", ev => {
