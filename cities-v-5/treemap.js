@@ -3699,6 +3699,8 @@
        page is still hidden, where getComputedTextLength reads nought. The
        old width stays as the ceiling; a name past it is trimmed on paint. */
     const GUT_MAX = 292, GUT_MIN = 60, TOP_LAB = "Most specialized tradable industries";
+    /* the leading three's line at the drawing's left edge, and the numbered discs' left edge, clear of it */
+    const BRACE_X = 1, BADGE_X = 6;
     const gutCtx = document.createElement("canvas").getContext("2d");
     /* a measure for one class of text in this figure: off the page's own
        text when the figure is on screen - the measure refitNames tests the
@@ -4010,8 +4012,8 @@
     const rankGutter = ranked => {
       const names = ranked.map(d => charFit(d.label));
       const w = Math.max(widest("mi-name is-top", names.slice(0, 3)), widest("mi-name", names.slice(3)));
-      const lab = 4 + widest("mi-toplab", [TOP_LAB]);
-      return Math.max(GUT_MIN, Math.min(GUT_MAX, Math.max(30 + Math.ceil(w) + 12, Math.ceil(lab))));
+      const lab = BRACE_X + 4 + widest("mi-toplab", [TOP_LAB]);
+      return Math.max(GUT_MIN, Math.min(GUT_MAX, Math.max(33 + Math.ceil(w) + 12, Math.ceil(lab))));
     };
     function ranking(rows, among){
       /* the whole mix's ranking (step 3, not shown in this section) still
@@ -4491,15 +4493,20 @@
       if (R === R2 && (!moreAtFoot() || rankAll)) moreBtn(A, R.ml - 10, HEAD_Y, R.total, rankTop(), "specialised industries", false, rankAll, rankFold());
       tradHead(A, R);
       headRules(A, R.ml + 12, plotR(tierMode), tierMode);
-      /* the leading three by concentration, braced only while that is the order */
+      /* the leading three by concentration, braced only while that is the order. The line holds the label with its
+         three rows (2026-12-10, after Nil's picture: "revise the vertical line that includes 1,2,3 most specialized"):
+         it stands at the drawing's left edge and runs from over the label to under the third row, the label and the
+         numbered discs set in from it, where it ran beside the rows only, under the label and against the discs */
       const topN = Math.min(3, R.ranked.length);
       R.brace = A.append("g").attr("class", "mi-bracewrap");
       if (topN){
         const y0 = rowY(0, R) - bh / 2 - 5, y1 = rowY(topN - 1, R) + bh / 2 + 5;
-        R.brace.append("path").attr("class", "mi-brace").attr("d", "M4," + y0 + "V" + y1);
-        R.brace.append("text").attr("class", "mi-toplab")
-          .attr("x", 4).attr("y", y0 - 9)
+        const lab = R.brace.append("text").attr("class", "mi-toplab")
+          .attr("x", BRACE_X + 4).attr("y", y0 - 9)
           .text(TOP_LAB);
+        /* the label's type is a size on screen, so its cap height is read off the drawing where it is laid out */
+        const fs = parseFloat(getComputedStyle(lab.node()).fontSize) || 13;
+        R.brace.append("path").attr("class", "mi-brace").attr("d", "M" + BRACE_X + "," + (y0 - 9 - fs * 0.68 - 5) + "V" + y1);
       }
       const row = G.selectAll("g.mi-row").data(R.ranked, d => d.name)
         .join("g").attr("class", "mi-row")
@@ -4511,7 +4518,7 @@
       const top = d => R.rankIdx.get(d.name) < 3;
       row.append("text").attr("class", d => "mi-name" + (top(d) ? " is-top" : ""))
         .attr("x", R.ml - 10).attr("y", 4).attr("text-anchor", "end")
-        .attr("data-max", R.ml - 40)
+        .attr("data-max", R.ml - 43)
         .attr("data-full", d => d.label).text(d => charFit(d.label));
       row.append("text").attr("class", d => "mi-val" + (top(d) ? " is-top" : ""))
         .attr("y", 4).text(d => d.rca.toFixed(1) + "\u00d7");
@@ -4564,10 +4571,10 @@
       row.filter(d => roomy && top(d)).call(g => {
         /* the number is a fixed size on screen, so its disc is too: 9
            units where the figure is drawn at its own size, more where it
-           is drawn smaller, inside the 30 the gutter keeps for it */
+           is drawn smaller, inside the 33 the gutter keeps for it and the line's clearance */
         const br = Math.min(13 * TK(), Math.max(9, 9.5 * TK() / scaleNow()), rh * 0.46);
-        g.append("circle").attr("class", "mi-badge-bg").attr("cx", br + 3).attr("cy", 0).attr("r", br);
-        g.append("text").attr("class", "mi-badge").attr("x", br + 3).attr("y", 0).attr("dy", "0.35em")
+        g.append("circle").attr("class", "mi-badge-bg").attr("cx", br + BADGE_X).attr("cy", 0).attr("r", br);
+        g.append("text").attr("class", "mi-badge").attr("x", br + BADGE_X).attr("y", 0).attr("dy", "0.35em")
           .attr("text-anchor", "middle").text(d => R.rankIdx.get(d.name) + 1);
       });
       R.row = row;

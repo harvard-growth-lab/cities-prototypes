@@ -6484,16 +6484,18 @@
   #miFigure .wf-sp-sw--res{background:repeating-linear-gradient(135deg, var(--ink-soft) 0 1.2px, transparent 1.2px 4.6px), color-mix(in srgb, var(--ink-soft) 38%, var(--white));}
   #miFigure .wf-sp-item .vn-ico{flex:none;width:22px;height:15px;} #miFigure .wf-sp-item .vn-ico--both{width:12px;}
   #miFigure .wf-sp-item .vn-bld{stroke:var(--ink);} #miFigure .wf-sp-item .vn-arr--in{stroke:var(--flow-in);}
-  #miFigure .wf-sp-n{margin-left:2px;color:var(--ink-soft);font-variant-numeric:tabular-nums;}
-  /* "Commuters", as the switch and the card say it; "from outside Boston" where the frame has the room for it on the
-     switch's line (716px; the frame is 767 at a 1200px window). A phone keeps the key's line while the switch is off and
-     drops the two icons, so the switch and the key stand on two lines and the chart holds still as the switch turns */
+  #miFigure .wf-sp-n{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;}
+  /* "held by commuters", as the card says it; "from outside Boston" where the frame has the room for it on the switch's
+     line (the frame is 767 at a 1200px window). A phone keeps the key's line while the switch is off, drops the two
+     icons and says "by commuters", "by Boston residents", so the switch and the key stand on two lines and the chart
+     holds still as the switch turns */
   #miFigure .wf-sp-long{display:none;}
   @media (min-width:1200px){ #miFigure .wf-sp-long{display:inline;} }
   @media (max-width:599px){
     #miFigure.is-b4sec .wf-split{gap:6px 16px;align-content:flex-start;min-height:calc(2.7em + 6px);}
     #miFigure .wf-sp-key{gap:6px 16px;}
     #miFigure .wf-sp-item .vn-ico{display:none;}
+    #miFigure .wf-sp-held{display:none;}
   }
   @media (prefers-reduced-motion: reduce){ #miFigure :is(.wf-tog-track,.wf-tog-knob){transition:none;} }
   #page-export-basket[data-b4="tree"] .wf-b4-nottree{display:none;}
@@ -10686,12 +10688,17 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
                    of 2026-11-03 ("have a two checker showing: jobs holding by residents and jobs holding by non-residents"),
                    which re-tiled the blocks to one group. Off, the blocks and the bars are the sectors alone. On, each keeps
                    its place and size and its residents' part, at its foot (a bar's far end), turns pale with fine lines;
-                   the key for the two marks stands beside the switch, with each group's jobs -->
+                   the key for the two marks stands beside the switch, with each group's jobs.
+                   2026-12-10 (Nil: "see how we revised all the labeling and text in the section 2 6/6 ... adjust the labeling
+                   in Show commuters and residents toggle accordingly"): the words say the measure and who, as beat 6's do
+                   ("719K jobs in Boston", "348K working residents"): the switch is "Show who holds these jobs", the key
+                   "528K held by commuters from outside Boston" and "190K held by Boston residents", the count first; the
+                   blocks, the card, the table and the read-out say "held by commuters" and "held by Boston residents" -->
               <div class="wf-split" id="wfSplit">
-                <button type="button" class="wf-tog" id="wfSplitTog" role="switch" aria-checked="false" aria-describedby="wfSplitHint"><span class="wf-tog-track" aria-hidden="true"><span class="wf-tog-knob"></span></span><span class="wf-tog-lab">Show commuters and residents</span></button>
+                <button type="button" class="wf-tog" id="wfSplitTog" role="switch" aria-checked="false" aria-describedby="wfSplitHint"><span class="wf-tog-track" aria-hidden="true"><span class="wf-tog-knob"></span></span><span class="wf-tog-lab">Show who holds these jobs</span></button>
                 <p class="wf-sp-key" id="wfSplitKey" hidden>
-                  <span class="wf-sp-item"><i class="wf-sp-sw wf-sp-sw--non" aria-hidden="true"></i><span class="wf-sp-ico" data-ico="in" aria-hidden="true"></span><span>Commuters<span class="wf-sp-long"> from outside <span class="city-short">Boston</span></span> <span class="wf-sp-n" data-n="non">528K</span></span></span>
-                  <span class="wf-sp-item"><i class="wf-sp-sw wf-sp-sw--res" aria-hidden="true"></i><span class="wf-sp-ico" data-ico="both" aria-hidden="true"></span><span><span class="city-short">Boston</span> residents <span class="wf-sp-n" data-n="res">190K</span></span></span>
+                  <span class="wf-sp-item"><i class="wf-sp-sw wf-sp-sw--non" aria-hidden="true"></i><span class="wf-sp-ico" data-ico="in" aria-hidden="true"></span><span><b class="wf-sp-n" data-n="non">528K</b> <span class="wf-sp-held">held </span>by commuters<span class="wf-sp-long"> from outside <span class="city-short">Boston</span></span></span></span>
+                  <span class="wf-sp-item"><i class="wf-sp-sw wf-sp-sw--res" aria-hidden="true"></i><span class="wf-sp-ico" data-ico="both" aria-hidden="true"></span><span><b class="wf-sp-n" data-n="res">190K</b> <span class="wf-sp-held">held </span>by <span class="city-short">Boston</span> residents</span></span>
                 </p>
                 <span class="mi-sr" id="wfSplitHint">Splits every sector&rsquo;s block or bar in two: the jobs held by commuters from outside Boston, in the sector&rsquo;s full colour, and the jobs held by Boston residents, pale with fine lines. Each sector&rsquo;s split is estimated.</span>
               </div>
@@ -11669,7 +11676,7 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
 <script src="data/geo/who_commute_geo.js"></script>
 <script src="industries-2024.js"></script>
 <script src="industries-2014.js"></script>
-<script src="treemap.js?v=2026-12-08-zeroterm"></script>
+<script src="treemap.js?v=2026-12-10-brace"></script>
 <script>
 /* the place's locator before every chart's sentence (2026-12-01, Nil: "you see how we have Boston map icon in Now let's
    look at Boston admin: who holds its jobs? try to implement there everywhere ... start the sentences like that for all
@@ -24916,7 +24923,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
   /* in beat 5's metro view the 1.9M are non-residents too, so there the 528K are named by their commute (2026-11-03) */
   /* beat 4's sector blocks and bars (2026-12-07) name the two groups as their switch's key does, and mark them as the
      chart draws them while the switch is on: the sector's colour, and its pale lined fill; the icons alone while it is off */
-  const SEC_ROW = { non: "Commuters", res: "Boston residents" };
+  const SEC_ROW = { non: "Held by commuters", res: "Held by Boston residents" };
   const secMark = (d, k) => (SPLIT() ? '<i class="tip-sw tip-sw--sec' + (k === "res" ? ' tip-sw--lined' : '') + '" style="--sw:' + colourOf(d.sector) + '"></i>' : '') + (FI[KEY_ICO[k]] || "");
   const NON_M4 = "Boston non-residents who commute in", rowName = k => SEC() ? SEC_ROW[k] : k === "non" && M4() ? "Commuting in" : GROUP_ROW[k];
   const stackOrder = () => { const all = M4() ? SK4 : ALL3, by = isTree() && tView === "rank" ? rankBy(partsOn()) : null; return by ? [by].concat(all.filter(k => k !== by)) : all; };
@@ -25176,8 +25183,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
          rounding, the residents' in its lined part and the commuters' just over the line; on a block that has its name,
          where the part has the room. The largest block says whose share each is, where the words fit */
       if (sec && split && b.fit && b.fit.top){ const pR = share(d.estRes / d.jobs), pN = share(d.estNon / d.jobs);
-        b.floor = b.hb >= 19 ? (isBig ? [pR + " Boston residents", pR + " residents", pR] : [pR]).find(fits) || null : null;
-        b.words = b.ht - 6 - 11 >= labB + 4 ? (isBig ? [pN + " commuters", pN] : [pN]).find(fits) || null : null; }
+        b.floor = b.hb >= 19 ? (isBig ? [pR + " held by Boston residents", pR + " Boston residents", pR + " residents", pR] : [pR]).find(fits) || null : null;
+        b.words = b.ht - 6 - 11 >= labB + 4 ? (isBig ? [pN + " held by commuters", pN + " commuters", pN] : [pN]).find(fits) || null : null; }
     });
     /* the labels are measured in the page's face: a tiling made while it is still loading is made again once it lands */
     if (document.fonts && document.fonts.status === "loading" && !tFontWait){ tFontWait = true;
@@ -25187,8 +25194,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
   }
   const tAria = d => T3() ? d.short + ": " + fmt(d.jobs) + " jobs in Boston and " + fmt(d.residents) + " held by Boston residents." + (splitOk ? " About " + fmt(d.estNon) +
       " held by non-residents, " + fmt(d.estRes) + " by Boston residents in the city and " + fmt(d.estOut) + " by Boston residents working elsewhere, estimated." : "") :
-    d.short + ": " + fmt(d.jobs) + " jobs in Boston." + (splitOk ? " About " + fmt(d.estRes) + " held by Boston residents and about " + fmt(d.estNon) + " by non-residents, estimated" +
-    (d.nonFloor > 0 ? "; at least " + floorFmt(d.nonFloor) + " by non-residents for certain." : ".") : "");
+    d.short + ": " + fmt(d.jobs) + " jobs in Boston." + (splitOk ? " About " + fmt(d.estNon) + " held by commuters and about " + fmt(d.estRes) + " by Boston residents, estimated" +
+    (d.nonFloor > 0 ? "; at least " + floorFmt(d.nonFloor) + " by commuters for certain." : ".") : "");
   /* the blocks and their words for the tiling; build: the first frame says "jobs" before it says who holds them */
   function treePaint(build, morph, flip){
     const L = tLay; if (!L) return;
@@ -25321,7 +25328,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     const w = view.who || "both";
     live.textContent = w === "res" ? "Showing Boston residents: " + fmt(A.liveWork) + " of the " + fmt(A.jobs) + " jobs, about one in four. Non-residents hidden. Each sector’s part is estimated."
       : w === "non" ? "Showing Boston non-residents: " + fmt(A.in) + " of the " + fmt(A.jobs) + " jobs, about three in four. Boston residents hidden. Each sector’s part is estimated."
-      : "All " + fmt(A.jobs) + " jobs in Boston by sector, " + as + ", " + year + ": Boston residents hold " + fmt(A.liveWork) + " and non-residents who commute in " + fmt(A.in) + ". Each sector’s split is estimated." +
+      : "All " + fmt(A.jobs) + " jobs in Boston by sector, " + as + ", " + year + ": commuters from outside Boston hold " + fmt(A.in) + " and Boston residents " + fmt(A.liveWork) + ". Each sector’s split is estimated." +
         (SPLIT() ? " Every " + (tView === "rank" ? "bar" : "block") + " is cut in two: the commuters’ part in the sector’s colour, the residents’ part pale with fine lines." : "");
   }
   let tMode = null;
@@ -26625,8 +26632,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     /* opt-2's: both groups always, largest first; what is counted and what is estimated, said over it */
     if (groups){
       const E = "";
-      tWrap.innerHTML = '<table class="mi-tbl"><caption class="wf-tbl-cap">Boston’s 20 sectors, largest first, ' + year + '. Jobs are counted.' + (splitOk ? ' The split between Boston residents and non-residents is an estimate; the last column is what is certain.' : '') + '</caption>' +
-        '<thead><tr><th scope="col">Sector</th><th scope="col" class="num">Jobs in Boston</th>' + (splitOk ? '<th scope="col" class="num">' + E + 'Boston non-residents</th><th scope="col" class="num">' + E + ' Boston residents</th><th scope="col" class="num">' + E + ' Residents’ share</th><th scope="col" class="num">Non-residents, at least</th>' : '') + '</tr></thead><tbody>' +
+      tWrap.innerHTML = '<table class="mi-tbl"><caption class="wf-tbl-cap">Boston’s 20 sectors, largest first, ' + year + '. Jobs are counted.' + (splitOk ? ' The split between commuters and Boston residents is an estimate; the last column is what is certain.' : '') + '</caption>' +
+        '<thead><tr><th scope="col">Sector</th><th scope="col" class="num">Jobs in Boston</th>' + (splitOk ? '<th scope="col" class="num">' + E + 'Held by commuters</th><th scope="col" class="num">' + E + ' Held by Boston residents</th><th scope="col" class="num">' + E + ' Residents’ share</th><th scope="col" class="num">Held by commuters, at least</th>' : '') + '</tr></thead><tbody>' +
         rows.slice().sort((a, b) => b.jobs - a.jobs).map(r => '<tr><th scope="row">' + esc(r.short) + '</th>' + cell(fmt(r.jobs)) +
           (splitOk ? cell(E + fmt(r.estNon)) + cell(E + fmt(r.estRes)) + cell(E + pc(r.pRes)) + cell(r.nonFloor > 0 ? floorFmt(r.nonFloor) : "0") : '') + '</tr>').join("") +
         '</tbody><tfoot><tr><th scope="row">All sectors</th>' + cell(fmt(A.jobs)) + (splitOk ? cell(fmt(A.in)) + cell(fmt(A.liveWork)) + cell(pc(A.liveWork / A.jobs)) + cell(fmt(A.in)) : '') + '</tr></tfoot></table>';
