@@ -34,3 +34,27 @@ html[data-v3-instant] #landing{transition:none !important;}
    bar now folds into its own menu, and its chip keeps to its box.) The
    React section keeps its own two breakpoints (920 / 640:
    src/styles/figures.css, walkFit.tsx). */
+
+/* The landing in a short window (2026-12-08). Main's hero is a scroller only
+   under 900px wide; wider, a window too short for it (under about 460px:
+   DevTools docked below, say) clipped it at the fold, so Start went out of
+   reach and, the hero overflowing with nowhere to scroll, main's "read to
+   the end" test never passed and the wheel could not enter either. The hero
+   scrolls at every width instead. Its block is centred by auto margins,
+   which keep an overflowing block's top in reach (justify-content:center
+   pushes it above the scroll's start); a tall window looks as it did. The
+   script half is the "landing:" patches in scripts/v3/port.mjs. */
+@media (min-width:900px){
+  .landing-hero{justify-content:flex-start;overflow-y:auto;padding-block:20px;}
+  .landing-hero > .hero-grid{margin-block:auto;}
+}
+
+/* Part two's opening band (#seam): the "keep scrolling to begin" cue reads
+   as a line of the band's own text (2026-12-08, the user's call: "move
+   arrow for keep scrolling to the right of the corresponding text, then
+   align to the left to be consistent with other text"). Main stacks the two,
+   arrow under words, and centres them under its cards, which this band no
+   longer has (the "part two's band: no cards" patch in scripts/v3/port.mjs);
+   here the arrow follows the words on one line, and the pair starts at the
+   band's left edge, under the eyebrow, title and sentence. */
+.seam-cue{flex-direction:row;justify-content:flex-start;gap:8px;}

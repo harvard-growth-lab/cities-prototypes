@@ -1,5 +1,4 @@
-/* The informational pages (src/info): About and the Glossary, each in
-   several versions. Its own sheet, loaded last; every class is ip-*.
+/* The informational pages (src/info): About and the Glossary. Its own sheet, loaded last; every class is ip-*.
 
    Nothing here is a new look. Every rule is one of the site's own, named
    beside it (main's stylesheet is src/legacy/v3.css), set on the site's
@@ -17,7 +16,7 @@ html[data-infopage] #tool {
   visibility: hidden;
 }
 /* the tool's own study pill would show through from underneath */
-html[data-infopage] .cd-sv:not(.ip-sv) {
+html[data-infopage] .cd-sv {
   display: none;
 }
 
@@ -52,9 +51,6 @@ html[data-infopage] .cd-sv:not(.ip-sv) {
 /* the reading measure (.lede's 760) */
 .ip-col {
   max-width: 760px;
-}
-.ip-col--wide {
-  max-width: 880px; /* .collapsible-info--wide */
 }
 .ip-col--full {
   max-width: none;
@@ -102,12 +98,12 @@ html[data-infopage] .cd-sv:not(.ip-sv) {
   margin-bottom: 0;
 }
 /* a link in running text: the teal, underlined (.tc-more:hover's offset) */
-.ip-main :is(p, .ip-list li, .ip-index-grid li, .ip-facts dd) a {
+.ip-main :is(p, .ip-list li, .ip-facts dd) a {
   color: var(--teal);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.ip-main :is(p, .ip-list li, .ip-index-grid li, .ip-facts dd) a:hover {
+.ip-main :is(p, .ip-list li, .ip-facts dd) a:hover {
   text-decoration-thickness: 2px;
 }
 .ip-main p.ip-note,
@@ -153,21 +149,6 @@ html[data-infopage] .cd-sv:not(.ip-sv) {
   background: var(--teal-tint);
   border-color: var(--teal);
 }
-/* .tc-more */
-.ip-textbtn {
-  appearance: none;
-  padding: 2px 0;
-  background: none;
-  border: 0;
-  border-radius: 3px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--teal);
-}
-.ip-textbtn:hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
 .ip-prevnext {
   display: flex;
   justify-content: space-between;
@@ -175,7 +156,7 @@ html[data-infopage] .cd-sv:not(.ip-sv) {
   margin-top: 36px;
 }
 
-/* ---------- About: the team, two drawings ---------- */
+/* ---------- About: the team ---------- */
 
 .ip-team {
   margin-top: 26px;
@@ -188,13 +169,6 @@ html[data-infopage] .cd-sv:not(.ip-sv) {
 }
 .ip-member-head > span {
   color: var(--ink-soft);
-}
-/* the Viz Hub's: name and title on a line, the note under it */
-.ip-members--lines .ip-member {
-  margin-top: 14px;
-}
-.ip-members--lines .ip-member-head > span {
-  margin-left: 0.5em;
 }
 /* the Atlas's: set in from the column, the name on a rule, then a dash and
    the title */
@@ -236,7 +210,7 @@ html[data-infopage] .cd-sv:not(.ip-sv) {
   color: var(--ink-soft);
 }
 
-/* ---------- About 2: the Atlas's and Metroverse's side list ---------- */
+/* ---------- About: the Atlas's and Metroverse's side list ---------- */
 
 .ip-side {
   display: grid;
@@ -325,60 +299,6 @@ html[data-infopage] .cd-sv:not(.ip-sv) {
   text-decoration: underline;
 }
 
-/* ---------- rows that open: the Atlas glossary's, Metroverse's FAQ's ---------- */
-
-/* a term on a tinted bar between rules, a plus at its end; open, it is the
-   site's chosen row (the tint) over its entry */
-.ip-exp {
-  margin: 0;
-  border-bottom: 1px solid var(--border-strong);
-}
-.ip-exp-row {
-  border-top: 1px solid var(--border-strong);
-  scroll-margin-top: 16px;
-}
-.ip-exp-row dt button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: 100%;
-  padding: 15px 16px;
-  background: var(--ground);
-  border: 0;
-  border-radius: 0;
-  font-size: var(--t-title);
-  line-height: 1.25;
-  color: var(--ink);
-  text-align: left;
-}
-.ip-exp-row dt button:hover,
-.ip-exp-row.is-open dt button {
-  background: var(--teal-tint);
-}
-.ip-exp-row.is-open dt button {
-  font-weight: 600;
-}
-.ip-exp-row dt button:focus-visible {
-  outline-offset: -2px;
-}
-.ip-exp-row dt svg {
-  flex: none;
-  color: var(--teal);
-}
-.ip-exp-row dd {
-  margin: 0;
-  padding: 16px 16px 20px;
-  border-top: 1px solid var(--border);
-}
-.ip-exp-row.is-here dt button {
-  box-shadow: inset 3px 0 0 var(--teal); /* .gl-entry.is-here's rule */
-}
-.ip-main p.ip-exp-tools {
-  margin: 18px 0 8px;
-  text-align: right;
-}
-
 /* ---------- Glossary ---------- */
 
 /* an entry's body is main's own (.gl-entry > p, .tier-gloss, .gl-tbl),
@@ -398,78 +318,7 @@ html[data-infopage] .cd-sv:not(.ip-sv) {
   margin-bottom: 0;
 }
 
-/* 1 · the list: the window's entries, on a page */
-.ip-gl-list {
-  margin-top: 18px;
-}
-.ip-gl-list > .gl-entry {
-  scroll-margin-top: 8px;
-}
-.ip-main .ip-gl-list > .gl-entry > h3 {
-  font-size: var(--t-title);
-  font-weight: 700;
-}
-
-/* 3 · the grouped index */
-.ip-index {
-  margin-top: 30px;
-  padding: 22px 0 26px;
-  border-block: 1px solid var(--border);
-  scroll-margin-top: 16px;
-}
-.ip-main .ip-index h2 {
-  font-size: var(--t-title);
-}
-.ip-index-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px 32px;
-  margin-top: 14px;
-}
-.ip-main .ip-index-grid p {
-  margin: 0 0 6px;
-  font-size: var(--t-sm);
-  font-weight: 700;
-  color: var(--ink-soft);
-}
-.ip-index-grid ul {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  list-style: none;
-  font-size: var(--t-note);
-  line-height: 1.4;
-}
-.ip-group {
-  margin-top: 56px;
-}
-.ip-term {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
-  scroll-margin-top: 8px;
-}
-.ip-main .ip-term h3 {
-  margin: 0 0 8px;
-  font-weight: 700;
-}
-.ip-term.is-here h3 {
-  color: var(--teal);
-}
-.ip-main .ip-term h4 {
-  margin: 16px 0 4px;
-  font-size: var(--t-sm);
-  font-weight: 700;
-  color: var(--ink-soft);
-}
-.ip-main .ip-term > p.ip-note {
-  margin-top: 12px;
-}
-.ip-main p.ip-backup {
-  margin-top: 22px;
-}
-
-/* 4 · the browser: the tool's figure sections' ground and white panel, a
+/* the browser: the tool's figure sections' ground and white panel, a
    list in the rail beside the one open term */
 .ip-glossary--browser {
   background: var(--ground);
@@ -519,23 +368,31 @@ html[data-infopage] .cd-sv:not(.ip-sv) {
   overscroll-behavior: contain;
 }
 .ip-main .ip-term-list p {
-  margin: 0 0 3px;
+  margin: 0 0 6px;
   padding-left: 12px;
   font-size: 13px;
   font-weight: 700;
   color: var(--ink-soft);
 }
+/* the list is part one's list of statements (.tk): rows on hairlines, a stronger rule at its head and foot; a
+   row under the pointer takes the tint and the chosen one the deeper tint (.tk-row:hover, .tk-row.is-pick).
+   No rule at a row's left (the user's call, 2026-12-10) */
 .ip-term-list ul {
   list-style: none;
+  border-top: 1px solid var(--border-strong);
 }
-/* the side list's item, as a control */
+.ip-term-list li {
+  border-bottom: 1px solid var(--border);
+}
+.ip-term-list li:last-child {
+  border-bottom-color: var(--border-strong);
+}
 .ip-term-list button {
   display: block;
   width: 100%;
-  padding: 7px 12px;
+  padding: 9px 12px;
   background: none;
   border: 0;
-  border-left: 3px solid transparent;
   border-radius: 0;
   font-size: var(--t-note);
   line-height: 1.3;
@@ -546,10 +403,8 @@ html[data-infopage] .cd-sv:not(.ip-sv) {
   background: var(--teal-tint);
 }
 .ip-term-list button.is-on {
-  border-left-color: var(--teal);
-  background: var(--teal-tint);
-  font-weight: 700;
-  color: var(--teal);
+  background: var(--teal-tint-deep);
+  font-weight: 600;
 }
 .ip-term-list button:focus-visible {
   outline-offset: -2px;
@@ -566,11 +421,63 @@ html[data-infopage] .cd-sv:not(.ip-sv) {
   border: 1px solid var(--border);
   border-radius: 10px;
 }
+/* the card's head: the term, and which of its graphics the card shows (.gf-seg's buttons) */
+.ip-term-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 24px;
+  margin-bottom: 18px;
+}
+.ip-main .ip-term-head h2 {
+  margin-bottom: 0;
+}
+.ip-kind {
+  align-items: center;
+}
+.ip-kind > span {
+  margin-right: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
 .ip-main p.ip-term-group {
   margin: 0 0 6px;
   font-size: 13px;
   font-weight: 700;
   color: var(--ink-soft);
+}
+/* why the term matters to a city: a small section under the definition, set off the way part one sets off what
+   kind of place the city is (.who-why): between two rules, a pictogram and its words in the teal, no ground
+   and no rule at its left (the user's call, 2026-12-10) */
+.ip-term-text {
+  min-width: 0;
+}
+.ip-why {
+  max-width: 62ch;
+  margin-top: 20px;
+  padding: 14px 0 15px;
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-strong);
+}
+/* .who-why-say */
+.ip-main .ip-why h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0;
+  color: var(--teal);
+}
+/* .who-why-sum */
+.ip-main .ip-why p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
 }
 /* a table of facts on hairlines (.gl-tbl's rules) */
 .ip-facts {
@@ -598,6 +505,108 @@ html[data-infopage] .cd-sv:not(.ip-sv) {
   font-size: var(--t-note);
   line-height: 1.45;
 }
+/* a term's equations, under How It's Measured (src/info/TermFormula.tsx): closed until asked for. The toggle is
+   a quiet text button with the site's chevron; the equations stand in the figure panels' ground. */
+.ip-formula {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+.ip-formula summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--teal);
+  cursor: pointer;
+}
+.ip-formula summary::-webkit-details-marker {
+  display: none;
+}
+.ip-formula summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: 0 1px 2px 2px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+.ip-formula[open] summary::before {
+  transform: rotate(45deg);
+}
+.ip-formula summary:hover {
+  text-decoration: underline;
+}
+.ip-formula:not([open]) .ip-formula-hide,
+.ip-formula[open] .ip-formula-show {
+  display: none;
+}
+.ip-formula-body {
+  display: grid;
+  gap: 14px;
+  max-width: 760px;
+  margin-top: 10px;
+  padding: 16px 20px 14px;
+  background: var(--ground);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.ip-main .ip-formula-body p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.ip-eq {
+  display: grid;
+  gap: 8px;
+}
+.ip-eq-math {
+  padding: 2px 0 4px;
+  overflow-x: auto;
+}
+.ip-formula math {
+  font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "STIXGeneral", math;
+  font-size: 17px;
+  color: var(--ink);
+}
+.ip-eq-math math {
+  width: max-content;
+  margin: 0;
+  text-align: left;
+}
+.ip-facts .ip-eq-where {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.ip-facts .ip-eq-where > div {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+.ip-facts .ip-eq-where dt {
+  font-weight: 400;
+  color: var(--ink);
+}
+.ip-facts .ip-eq-where dt math {
+  font-size: 15px;
+}
+.ip-facts .ip-eq-where dd {
+  display: block;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ip-main .ip-formula-body p.ip-eq-source {
+  color: var(--ink-soft);
+}
+
 /* .lp-jump button, a size down */
 .ip-chip {
   height: 30px;
@@ -711,12 +720,8 @@ html[data-infopage] .cd-sv:not(.ip-sv) {
   .ip-members--ruled .ip-member {
     margin-left: 18px;
   }
-  .ip-more ul,
-  .ip-index-grid {
+  .ip-more ul {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .ip-index-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ip-more {
     flex-direction: column;
@@ -725,12 +730,736 @@ html[data-infopage] .cd-sv:not(.ip-sv) {
   .ip-facts > div {
     grid-template-columns: minmax(0, 1fr);
   }
-  /* the marked entry's rule stays inside a phone's 14px margin */
-  .ip-gl-list > .gl-entry {
-    margin-left: -11px;
-    padding-left: 8px;
-  }
   .ip-prevnext {
     flex-wrap: wrap;
+  }
+}
+
+/* the one credit the graphics' objects require: a note under the browser */
+.ip-main p.ip-credit {
+  max-width: 760px;
+  margin: 20px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+/* ---------- the glossary's small graphics (src/info/TermFigure.tsx, src/info/figures) ----------
+   A term's graphic stands beside its definition, in a panel on the page's
+   ground (the tool's figure panels turned inside out: there a white panel
+   on the ground, here the ground inside a white card). Its controls are
+   the site's own: the switch between a term's graphics is the section
+   bar's underlined tabs a size down, a graphic's own toggle is .lp-jump's
+   button (as .ip-chip is), its menu is .dd. Words in a drawing are 13px,
+   the site's floor, and never take the data's colour. */
+.ip-term-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 382px;
+  grid-template-areas:
+    "text fig"
+    "facts facts";
+  gap: 24px 40px;
+  align-items: start;
+}
+.ip-term-body > .ip-term-text {
+  grid-area: text;
+}
+.ip-term-body > .ip-fig {
+  grid-area: fig;
+}
+.ip-term-body > .ip-facts {
+  grid-area: facts;
+  margin-top: 0;
+}
+.ip-fig {
+  margin: 0;
+  padding: 12px 20px 14px;
+  background: var(--ground);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.ip-fig-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  border-bottom: 1px solid var(--border);
+}
+.ip-fig-tabs button {
+  padding: 4px 0 8px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.ip-fig-tabs button:hover {
+  color: var(--teal);
+}
+.ip-fig-tabs button[aria-pressed="true"] {
+  color: var(--teal);
+  box-shadow: inset 0 -2px 0 var(--teal);
+}
+.ip-fig-stage {
+  margin-top: 14px;
+}
+.ip-fig figcaption {
+  display: grid;
+  gap: 3px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.ip-fig .ip-fig-note {
+  color: var(--ink-soft);
+}
+
+/* a graphic's parts, stacked */
+.gf {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* a drawing's words stay at 13px however large the drawing is drawn: where a layout lets the SVG fill a wider
+   panel, the frame says how many times its own width it is (--gf-k, useFrameScale in the kit) and the font is
+   divided by that. A drawing made smaller than its own width (a narrow card) shrinks whole, as it always did. */
+.gf-svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  font-size: calc(13px / max(1, var(--gf-k, 1)));
+}
+.gf-svg [tabindex] {
+  outline: none;
+}
+.gf-svg [tabindex]:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+}
+/* a letter tile that is pressed in or out (src/info/figures/letters.tsx) */
+.gf-svg [role="button"]:hover rect {
+  stroke: var(--teal);
+}
+.gf-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gf-seg button {
+  height: 28px;
+  padding: 0 10px;
+  background: var(--white);
+  border: 1px solid var(--control-edge);
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--teal);
+}
+.gf-seg button:hover {
+  background: var(--teal-tint);
+  border-color: var(--teal);
+}
+.gf-seg button[aria-pressed="true"] {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: var(--white);
+}
+/* a toggle that is playing by itself (kit.tsx, useAutoAdvance): the chosen button fills along its foot until
+   the next one's turn. The class comes off while the reader holds the graphic and for good once they choose. */
+.gf-seg.is-auto button {
+  position: relative;
+  overflow: hidden;
+}
+.gf-seg.is-auto button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  background: var(--white);
+  opacity: 0.55;
+  transform-origin: left;
+  animation: gf-seg-run var(--gf-auto, 5s) linear both;
+}
+@keyframes gf-seg-run {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* a rendered prop (src/info/figures/sprites.ts): the one that is not there is grey and faint */
+.gf-sprite.is-ghost image {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+/* a white object (the fork, the lamp) would be lost on the panel's pale ground: a little more tone */
+.gf-sprite.is-pale image {
+  filter: brightness(0.74) contrast(1.5);
+}
+.gf-sprite.is-pale.is-ghost image {
+  opacity: 0.4;
+  filter: grayscale(1) brightness(0.7) contrast(1.4);
+}
+/* a pictogram in a button or a list (src/info/figures/icons.tsx) */
+svg.gf-ic {
+  display: block;
+  flex: none;
+}
+/* a chart's title: a few words over the drawing */
+.ip-main p.gf-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+/* a small heading inside a graphic that is built of lists */
+.ip-main p.gf-sub {
+  margin: 0 0 -4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+/* two lines kept, so the panel does not jump as the pointer moves */
+.ip-main p.gf-read {
+  margin: 0;
+  min-height: 2.9em;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.gf-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.gf-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gf-key i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+@media (max-width: 1199px) {
+  .ip-term-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "text"
+      "fig"
+      "facts";
+  }
+  [data-card="top"] .ip-term-body {
+    grid-template-areas:
+      "fig"
+      "text"
+      "facts";
+  }
+  .ip-fig {
+    max-width: 382px;
+  }
+}
+
+/* ====================================================================
+   The card's layouts (2026-12-10; src/info/figures/look.ts lists them,
+   the pill at the bottom left switches them, and the one on screen is on
+   the glossary's root as data-card). The card is one grid of three parts
+   (text, graphic, facts): the rules above are the narrow panel of "No Menu
+   Logos + Narrow Graphics", and each block below places the parts another
+   way. The signs in the term list are data-fig-list's, further down. They hold from 1200px up;
+   under that every layout is one column. A drawing is made larger by
+   letting its SVG fill the panel; its words stay at 13px (see .gf-svg).
+   ==================================================================== */
+@media (min-width: 1200px) {
+  /* Graphic to Side (the default): over half the card, drawn larger */
+  [data-card="side"] .ip-term-body {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+  [data-card="side"] .ip-fig .gf-svg,
+  [data-card="top"] .ip-fig .gf-svg {
+    width: 100%;
+    max-width: none;
+    height: auto;
+  }
+
+  /* Graphic First: the graphic across the top, held to a width a drawing still reads at; the text in two
+     columns under it */
+  [data-card="top"] .ip-term-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "fig"
+      "text"
+      "facts";
+  }
+  [data-card="top"] .ip-term-body > .ip-fig {
+    padding-inline: max(20px, calc((100% - 540px) / 2));
+  }
+  [data-card="top"] .ip-term-text {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 40px;
+    align-items: start;
+  }
+  [data-card="top"] .ip-why {
+    margin-top: 0;
+  }
+}
+
+/* ====================================================================
+   The graphics study (2026-12-09; src/info/figures/look.ts says what is
+   varied). The look is on the glossary's root as data-fig-style and
+   data-fig-list; the rules above are the first set (a flat panel), and
+   the blocks below are the other two. Sketch is the site's own marks
+   re-dressed by rule, so no graphic is drawn twice.
+   ==================================================================== */
+
+/* the study's pill: .cd-sv, kept up over the page */
+html[data-infopage="glossary"] .cd-sv.gs {
+  display: block;
+}
+
+/* a graphic's own menu (the city, the industry) */
+.gf-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.gf-pick select {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  font-size: 13px;
+}
+/* a chart read by pointing: the mark under the pointer is found by the drawing, so the whole of it is live */
+svg.gf-svg.gf-plot {
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* ---------- a sign by every name in the list (src/info/figures/signs.tsx) ---------- */
+.gf-sign {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+[data-fig-list] .ip-term-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 5px;
+}
+
+/* ---------- style: sketch ----------
+   On paper, by hand: a filled mark becomes its outline and a hatch in
+   its colour (a rule finds each by the fill it was given), a pale one
+   its outline alone, and every shape takes a slight wobble. The hatches
+   and the wobble are FigureDefs' (src/info/TermFigure.tsx). A graphic
+   whose own point is solid against hatched marks that part data-solid,
+   and it is left as drawn; so is every pictogram (.gf-ic), which is too
+   small for either. The signs in the term list stay flat too. */
+[data-fig-style="sketch"] .ip-fig {
+  background: #fdfcf6;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: 255px 14px 225px 14px / 14px 225px 14px 255px;
+}
+
+/* the wobble goes on each closed shape, not on the drawing: words stay
+   crisp, and a straight line (which has no box for a filter to work in,
+   and would vanish) is left as ruled */
+[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, polygon, path[fill]:not([fill="none"])):not(.gf-ic *) {
+  filter: url(#gf-rough);
+}
+[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, path, polygon, polyline, line) {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, path, polygon):not([data-solid] *)[fill="var(--teal)"] {
+  fill: url(#gf-hatch-teal);
+  stroke: var(--teal);
+  stroke-width: 1.5px;
+}
+[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, path, polygon):not([data-solid] *)[fill="var(--teal-mid)"] {
+  fill: url(#gf-hatch-mid);
+  stroke: var(--teal-mid);
+  stroke-width: 1.4px;
+}
+[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, path, polygon):not([data-solid] *)[fill="var(--teal-soft)"] {
+  fill: url(#gf-hatch-soft);
+  stroke: var(--teal-soft);
+  stroke-width: 1.4px;
+}
+[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, path, polygon):not([data-solid] *)[fill="var(--orange)"] {
+  fill: url(#gf-hatch-orange);
+  stroke: var(--orange);
+  stroke-width: 1.5px;
+}
+[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, path, polygon):not([data-solid] *)[fill="var(--peer-avg)"] {
+  fill: url(#gf-hatch-brown);
+  stroke: var(--peer-avg);
+  stroke-width: 1.5px;
+}
+[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, path, polygon):not([data-solid] *)[fill="var(--ink-soft)"] {
+  fill: url(#gf-hatch-ink);
+  stroke: var(--ink-soft);
+  stroke-width: 1.5px;
+}
+[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, path, polygon):not([data-solid] *):is([fill="var(--teal-tint)"], [fill="var(--teal-tint-deep)"], [fill="var(--border-strong)"], [fill="var(--border)"], [fill="var(--control-edge)"]) {
+  fill: var(--white);
+  stroke: var(--control-edge);
+  stroke-width: 1.2px;
+}
+/* a word that lay white on a filled mark: ink, on a rim of paper */
+[data-fig-style="sketch"] .ip-fig .gf-svg text[fill="var(--white)"]:not([data-solid] *) {
+  fill: var(--ink);
+  stroke: var(--white);
+  stroke-width: 3.5px;
+  paint-order: stroke;
+}
+/* a pictogram that lay white on a filled mark: ink, with a rim of paper round it */
+[data-fig-style="sketch"] .ip-fig .gf-svg .gf-ic:not([data-solid] .gf-ic) [fill="var(--white)"] {
+  fill: var(--ink);
+}
+[data-fig-style="sketch"] .ip-fig .gf-svg .gf-ic:not([data-solid] .gf-ic) [stroke="var(--white)"] {
+  stroke: var(--ink);
+}
+[data-fig-style="sketch"] .ip-fig .gf-svg .gf-ic:not([data-solid] .gf-ic):has([fill="var(--white)"], [stroke="var(--white)"]) {
+  filter: drop-shadow(0 0 0.7px var(--white)) drop-shadow(0 0 0.7px var(--white)) drop-shadow(0 0 0.7px var(--white));
+}
+.gf-defs {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* ====================================================================
+   The "Scroll Explainer" kind of graphic (2026-12-10; src/info/
+   TermStory.tsx, src/info/figures/stories.tsx and storiesWide.tsx): a
+   harder term's card as a short scrolly, in two shapes.
+
+   COMPACT (the rules first below; what a window under 1200px gets): the
+   site's own scrolly in small. The drawing holds the top of the card on
+   the card's white and the steps pass under it; a step the reader is not
+   on steps back to the soft ink, which still reads, instead of fading.
+
+   WIDE (1200px and up; "can break from current layout", the user's call):
+   a stage pinned across the whole card, nearly the window's height, with
+   one large scene; the steps are cards that scroll up over its left side.
+   The glossary's term list folds into its menu so the card has the page's
+   width.
+   ==================================================================== */
+.gx {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.gx-steps {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gx-step {
+  max-width: 62ch;
+  min-height: clamp(200px, 30vh, 360px);
+  padding-bottom: 32px;
+  color: var(--ink-soft);
+  transition: color 0.25s ease;
+}
+/* the last step needs no room after it: the card's facts follow */
+.gx-step:last-child {
+  min-height: 0;
+  padding-bottom: 8px;
+}
+.gx-step:not(.is-on) {
+  cursor: pointer;
+}
+.gx-step.is-on {
+  color: var(--ink);
+}
+/* .ct-eyebrow's counter */
+.ip-main .gx-step p.gx-count {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+.ip-main .gx-step h3 {
+  margin: 0 0 8px;
+  color: inherit;
+}
+.ip-main .gx-step p {
+  color: inherit;
+}
+.gx-step--why.is-on h3 {
+  color: var(--teal);
+}
+.gx-side {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  order: -1;
+  margin-bottom: 20px;
+  padding: 10px 0 12px;
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+}
+/* the room the tallest of a term's compact drawings takes (--gx-h, from its story) */
+.gx-stage .ip-fig-stage {
+  min-height: calc(var(--gx-h, 0) * 1px);
+}
+/* the steps under the drawing, as buttons, and the name of the one on screen */
+.gx-dots {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -6px;
+}
+.gx-dots button {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+}
+.gx-dots button::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--control-edge);
+  transition: background 0.25s ease;
+}
+.gx-dots button:hover::before {
+  box-shadow: inset 0 0 0 1.5px var(--teal);
+}
+.gx-dots button[aria-current]::before {
+  background: var(--teal);
+  box-shadow: none;
+}
+.gx-dots span {
+  margin-left: 8px;
+  font-weight: 600;
+}
+/* a drawing's marks change in place from one step to the next; a drawing that takes another's place fades in */
+.gx-stage .gf-svg :is(g, path, rect, circle, ellipse, line, text, image) {
+  transition:
+    opacity 0.35s ease,
+    fill 0.35s ease,
+    stroke 0.35s ease,
+    filter 0.35s ease;
+}
+.gx-layer {
+  transition: opacity 0.35s ease;
+}
+.gx-layer[data-off] {
+  opacity: 0;
+}
+.gx-scene {
+  animation: gx-in 0.4s ease both;
+}
+@keyframes gx-in {
+  from {
+    opacity: 0;
+  }
+}
+/* a window too short to hold the drawing and a step under it: the drawing scrolls with the steps */
+@media (max-width: 1199px) and (max-height: 620px) {
+  .gx-side {
+    position: static;
+  }
+}
+
+/* ---------- wide: the pinned stage ---------- */
+@media (min-width: 1200px) {
+  /* the glossary while this kind of graphic is chosen: the term list is its one menu (as under 900px), so the
+     card takes the page's width */
+  .ip-browser--story {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+  }
+  .ip-browser--story .ip-terms {
+    position: static;
+    max-width: 340px;
+    max-height: none;
+  }
+  .ip-browser--story :is(.ip-find, .ip-term-list) {
+    display: none;
+  }
+  .ip-browser--story .ip-term-pick {
+    display: block;
+  }
+
+  .gx.gx--wide {
+    /* the stage's height, and the width of a step's card */
+    --gx-hh: clamp(520px, calc(100dvh - 32px), 800px);
+    --gx-cw: clamp(288px, 25vw, 344px);
+    display: block;
+    position: relative;
+  }
+  .gx--wide .gx-side {
+    top: 16px;
+    z-index: 0;
+    height: var(--gx-hh);
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+  .gx-pane {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: 100%;
+    margin: 0;
+    background: var(--ground);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  /* the scene keeps clear of the side the cards pass over */
+  .gx-canvas {
+    position: relative;
+    min-height: 0;
+    margin: 24px 32px 14px calc(var(--gx-cw) + 60px);
+  }
+  /* the steps' dots stand under the scene, clear of the cards */
+  .gx-pane figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 9px 24px 11px calc(var(--gx-cw) + 60px);
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ink);
+  }
+  /* the steps lie over the stage and scroll past it: one to a stage's height, less a little */
+  .gx--wide .gx-steps {
+    position: relative;
+    z-index: 1;
+    width: calc(var(--gx-cw) + 28px);
+    margin-top: calc(-1 * var(--gx-hh));
+    padding-left: 28px;
+    pointer-events: none;
+  }
+  .gx--wide .gx-step,
+  .gx--wide .gx-step:last-child {
+    max-width: none;
+    min-height: calc(var(--gx-hh) * 0.86);
+    padding: 28px 0 0;
+    color: var(--ink);
+  }
+  .gx--wide .gx-card {
+    padding: 18px 22px 20px;
+    background: var(--white);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    box-shadow: 0 8px 28px rgba(26, 34, 38, 0.1);
+    pointer-events: auto;
+  }
+}
+
+/* a wide scene (storiesWide.tsx): fitted inside the stage; its words keep their size on screen (--gw-k is how
+   many times its own 800 by 600 the scene is drawn), a scene's own heading a size up */
+.gw-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  font-size: calc(14px / var(--gw-k, 1));
+}
+.gw-svg .gw-big {
+  font-size: calc(19px / var(--gw-k, 1));
+}
+/* marks change in place from step to step; a thing that keeps its place in the scene moves there */
+.gw-svg :is(g, path, rect, circle, ellipse, line, text, image) {
+  transition:
+    opacity 0.45s ease,
+    fill 0.45s ease,
+    stroke 0.45s ease,
+    filter 0.45s ease;
+}
+.gw-svg .gw-at {
+  transition:
+    transform 0.85s cubic-bezier(0.22, 0.8, 0.24, 1),
+    opacity 0.45s ease;
+}
+/* two scenes in one stage: one fades in over the other */
+.gw-layer {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.5s ease;
+}
+.gw-layer.is-off {
+  opacity: 0;
+  pointer-events: none;
+}
+/* a dashed line that runs toward its end: commuters on their way in, payments on theirs */
+.gw-flow {
+  animation: gw-flow 1.2s linear infinite;
+}
+@keyframes gw-flow {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+/* a payment travelling in along its line, from (--x0, --y0) to (--x1, --y1) */
+.gw-coin {
+  animation: gw-coin 3.4s linear infinite;
+}
+@keyframes gw-coin {
+  0% {
+    transform: translate(calc(var(--x0) * 1px), calc(var(--y0) * 1px));
+    opacity: 0;
+  }
+  12%,
+  78% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--x1) * 1px), calc(var(--y1) * 1px));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gx-step,
+  .gx-layer,
+  .gx-dots button::before,
+  .gx-stage .gf-svg *,
+  .gw-svg *,
+  .gw-svg .gw-at,
+  .gw-layer {
+    transition: none;
+  }
+  .gx-scene,
+  .gw-flow {
+    animation: none;
+  }
+  /* a payment stands halfway along its line */
+  .gw-coin {
+    animation: none;
+    transform: translate(calc((var(--x0) + var(--x1)) * 0.5px), calc((var(--y0) + var(--y1)) * 0.5px));
   }
 }

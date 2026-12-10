@@ -7,7 +7,10 @@
    Metroverse's (the pilot group, The Research), with a data section for the
    third thing the production app's About stub promises ("what the Cities
    Tool is, who made it, and where its data comes from"); the team's groups
-   are the Atlas's; the tool's own sections are read from main's page. */
+   were the Atlas's (dropped 2026-12-04, one list now); the tool's own
+   sections are read from main's page. Placeholders stop at their first
+   comma (2026-12-04, the user's call: simple and to the point), except
+   the citations, whose commas are the citation's form. */
 
 export interface AboutSectionDef {
   id: string;
@@ -26,13 +29,13 @@ export const ABOUT_SECTIONS: AboutSectionDef[] = [
 
 export const WHAT_IS = {
   lead: [
-    "[placeholder: what the tool is, who built it and who it is for]",
-    "[placeholder: the approach, a city read as a place inside its metro and then diagnosed]",
+    "[placeholder: what the tool is]",
+    "[placeholder: the approach]",
   ],
   /* the Atlas and Metroverse both list the questions their tool answers;
      this tool's sections are those questions, so the list is the sections */
   questionsLabel: "The questions the tool walks through:",
-  close: ["[placeholder: where the project stands, and what comes next]"],
+  close: ["[placeholder: where the project stands]"],
 };
 
 export interface Member {
@@ -43,29 +46,24 @@ export interface Member {
 const member = (): Member => ({
   name: "[Name]",
   title: "[Title]",
-  bio: "[placeholder: role on the project, background]",
+  bio: "[placeholder: role on the project]",
 });
 
 export const TEAM = {
-  lead: [
-    "[placeholder: who leads the project, and which teams built it together]",
-  ],
-  /* the Atlas's three groups */
-  groups: [
-    { name: "Web Development & Data Visualization", members: [member(), member(), member()] },
-    { name: "Product Team", members: [member(), member()] },
-    { name: "Research Team", members: [member(), member(), member()] },
-  ],
+  lead: ["[placeholder: who leads the project]"],
+  /* one list: the Atlas's three group subheadings were dropped 2026-12-04
+     (the user's call); the count is theirs, 3 + 2 + 3 */
+  members: Array.from({ length: 8 }, member),
 };
 
 export const PILOT = {
-  lead: ["[placeholder: the cities and practitioners who tested the tool, and how]"],
+  lead: ["[placeholder: the cities and practitioners who tested the tool]"],
   /* Metroverse lists its pilot group as "Name (City): Title" */
   people: ["[Name] ([City]): [Title]", "[Name] ([City]): [Title]", "[Name] ([City]): [Title]", "[Name] ([City]): [Title]"],
 };
 
 export const DATA = {
-  lead: ["[placeholder: where the data comes from, what it covers and how often it is updated]"],
+  lead: ["[placeholder: where the data comes from]"],
   columns: ["Dataset", "What It Measures", "Years"],
   sources: [
     ["[population and wages source]", "[placeholder: measure]", "[years]"],
@@ -83,7 +81,7 @@ export const RESEARCH = {
 };
 
 export const GROWTH_LAB = {
-  lead: ["[placeholder: about the Growth Lab, as its other tools describe it]"],
+  lead: ["[placeholder: about the Growth Lab]"],
   links: [
     { label: "Growth Lab", href: "https://growthlab.hks.harvard.edu/" },
     { label: "Viz Hub", href: "https://growthlab.app/" },
@@ -91,7 +89,7 @@ export const GROWTH_LAB = {
 };
 
 export const CONTACT = {
-  lead: ["[placeholder: how to request a demo, ask about the data or report a problem]"],
+  lead: ["[placeholder: how to request a demo]"],
   email: "[email address]",
 };
 

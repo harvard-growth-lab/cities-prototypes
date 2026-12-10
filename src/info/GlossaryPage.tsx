@@ -1,28 +1,46 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { VariantPill } from "../components/VariantPill";
-import { ExpandRow } from "./Expandable";
-import { GROUPS, LEDE, PLACEHOLDER, TERMS, byName, mainEntries, type MainEntry, type Term } from "./glossaryContent";
-import type { ToolSection } from "./InfoShell";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { GROUPS, LEDE, PLACEHOLDER, TERMS, TIERS, WHY, byName, type Term } from "./glossaryContent";
 import { Ph } from "./Ph";
-import { GLOSSARY_VARIANTS, type GlossaryVariant } from "./variants";
+import { FigureDefs, TermFigure } from "./TermFigure";
+import { TermFormula } from "./TermFormula";
+import { TermStory, hasStory } from "./TermStory";
+import { VariantPill } from "../components/VariantPill";
+import { KINDS, LAYOUTS, hasLogos, readKind, readLayout, writeKind, writeLayout, type Kind, type LayoutId } from "./figures/look";
+import { Sign } from "./figures/signs";
+import { CHART_FIGURES, CITY_FIGURES } from "./figures";
+import { IconSvg } from "./figures/icons";
 
-/* The Glossary as a page, four ways (variants.ts; the fifth, "window", is
-   main's dialog and is not drawn here), simplest first:
+/* The Glossary as a page: a list of terms to filter, beside the one open
+   term and the terms it relates to. A term's card is its definition and,
+   for a concept, a small section on why it matters to a city, with its
+   graphic beside them; then how it is measured, what it is read from and
+   its related terms. The words are this branch's (./glossaryContent.ts
+   says where each came from). A term has an address
+   ("#glossary/complexity"), which is where a term card's "More in the
+   glossary" lands. (Until 2026-12-08 a term also listed the sections it
+   appears in and the Growth Lab tools it is seen in; the user's call:
+   "remove the fields appears in and as seen in".)
 
-     list     every term on one page, A to Z, each set as main's window
-              sets an entry
-     expand   the Atlas glossary's (and Metroverse's FAQ's) rows: a term on
-              a bar, opening its entry
-     index    the production app's glossary page as it was drafted: an index
-              by topic, then each topic's entries with how each is measured
-              and what it is read from
-     browser  a list to filter beside the one open term, with where the term
-              is used in the tool and the terms it relates to
+   It was a study until 2026-12-08: List, Expandable and Grouped Index pages
+   and a Window version (main's own dialog) were switched from a pill; Term
+   Browser, the default since 2026-12-04, became the page (the user's
+   call), and every Glossary link now opens it.
 
-   A term has an address in all four ("#glossary/complexity"), which is
-   where a term card's "More in the glossary" lands. */
+   Two things were added to the facts on 2026-12-10 (the user's calls): on
+   six terms a "Show the Formula" toggle under How It's Measured, closed
+   until asked for (./TermFormula.tsx, ./formulas.ts), and on the two
+   industry levels an "In This Tool" line saying which parts of the tool
+   are drawn at that level.
 
-type PageVariant = Exclude<GlossaryVariant, "window">;
+   A term's small graphic is a study of its own since 2026-12-09
+   (./figures/look.ts), in two parts since 2026-12-10 (the user's call):
+   which kind of graphic a card shows is chosen on the card, from the kinds
+   that term has (an illustration, the same sketched, a city to pick, a
+   chart of data, or the card as a short scrolly, ./TermStory.tsx); how the
+   card's space is used (where the graphic sits, how much of the card it
+   takes, where the facts go, signs in the term list) is the pill's at the
+   bottom left, written on the page's root as data-card for the
+   stylesheet. */
 
 interface GlossaryPageProps {
   scroller: RefObject<HTMLDivElement | null>;
@@ -30,46 +48,29 @@ interface GlossaryPageProps {
   target: { id: string | null; n: number };
   /** the term the address should name (null: the page's bare address) */
   onAnchor: (id: string | null) => void;
-  variant: PageVariant;
-  /** another version; "window" leaves the page for main's dialog */
-  onVariant: (v: GlossaryVariant) => void;
-  /** the storyline's sections, from main's page */
-  sections: ToolSection[];
 }
 
 const SORTED = [...TERMS].sort(byName);
 const termOf = (id: string | null) => TERMS.find((t) => t.id === id) ?? null;
-const domId = (id: string) => `glossary-${id}`;
 
-type Main = Record<string, MainEntry>;
-const nameOf = (t: Term, main: Main) => main[t.id]?.name || t.name;
-
-/** A term's entry: main's own words where it has written them, set by
- *  main's own rules (.gl-entry), and the placeholder where it has not. */
-function EntryBody({ term, main }: { term: Term; main: Main }) {
-  const mine = main[term.id];
-  return mine ? (
-    <div className="gl-entry ip-entry" dangerouslySetInnerHTML={{ __html: mine.html }} />
-  ) : (
+/** A term's definition, set by main's own rules for an entry (.gl-entry); Tradability's carries the key of
+ *  its three tiers, as main's entry does (.tier-gloss). */
+function EntryBody({ term }: { term: Term }) {
+  return (
     <div className="gl-entry ip-entry">
-      <p>
-        <Ph>{PLACEHOLDER.def(term.name)}</Ph>
-      </p>
+      <p>{term.def}</p>
+      {term.id === "tradability" && (
+        <dl className="tier-gloss">
+          {TIERS.map((t) => (
+            <div key={t.name}>
+              <i style={{ background: t.color }} />
+              <dt>{t.name}</dt>
+              <dd>{t.def}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </div>
-  );
-}
-
-/** the sections of the tool whose text marks this term (a .term button,
- *  which is what opens its card there) */
-function usedIn(id: string, sections: ToolSection[]): ToolSection[] {
-  const marks = [...document.querySelectorAll<HTMLElement>(`#tool .term[data-term="${id}"]`)];
-  if (!marks.length) return [];
-  return sections.filter((s) =>
-    s.pages.some((pid) => {
-      const page = document.getElementById(pid);
-      const root = page && (page.closest<HTMLElement>(".ov-wrap, .sec-root") ?? page);
-      return !!root && marks.some((m) => root.contains(m));
-    }),
   );
 }
 
@@ -82,170 +83,99 @@ function Head() {
   );
 }
 
-/* ---------- 1 · list ---------- */
+/* ---------- the term browser ---------- */
 
-function List({ main, here }: { main: Main; here: string | null }) {
-  return (
-    <div className="ip-col">
-      <Head />
-      <div className="ip-gl-list">
-        {SORTED.map((t) => (
-          <section
-            key={t.id}
-            id={domId(t.id)}
-            className={"gl-entry" + (t.id === here ? " is-here" : "")}
-            aria-labelledby={`${domId(t.id)}-h`}
-          >
-            <h3 id={`${domId(t.id)}-h`}>{nameOf(t, main)}</h3>
-            <EntryBody term={t} main={main} />
-          </section>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ---------- 2 · expandable ---------- */
-
-function Expandable({
-  main,
-  here,
-  asked,
-  onPick,
-}: {
-  main: Main;
-  here: string | null;
-  asked: number;
-  onPick: (id: string | null) => void;
-}) {
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(here ? [here] : []));
-  /* the address asked for a term: its row opens */
-  const seen = useRef(asked);
-  if (seen.current !== asked) {
-    seen.current = asked;
-    if (here && !open.has(here)) setOpen(new Set(open).add(here));
-  }
-  const toggle = (id: string) => {
-    const now = new Set(open);
-    if (now.delete(id)) {
-      if (id === here) onPick(null);
-    } else {
-      now.add(id);
-      onPick(id);
-    }
-    setOpen(now);
-  };
-  const all = open.size === SORTED.length;
-  return (
-    <div className="ip-col ip-col--wide">
-      <Head />
-      <p className="ip-exp-tools">
-        <button type="button" className="ip-textbtn" onClick={() => setOpen(all ? new Set() : new Set(SORTED.map((t) => t.id)))}>
-          {all ? "Close all" : "Open all"}
-        </button>
-      </p>
-      <dl className="ip-exp">
-        {SORTED.map((t) => (
-          <ExpandRow key={t.id} id={domId(t.id)} head={nameOf(t, main)} open={open.has(t.id)} here={t.id === here} onToggle={() => toggle(t.id)}>
-            <EntryBody term={t} main={main} />
-          </ExpandRow>
-        ))}
-      </dl>
-    </div>
-  );
-}
-
-/* ---------- 3 · grouped index ---------- */
-
-function Index({ main, here }: { main: Main; here: string | null }) {
-  return (
-    <div className="ip-col ip-col--wide">
-      <Head />
-      {/* plain links: the address names the term, and Back returns to the index */}
-      <nav className="ip-index" id="glossary-index" aria-labelledby="glossary-index-h">
-        <h2 id="glossary-index-h">Index</h2>
-        <div className="ip-index-grid">
-          {GROUPS.map((g) => (
-            <div key={g.id}>
-              <p id={`glossary-index-${g.id}`}>{g.name}</p>
-              <ul aria-labelledby={`glossary-index-${g.id}`}>
-                {TERMS.filter((t) => t.group === g.id).map((t) => (
-                  <li key={t.id}>
-                    <a href={`#glossary/${t.id}`}>{nameOf(t, main)}</a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </nav>
-      {GROUPS.map((g) => (
-        <section key={g.id} className="ip-group" aria-labelledby={`glossary-group-${g.id}`}>
-          <h2 id={`glossary-group-${g.id}`}>{g.name}</h2>
-          {TERMS.filter((t) => t.group === g.id).map((t) => (
-            <section
-              key={t.id}
-              id={domId(t.id)}
-              className={"ip-term" + (t.id === here ? " is-here" : "")}
-              aria-labelledby={`${domId(t.id)}-h`}
-            >
-              <h3 id={`${domId(t.id)}-h`}>{nameOf(t, main)}</h3>
-              <EntryBody term={t} main={main} />
-              {/* main's entries say how they are measured themselves */}
-              {!main[t.id] && (
-                <>
-                  <h4>How It's Measured</h4>
-                  <div className="gl-entry ip-entry">
-                    <p>
-                      <Ph>{PLACEHOLDER.measure}</Ph>
-                    </p>
-                  </div>
-                </>
-              )}
-              <p className="ip-note">
-                <b>In the data:</b> <Ph>{PLACEHOLDER.data}</Ph>
-              </p>
-            </section>
-          ))}
-          <p className="ip-note ip-backup">
-            <a href="#glossary">Back to the index</a>
-          </p>
-        </section>
-      ))}
-    </div>
-  );
-}
-
-/* ---------- 4 · term browser ---------- */
+/** the kinds of graphic a term has: every term has its illustrations */
+const kindsOf = (t: Term) => KINDS.filter((k) => (k.id === "city" ? t.id in CITY_FIGURES : k.id === "chart" ? t.id in CHART_FIGURES : k.id === "story" ? hasStory(t) : true));
 
 function Browser({
-  main,
   here,
-  sections,
   onPick,
+  kind,
+  onKind,
+  layout,
+  scroller,
 }: {
-  main: Main;
   here: string | null;
-  sections: ToolSection[];
   onPick: (id: string | null) => void;
+  /** the kind of graphic chosen (it holds from term to term) and the layout of the card */
+  kind: Kind;
+  onKind: (k: Kind) => void;
+  layout: LayoutId;
+  scroller: RefObject<HTMLDivElement | null>;
 }) {
   const [q, setQ] = useState("");
   const term = termOf(here) ?? SORTED[0];
   const at = SORTED.indexOf(term);
   const prev = SORTED[at - 1];
   const next = SORTED[at + 1];
-  const used = useMemo(() => usedIn(term.id, sections), [term.id, sections]);
   const needle = q.trim().toLowerCase();
-  const shown = (t: Term) => !needle || nameOf(t, main).toLowerCase().includes(needle);
+  /* the sheet's alternate label finds a term too ("COI") */
+  const shown = (t: Term) => !needle || [t.name, t.alt ?? ""].some((n) => n.toLowerCase().includes(needle));
   const any = TERMS.some(shown);
   const group = GROUPS.find((g) => g.id === term.group)!;
+  /* what this card shows: the kind chosen where the term has it, else its illustration */
+  const kinds = kindsOf(term);
+  const showing: Kind = kinds.some((k) => k.id === kind) ? kind : "idea";
+  const facts = (
+    <dl className="ip-facts">
+      <div>
+        <dt>How It's Measured</dt>
+        <dd>
+          {term.measure ?? <Ph>{PLACEHOLDER.measure}</Ph>}
+          {/* the equations, for the terms that have them: closed until asked for. Keyed: a term opens with its own closed */}
+          <TermFormula key={term.id} id={term.id} />
+        </dd>
+      </div>
+      <div>
+        <dt>In the Data</dt>
+        <dd>{term.data ?? <Ph>{PLACEHOLDER.data}</Ph>}</dd>
+      </div>
+      {/* the two industry levels: which parts of the tool are drawn at this level */}
+      {term.tool && (
+        <div>
+          <dt>In This Tool</dt>
+          <dd>{term.tool}</dd>
+        </div>
+      )}
+      <div>
+        <dt>Related Terms</dt>
+        <dd className="ip-chips">
+          {term.related.map((id) => {
+            const r = termOf(id);
+            return (
+              r && (
+                <button key={id} type="button" className="ip-chip" onClick={() => onPick(id)}>
+                  {r.name}
+                </button>
+              )
+            );
+          })}
+        </dd>
+      </div>
+      {/* the same idea for countries, in the Atlas of Economic Complexity */}
+      {term.atlas && (
+        <div>
+          <dt>Explore Further</dt>
+          <dd>
+            <a href={term.atlas.href} target="_blank" rel="noopener">
+              {term.atlas.label}, in the Atlas of Economic Complexity
+            </a>
+            <span>{term.atlas.note}</span>
+          </dd>
+        </div>
+      )}
+    </dl>
+  );
 
   return (
     <>
       <div className="ip-col ip-col--full">
         <Head />
       </div>
-      <div className="ip-browser">
+      {/* while the scroll explainer is the kind chosen the card takes the page's width (the stylesheet folds the
+          list into its menu), whether or not this term has one: the page does not jump from term to term */}
+      <div className={"ip-browser" + (kind === "story" ? " ip-browser--story" : "")}>
         <aside className="ip-terms" aria-label="Terms">
           <div className="ip-find">
             <input
@@ -262,7 +192,7 @@ function Browser({
               <optgroup key={g.id} label={g.name}>
                 {TERMS.filter((t) => t.group === g.id).map((t) => (
                   <option key={t.id} value={t.id}>
-                    {nameOf(t, main)}
+                    {t.name}
                   </option>
                 ))}
               </optgroup>
@@ -284,7 +214,8 @@ function Browser({
                           aria-current={t.id === term.id ? "true" : undefined}
                           onClick={() => onPick(t.id)}
                         >
-                          {nameOf(t, main)}
+                          {hasLogos(layout) && <Sign id={t.id} size={22} />}
+                          {t.name}
                         </button>
                       </li>
                     ))}
@@ -296,69 +227,73 @@ function Browser({
           </div>
         </aside>
         <article className="ip-term-card" aria-labelledby="glossary-term-h">
-          <p className="ip-term-group">{group.name}</p>
-          <h2 id="glossary-term-h">{nameOf(term, main)}</h2>
-          <EntryBody term={term} main={main} />
-          <dl className="ip-facts">
-            {!main[term.id] && (
-              <div>
-                <dt>How It's Measured</dt>
-                <dd>
-                  <Ph>{PLACEHOLDER.measure}</Ph>
-                </dd>
-              </div>
-            )}
+          <header className="ip-term-head">
             <div>
-              <dt>In the Data</dt>
-              <dd>
-                <Ph>{PLACEHOLDER.data}</Ph>
-              </dd>
+              <p className="ip-term-group">{group.name}</p>
+              <h2 id="glossary-term-h">{term.name}</h2>
             </div>
-            <div>
-              <dt>Appears In</dt>
-              <dd>
-                {used.length ? (
-                  used.map((s) => (
-                    <a key={s.slug} href={`#${s.slug}`}>
-                      {s.name}
-                    </a>
-                  ))
-                ) : (
-                  <Ph>{PLACEHOLDER.used}</Ph>
+            {/* which graphic this card shows, of the kinds the term has */}
+            <div className="gf-seg ip-kind" role="group" aria-label="Graphic">
+              <span aria-hidden="true">Graphic</span>
+              {kinds.map((k) => (
+                <button key={k.id} type="button" aria-pressed={k.id === showing} onClick={() => onKind(k.id)}>
+                  {k.label}
+                </button>
+              ))}
+            </div>
+          </header>
+          {showing === "story" ? (
+            /* keyed: each term's explainer starts from its first step */
+            <>
+              <TermStory key={term.id} term={term} scroller={scroller} />
+              {facts}
+            </>
+          ) : (
+            /* one grid of three parts, which the layout places: the definition and why it matters, the term's
+               graphic, and the facts */
+            <div className="ip-term-body">
+              <div className="ip-term-text">
+                <EntryBody term={term} />
+                {term.why && (
+                  <section className="ip-why" aria-labelledby="glossary-why-h">
+                    <h3 id="glossary-why-h">
+                      <IconSvg name="skyline" size={22} />
+                      {WHY}
+                    </h3>
+                    <p>{term.why}</p>
+                  </section>
                 )}
-              </dd>
+              </div>
+              <TermFigure termId={term.id} kind={showing} />
+              {facts}
             </div>
-            <div>
-              <dt>Related Terms</dt>
-              <dd className="ip-chips">
-                {term.related.map((id) => {
-                  const r = termOf(id);
-                  return (
-                    r && (
-                      <button key={id} type="button" className="ip-chip" onClick={() => onPick(id)}>
-                        {nameOf(r, main)}
-                      </button>
-                    )
-                  );
-                })}
-              </dd>
-            </div>
-          </dl>
+          )}
           <div className="ip-prevnext">
             {prev ? (
               <button type="button" className="ip-btn" onClick={() => onPick(prev.id)}>
-                ← {nameOf(prev, main)}
+                ← {prev.name}
               </button>
             ) : (
               <span />
             )}
             {next && (
               <button type="button" className="ip-btn" onClick={() => onPick(next.id)}>
-                {nameOf(next, main)} →
+                {next.name} →
               </button>
             )}
           </div>
         </article>
+      </div>
+      {/* the one credit a licence requires: the SimReady objects are CC BY 4.0 (the container and the buildings are
+          CC0 and need none). The fuller line was removed on 2026-12-10 (the user's call), then this put back. */}
+      <div className="ip-col ip-col--full">
+        <p className="ip-credit">
+          Objects in the graphics:{" "}
+          <a href="https://huggingface.co/datasets/nvidia/simready-assets" target="_blank" rel="noopener">
+            NVIDIA SimReady
+          </a>{" "}
+          (CC BY 4.0).
+        </p>
       </div>
     </>
   );
@@ -366,52 +301,45 @@ function Browser({
 
 /* ---------- the page ---------- */
 
-export function GlossaryPage({ scroller, target, onAnchor, variant, onVariant, sections }: GlossaryPageProps) {
-  /* main's written entries, read once: its markup does not change */
-  const main = useMemo(mainEntries, []);
-
+export function GlossaryPage({ scroller, target, onAnchor }: GlossaryPageProps) {
   const [here, setHere] = useState<string | null>(termOf(target.id)?.id ?? null);
   const seen = useRef(target.n);
   if (seen.current !== target.n) {
     seen.current = target.n;
     setHere(termOf(target.id)?.id ?? null);
   }
-  /* the address asked for a term: the scrolling versions go to it (the
-     browser shows it in place), and a bare address is the page's top */
+  /* the address asked for a term: the browser shows it in place, from the
+     page's top */
   const asked = useRef(-1);
   useEffect(() => {
     if (asked.current === target.n) return;
     const first = asked.current < 0;
     asked.current = target.n;
-    const id = termOf(target.id)?.id;
-    const el = id && variant !== "browser" ? document.getElementById(domId(id)) : null;
-    if (el) el.scrollIntoView({ block: "start" });
-    else if (!first) scroller.current?.scrollTo({ top: 0, behavior: "auto" });
-  }, [target, variant, scroller]);
+    if (!first) scroller.current?.scrollTo({ top: 0, behavior: "auto" });
+  }, [target, scroller]);
 
   const pick = (id: string | null) => {
     setHere(id);
     onAnchor(id);
   };
 
+  /* the graphics study, kept in the address: the kind of graphic chosen on a card, and the card's layout */
+  const [kind, setKindState] = useState<Kind>(readKind);
+  const setKind = (next: Kind) => {
+    setKindState(next);
+    writeKind(next);
+  };
+  const [layout, setLayoutState] = useState<LayoutId>(readLayout);
+  const setLayout = (next: LayoutId) => {
+    setLayoutState(next);
+    writeLayout(next);
+  };
+
   return (
-    <>
-      <main className={`ip-main ip-glossary ip-glossary--${variant}`}>
-        {variant === "list" && <List main={main} here={here} />}
-        {variant === "expand" && <Expandable main={main} here={here} asked={target.n} onPick={pick} />}
-        {variant === "index" && <Index main={main} here={here} />}
-        {variant === "browser" && <Browser main={main} here={here} sections={sections} onPick={pick} />}
-      </main>
-      <VariantPill
-        name="Glossary"
-        options={GLOSSARY_VARIANTS}
-        value={variant}
-        onChange={(v) => {
-          scroller.current?.scrollTo({ top: 0, behavior: "auto" });
-          onVariant(v);
-        }}
-        className="ip-sv"
-      />
-    </>
+    <main className="ip-main ip-glossary ip-glossary--browser" data-fig-style={kind === "sketch" ? "sketch" : "panel"} data-fig-list={hasLogos(layout) ? "" : undefined} data-card={layout}>
+      <FigureDefs />
+      <Browser here={here} onPick={pick} kind={kind} onKind={setKind} layout={layout} scroller={scroller} />
+      <VariantPill name="Glossary Layout" className="gs" options={LAYOUTS.map((l, i) => ({ id: l.id, label: `${i + 1}. ${l.label}`, note: l.note }))} value={layout} onChange={setLayout} />
+    </main>
   );
 }

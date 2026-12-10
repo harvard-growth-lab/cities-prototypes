@@ -203,6 +203,42 @@ export function loadTreemaps(){
   const rawData = rowsFrom(SRC);
   const rowByName = new Map(rawData.map(r => [r.name, r]));
   const peerRcaByName = new Map(rawData.filter(r => r.peerRca != null).map(r => [r.name, r.peerRca]));
+  /* ==== PRETEND: the closest peers one by one (2026-12-03) ======================================
+     Nil: "build our peer average and closest peers feature from other beats into this beat as well".
+     The data on disk has one peer figure per industry, peerRca: the five peers together. Each peer's
+     own rate is in the reference's per-metro files (usa/msa_industry_employment/<msa>.parquet), which
+     are not mirrored here. Until they are, EVERY CITY'S RATE BELOW IS MADE UP: the real figure for the
+     peers together times a factor (the four factors average 1), from a generator seeded on the industry's
+     name and the city, so a city keeps its values from one load to the next. Real rates take over as soon
+     as the page carries
+       window.BOSTON_INDUSTRY_PEERS = { cities: [{ id, name }], rates: { "<industry name>": [rate, ...] } }
+     each rate against the nation, in the cities' order; a city's colour is --pc-<id>. */
+  const PEER_REAL = window.BOSTON_INDUSTRY_PEERS || null;
+  const PEER_CITIES = (PEER_REAL && PEER_REAL.cities) || [
+    { id: "washington", name: "Washington DC" }, { id: "seattle", name: "Seattle WA" },
+    { id: "san-diego", name: "San Diego CA" }, { id: "denver", name: "Denver CO" }];
+  const pretendUnit = str => {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13;
+    return ((h >>> 0) % 100000 + 0.5) / 100000;
+  };
+  const pretendFactors = new Map();
+  function cityRatesOf(name, peerRate){
+    if (PEER_REAL) return (PEER_REAL.rates && PEER_REAL.rates[name]) || null;
+    if (peerRate == null) return null;
+    if (!pretendFactors.has(name)){
+      const f = PEER_CITIES.map(c => {
+        const z = Math.sqrt(-2 * Math.log(pretendUnit(name + "|" + c.id))) * Math.cos(2 * Math.PI * pretendUnit(c.id + "~" + name));
+        return Math.max(0.3, Math.min(2.6, Math.exp(0.55 * z)));
+      });
+      /* the made-up cities average to the real figure, so the average's tick stands among them */
+      const mean = f.reduce((t, v) => t + v, 0) / f.length;
+      pretendFactors.set(name, f.map(v => v / mean));
+    }
+    return pretendFactors.get(name).map(f => f * peerRate);
+  }
+  /* ==== end of PRETEND ========================================================================== */
 
   /* Tradability, RCA, PCI and the tier per industry, as the source gives
      them; nothing here is generated any more */
@@ -3491,7 +3527,10 @@ export function loadTreemaps(){
        element is held shorter than that the drawing is narrower than it */
     const measureS = () => {
       const r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0 ? Math.min(r.width / MI_W, r.height / MI_H) : 0;
+      /* against the drawing's own height, which the third beat makes taller or (where its row of peers
+         takes room a phone's band has not got) shorter than the usual 500 */
+      const vh = el.viewBox && el.viewBox.baseVal ? el.viewBox.baseVal.height : 0;
+      return r.width > 0 && r.height > 0 ? Math.min(r.width / MI_W, r.height / Math.min(MI_H, vh || MI_H)) : 0;
     };
     const scaleNow = () => S || DEFAULT_S;
     const tellScale = () => { if (fig) fig.style.setProperty("--mi-s", String(+scaleNow().toFixed(4))); };
@@ -3666,6 +3705,8 @@ export function loadTreemaps(){
        page is still hidden, where getComputedTextLength reads nought. The
        old width stays as the ceiling; a name past it is trimmed on paint. */
     const GUT_MAX = 292, GUT_MIN = 60, TOP_LAB = "Most specialized tradable industries";
+    /* the leading three's line at the drawing's left edge, and the numbered discs' left edge, clear of it */
+    const BRACE_X = 1, BADGE_X = 6;
     const gutCtx = document.createElement("canvas").getContext("2d");
     /* a measure for one class of text in this figure: off the page's own
        text when the figure is on screen - the measure refitNames tests the
@@ -3909,7 +3950,8 @@ export function loadTreemaps(){
        values once drawn here at random around a guessed average are gone. */
     const withPeers = d => {
       const pq = peerRcaByName.get(d.name);
-      return Object.assign(d, { peerRca: pq == null ? null : pq, peerRate: pq ? d.rca / pq : null, ahead: pq != null && pq >= 1 });
+      const peerRate = pq ? d.rca / pq : null;
+      return Object.assign(d, { peerRca: pq == null ? null : pq, peerRate, cities: cityRatesOf(d.name, peerRate), ahead: pq != null && pq >= 1 });
     };
     function specializedAmong(rows){
       const total = jobsTotal;
@@ -3956,6 +3998,16 @@ export function loadTreemaps(){
     const plotR = () => PLOT_R - 54;
     const inTier = R => R === R2 && rankMode === "tier";
     let wireRowsRef = null, rebuildR2Ref = null, hlSpansRef = null;
+    /* the peers on the ranking (2026-12-03, Nil: "build our peer average and closest peers feature from other
+       beats into this beat"): the average and each closest peer the reader switches on, by its id; none is on
+       as the chart opens (12-04, Nil: "don't have peer ave on by default"). A city's rate against the nation,
+       or null while it is off or has none */
+    let peerAvg = false;
+    const peerOn = new Set();
+    const cityVals = d => PEER_CITIES.map((c, j) => peerOn.has(c.id) && d.cities && d.cities[j] != null ? d.cities[j] : null);
+    /* a city's lead over the peers together, from the figures as printed, as the metro's own (gapOf) */
+    const cityGap = (d, v) => d.peerRate == null ? null : Math.round((+v.toFixed(1) - +d.peerRate.toFixed(1)) * 10) / 10;
+    const cityGaps = d => cityVals(d).map(v => v == null ? null : cityGap(d, v)).filter(v => v != null);
     /* how a phrase in the text points at its sector: "frame" draws a line
        round the block, "mute" turns the rest grey, "dim" fades it */
     const hlOptEl0 = document.getElementById(p + "HlOpt");
@@ -3966,8 +4018,8 @@ export function loadTreemaps(){
     const rankGutter = ranked => {
       const names = ranked.map(d => charFit(d.label));
       const w = Math.max(widest("mi-name is-top", names.slice(0, 3)), widest("mi-name", names.slice(3)));
-      const lab = 4 + widest("mi-toplab", [TOP_LAB]);
-      return Math.max(GUT_MIN, Math.min(GUT_MAX, Math.max(30 + Math.ceil(w) + 12, Math.ceil(lab))));
+      const lab = BRACE_X + 4 + widest("mi-toplab", [TOP_LAB]);
+      return Math.max(GUT_MIN, Math.min(GUT_MAX, Math.max(33 + Math.ceil(w) + 12, Math.ceil(lab))));
     };
     function ranking(rows, among){
       /* the whole mix's ranking (step 3, not shown in this section) still
@@ -3999,12 +4051,13 @@ export function loadTreemaps(){
         rankIdx: new Map(ranked.map(d => [d.name, rankOfAll.get(d.name)])),
         pos: new Map(ranked.map((d, i) => [d.name, i])),       /* the order on screen, which sorting changes */
         rankRow: new Map(ranked.map(d => [d.name, d])),
-        /* the axis and the bars start at 0 (2026-10-04, from
-           peer-mark-sketches.html, option 1), so a peer rate under the
-           national one - most of them, for these industries - falls inside
-           the plot; 1x, the national rate, is a line of its own */
+        /* the third beat's axis and bars start at 1x, the national rate (2026-12-08, Nil: "start the graph from 1x
+           and delete the national average"): every industry in its pool stands over 1x, so a bar is how far the
+           metro is past the nation. While a peer is on, the axis opens to 0 as it stood from 2026-10-04: most peer
+           rates for these industries fall under the national one (10 of the leading 14 averages) and would have
+           nowhere to stand. The whole mix's ranking (step 3, not shown) keeps its 0 */
         xr: d3.scaleLinear()
-          .domain([0, (d3.max(ranked, d => Math.max(d.rca, d.peerRate || 0)) || 2) * 1.06])
+          .domain([among && !peerAvg && !peerOn.size ? 1 : 0, (d3.max(ranked, d => Math.max(d.rca, d.peerRate || 0, ...cityVals(d).map(v => v || 0))) || 2) * 1.06])
           .range([ml + 12, right]),
         /* against the peers: how far the metro's rate is ahead of theirs,
            in the concentration view's own unit and on its own linear axis
@@ -4045,8 +4098,9 @@ export function loadTreemaps(){
       /* the two ends of the peers order are not the specialization view's
          rows, so their axis follows their own leads (a peer rate of 31.9
          among them ran the other view's domain to 34x) */
-      const hi = R.split ? Math.max(1, d3.max(R.ranked, d => gapOf(d) || 0) || 0) * 1.06 : R.xr.domain()[1];
-      const min = Math.min(0, d3.min(R.ranked, gapOf) || 0);
+      /* a closest peer that is on stands on this axis too, at its own lead over the peers together */
+      const hi = R.split ? Math.max(1, d3.max(R.ranked, d => Math.max(gapOf(d) || 0, ...cityGaps(d))) || 0) * 1.06 : R.xr.domain()[1];
+      const min = Math.min(0, d3.min(R.ranked, d => Math.min(gapOf(d) || 0, ...cityGaps(d))) || 0);
       if (min >= 0){ R.xg.domain([0, hi]); return; }
       const [a, b] = R.xg.range();
       const k = Math.min(0.5, (widest("mi-val is-top", [fmtLead(min)]) + 14) / (b - a));
@@ -4100,8 +4154,8 @@ export function loadTreemaps(){
         ? { box: posSplit.get(d.name) || allSpot(d), fill: GREY, op: 0, rx: 0 }
         : sortKey === "gap"
           ? { box: gapBox(R1, d.row, R1.pos.get(d.name)), fill: leadFill(d.row), op: 1, rx: 0 }
-          : { box: { x: xr(0), y: rowY(R1.pos.get(d.name), R1) - BAR_H / 2,
-                     w: Math.max(2, xr(d.row.rca) - xr(0)), h: BAR_H },
+          : { box: { x: xr.range()[0], y: rowY(R1.pos.get(d.name), R1) - BAR_H / 2,
+                     w: Math.max(2, xr(d.row.rca) - xr.range()[0]), h: BAR_H },
               fill: d.rank < 3 ? TEAL : MUTED, op: 1, rx: 0 },
       /* the three clusters by tradability, the most tradable on the left */
       4: d => !secShown(d) || !inFocus(d) || !tierShown(d) ? { box: clusterSpot(d), fill: clusterFill(d), op: 0, rx: 0 }
@@ -4139,8 +4193,8 @@ export function loadTreemaps(){
         : sortKey === "gap"
           ? { box: gapBox(R2, d.row2, R2.pos.get(d.name)), fill: leadFill(d.row2),
               op: 1, rx: 0, delay: arriving ? 300 : 0 }
-          : { box: { x: R2.xr(0), y: rowY(R2.pos.get(d.name), R2) - bhOf(R2) / 2,
-                     w: Math.max(2, R2.xr(d.row2.rca) - R2.xr(0)), h: bhOf(R2) },
+          : { box: { x: R2.xr.range()[0], y: rowY(R2.pos.get(d.name), R2) - bhOf(R2) / 2,
+                     w: Math.max(2, R2.xr(d.row2.rca) - R2.xr.range()[0]), h: bhOf(R2) },
               fill: d.rank2 < 3 ? TEAL : MUTED, op: 1, rx: 0, delay: arriving ? 300 : 0 }
     };
 
@@ -4318,38 +4372,55 @@ export function loadTreemaps(){
        its state: the axis and its name, the leading three braced, and each
        row's name, value, peer tick and badge */
     function drawGapAxis(R, AG){
-      /* the concentration view's steps, signed, and 0 - the peers' own rate -
-         as the line the bars leave from, named under the rows as the
-         national rate is in that view */
-      const yEnd = MT + spanOf(R) * rhOf(R);
-      /* the steps are the concentration view's own (2x as shipped), carried
-         below 0 when a lead is negative */
-      const [lo, hi] = R.xg.domain();
-      /* the steps are the specialization view's own (2x as shipped) while
-         the two views share a domain; across a wider span, as many as the
-         plot's width holds a label apart */
-      const plotPx = Math.abs(R.xg.range()[1] - R.xg.range()[0]) * scaleNow();
-      const room = Math.max(3, Math.floor(plotPx / 52));
-      let step = d3.tickStep(0, R.xr.domain()[1], 5);
-      if (R.split || (hi - lo) / step > room) step = d3.tickStep(lo, hi, room);
-      const ticks = d3.range(Math.ceil(lo / step) * step, hi + 1e-9, step).map(t => Math.round(t * 1e6) / 1e6);
-      AG.selectAll("g.mi-tick").data(ticks).join("g").attr("class", "mi-tick")
-        .call(g => g.append("line").attr("class", d => "mi-grid" + (d === 0 ? " is-base" : ""))
-          .attr("x1", d => R.xg(d)).attr("x2", d => R.xg(d))
-          .attr("y1", GRID_TOP).attr("y2", d => d === 0 ? yEnd + 4 : yEnd))
-        .call(g => g.append("text").attr("class", d => "mi-ticklab" + (d === 0 ? " mi-nation-tick" : ""))
-          .attr("x", d => R.xg(d)).attr("y", TICK_Y).attr("text-anchor", "middle")
-          .text(d => d === 0 ? "0" : fmtLead(d).replace(".0", "")));
-      AG.append("text").attr("class", "mi-nation-lab")
-        .attr("x", R.xg(0) + 5).attr("y", R === R2 ? footLine(R) : yEnd + 18).text("Same as the peers");
-      AG.append("text").attr("class", "mi-axname")
-        .attr("x", R.ml + 12).attr("y", HEAD_Y)
-        .text("Ahead of the peer metros, in times the national rate");
+      /* the peers order in the dress of the section's last beat (2026-12-08, Nil: "make the labeling looks like
+         section-2: 6/6. Right and left arrows with colored user-friendly labels, the middle line then labeled"): no
+         axis name over a rule and no steps. Either side of 0, the peers' own rate, two lines say what a bar that way
+         means, the first in its bars' colour with an arrow, the second soft; 0 is the one line, run down to its name
+         under the rows; each bar carries its own figure. Until then the head was "Ahead of the peer metros, in times
+         the national rate" over signed steps */
+      const yEnd = MT + spanOf(R) * rhOf(R), x0 = R.xg(0), natY = R === R2 ? footLine(R) : yEnd + 18;
+      AG.append("line").attr("class", "mi-grid is-base")
+        .attr("x1", x0).attr("x2", x0).attr("y1", GRID_TOP).attr("y2", natY + 0.3 * fsUnits());
+      /* the line's name is a term, as a word with an info mark in the text is (2026-12-08, Nil: "remove the legend
+         and carry information tooltip to the 'Same as the peer metros' labeling the line"): the words, the mark
+         after them (the text's own ring, dot and stem, at the type's size, its centre .32em over the baseline) and
+         a band round both that takes the pointer. The page's term handlers open the peers' card for it, and show()
+         gives it its place in the tab order with its layer */
+      const ZERO = "Same as the peer metros", fu = fsUnits(), zx = x0 + 7;
+      const zg = AG.append("g").attr("class", "mi-zero-term term").attr("data-term", "peers").attr("role", "button")
+        .attr("aria-expanded", "false").attr("aria-label", ZERO + ". About the peer metros");
+      const zhit = zg.append("rect").attr("class", "mi-zero-hit").attr("y", natY - 1.1 * fu).attr("height", 1.55 * fu).attr("rx", 2);
+      const ztx = zg.append("text").attr("class", "mi-nation-lab").attr("x", zx).attr("y", natY).text(ZERO);
+      const zlive = ztx.node().getComputedTextLength ? ztx.node().getComputedTextLength() : 0, zw = zlive || textW(ZERO, 100, 600) / 100 * fu;
+      zhit.attr("x", zx - 4).attr("width", zw + 1.22 * fu + 9);
+      zg.append("g").attr("class", "mi-zero-ico")
+        .attr("transform", "translate(" + (zx + zw + 0.22 * fu) + "," + (natY - 0.82 * fu) + ") scale(" + fu / 16 + ")")
+        .html('<circle cx="8" cy="8" r="6.6" fill="none" stroke-width="1.3"/><path d="M8 7.5v3.7" fill="none" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.95" r=".95" stroke="none"/>');
+      /* the head's two lines: the first on the column heads' line, the second a line of the head's type under it.
+         A side takes the first of its wordings whose two lines both fit its room: to the right as far as the jobs
+         column, or the part in view where the drawing pans; to the left as far as the drawing's edge, or the Show
+         button where it stands in the head. Nothing behind the peers, no left side */
+      const u = fsUnits() / 13, y1 = HEAD_Y, y2 = HEAD_Y + 19 * u;
+      const wide = (str, wt) => textW(str, 100, wt) / 100 * 14 * u;
+      const side = (cls, x, anchor, pairs, room) => {
+        const p = pairs.find(q => wide(q[0], 600) <= room && wide(q[1], 400) <= room) || pairs[pairs.length - 1];
+        AG.append("text").attr("class", "mi-axname mi-axw mi-axw--" + cls).attr("x", x).attr("y", y1).attr("text-anchor", anchor).text(p[0]);
+        AG.append("text").attr("class", "mi-axname mi-axs").attr("x", x).attr("y", y2).attr("text-anchor", anchor).text(p[1]);
+      };
+      const inHead = R === R2 && (!moreAtFoot() || rankAll);
+      const viewR = fig.dataset.pan === "1" && vizWrap ? vizWrap.clientWidth / scaleNow() - 4 : Infinity;
+      side("ahead", x0 + 8, "start", [
+        ["More specialized than the peer metros \u2192", cityName + " Metro\u2019s lead, in times the national rate"],
+        ["More specialized than the peers \u2192", "Lead in times the national rate"],
+        ["More specialized \u2192", "than the peer metros"]], Math.min(JOBS_L - 14, viewR) - x0 - 8);
+      if (R.xg.domain()[0] < 0) side("behind", x0 - 8, "end", [
+        ["\u2190 Less specialized", "than the peer metros"],
+        ["\u2190 Less", "specialized"]], x0 - 8 - (inHead ? R.ml : 4));
       AG.append("text").attr("class", "mi-colhead")
         .attr("x", JOBS_R).attr("y", HEAD_Y).attr("text-anchor", "end").text("Jobs");
       if (R === R2 && (!moreAtFoot() || rankAll)) moreBtn(AG, R.ml - 10, HEAD_Y, R.total, rankTop(), "specialised industries", false, rankAll, rankFold());
       tradHead(AG, R);
-      headRules(AG, R.ml + 12, plotR(inTier(R)), inTier(R));
+      headRules(AG, null, 0, inTier(R));
     }
     /* the tradability column's head, its range on the same line, and the rules
        that make the three columns read as a table head */
@@ -4377,6 +4448,12 @@ export function loadTreemaps(){
       A.append("text").attr("class", "mi-colhead")
         .attr("x", TC_R).attr("y", HEAD_Y).attr("text-anchor", "end").text("Tradability");
     }
+    /* an axis name: the longest of its wordings that fits the rule it stands on. Measured as drawn; where the page is
+       still hidden and the drawing reads nought, by the canvas at the name's 14px */
+    function axName(t, names, room){
+      names.some(s => { t.text(s); const n = t.node(), w = n.getComputedTextLength ? n.getComputedTextLength() : 0;
+        return (w || textW(s, 100, 600) / 100 * fsUnits() * 14 / 13) <= room; });
+    }
     function headRules(A, plotL, plotEnd, tier){
       const y = HEAD_RULE_Y;
       /* one rule under each column, and nothing between them: the breaks in
@@ -4385,7 +4462,8 @@ export function loadTreemaps(){
          the widest word by 4 and the head by 8, as the jobs rule clears its
          column */
       const tradL = tier ? 790 : TC_R - TC_W - 8;
-      [[plotL, plotEnd], [JOBS_L, JOBS_R], [tradL, TC_R]].forEach(seg => {
+      /* no rule over a plot whose head is two lines either side of its 0 (the peers order) */
+      (plotL == null ? [] : [[plotL, plotEnd]]).concat([[JOBS_L, JOBS_R], [tradL, TC_R]]).forEach(seg => {
         A.append("line").attr("class", "mi-headrule")
           .attr("x1", seg[0]).attr("x2", seg[1]).attr("y1", y).attr("y2", y);
       });
@@ -4395,9 +4473,11 @@ export function loadTreemaps(){
       /* the rows carry the mode, so the score's track stands down under
          the words without touching the first ranking's rows */
       G.classed("is-tier", tierMode);
-      /* 0, where the bars start, and the even steps above it */
+      /* where the bars start (1x, or 0 while a peer is on), and the even steps above it. 1x is a step like the rest:
+         the dashed line that ran down the rows to the name "National rate" (2026-12-04) is gone (2026-12-08, Nil:
+         "start the graph from 1x and delete the national average") */
       const yEnd = MT + spanOf(R) * rhOf(R), rh = rhOf(R), bh = bhOf(R);
-      A.selectAll("g.mi-tick").data([0].concat(R.xr.ticks(5).filter(t => t >= 2))).join("g")
+      A.selectAll("g.mi-tick").data((R.xr.domain()[0] >= 1 ? [1] : [0, 1]).concat(R.xr.ticks(5).filter(t => t >= 2))).join("g")
         .attr("class", "mi-tick")
         .call(g => g.append("line").attr("class", "mi-grid")
           .attr("x1", d => R.xr(d)).attr("x2", d => R.xr(d))
@@ -4405,23 +4485,12 @@ export function loadTreemaps(){
         .call(g => g.append("text").attr("class", "mi-ticklab")
           .attr("x", d => R.xr(d)).attr("y", TICK_Y).attr("text-anchor", "middle")
           .text(d => d === 0 ? "0" : d + "\u00d7"));
-      /* 1x, the national rate: every industry here stands beyond it, and the
-         peers' marks fall either side of it, so it is the line the chart is
-         read against - darker than the grid, carried past the rows, named */
-      const nx = R.xr(1);
-      /* drawn in the rows' layer, over the bars, on a white edge, so it
-         reads across the dark ones too */
-      [["mi-nation-halo"], ["mi-nation"]].forEach(([cls]) => G.append("line").attr("class", cls)
-        .attr("x1", nx).attr("x2", nx).attr("y1", GRID_TOP - 6).attr("y2", yEnd + 4));
-      /* the rows' layer stays up under the peers order, so the line is put away there by hand */
-      R.nation = G.selectAll(".mi-nation, .mi-nation-halo");
-      A.append("text").attr("class", "mi-ticklab mi-nation-tick")
-        .attr("x", nx).attr("y", TICK_Y).attr("text-anchor", "middle").text("1\u00d7");
-      A.append("text").attr("class", "mi-nation-lab")
-        .attr("x", nx + 5).attr("y", R === R2 ? footLine(R) : yEnd + 18).text("National rate");
-      A.append("text").attr("class", "mi-axname")
-        .attr("x", R.ml + 12).attr("y", HEAD_Y)
-        .text("Times more specialized");
+      /* the axis says where and against what (2026-12-08, Nil: "make the label more user friendly, like times more
+         specialized in where from what?"): the metro by name, against the US. A shorter rule takes shorter words, and
+         a frame the drawing pans in counts only the part in view, so the name is whole before any panning */
+      axName(A.append("text").attr("class", "mi-axname").attr("x", R.ml + 12).attr("y", HEAD_Y),
+        ["Times more specialized in " + cityName + " Metro than in the US", "Times more specialized than the US", "Times more specialized"],
+        Math.min(plotR(tierMode), fig.dataset.pan === "1" && vizWrap ? vizWrap.clientWidth / scaleNow() - 4 : Infinity) - R.ml - 12);
       /* the jobs column: its head, and each row's count at the right edge */
       A.append("text").attr("class", "mi-colhead")
         .attr("x", JOBS_R).attr("y", HEAD_Y).attr("text-anchor", "end").text("Jobs");
@@ -4430,15 +4499,20 @@ export function loadTreemaps(){
       if (R === R2 && (!moreAtFoot() || rankAll)) moreBtn(A, R.ml - 10, HEAD_Y, R.total, rankTop(), "specialised industries", false, rankAll, rankFold());
       tradHead(A, R);
       headRules(A, R.ml + 12, plotR(tierMode), tierMode);
-      /* the leading three by concentration, braced only while that is the order */
+      /* the leading three by concentration, braced only while that is the order. The line holds the label with its
+         three rows (2026-12-10, after Nil's picture: "revise the vertical line that includes 1,2,3 most specialized"):
+         it stands at the drawing's left edge and runs from over the label to under the third row, the label and the
+         numbered discs set in from it, where it ran beside the rows only, under the label and against the discs */
       const topN = Math.min(3, R.ranked.length);
       R.brace = A.append("g").attr("class", "mi-bracewrap");
       if (topN){
         const y0 = rowY(0, R) - bh / 2 - 5, y1 = rowY(topN - 1, R) + bh / 2 + 5;
-        R.brace.append("path").attr("class", "mi-brace").attr("d", "M4," + y0 + "V" + y1);
-        R.brace.append("text").attr("class", "mi-toplab")
-          .attr("x", 4).attr("y", y0 - 9)
+        const lab = R.brace.append("text").attr("class", "mi-toplab")
+          .attr("x", BRACE_X + 4).attr("y", y0 - 9)
           .text(TOP_LAB);
+        /* the label's type is a size on screen, so its cap height is read off the drawing where it is laid out */
+        const fs = parseFloat(getComputedStyle(lab.node()).fontSize) || 13;
+        R.brace.append("path").attr("class", "mi-brace").attr("d", "M" + BRACE_X + "," + (y0 - 9 - fs * 0.68 - 5) + "V" + y1);
       }
       const row = G.selectAll("g.mi-row").data(R.ranked, d => d.name)
         .join("g").attr("class", "mi-row")
@@ -4450,22 +4524,20 @@ export function loadTreemaps(){
       const top = d => R.rankIdx.get(d.name) < 3;
       row.append("text").attr("class", d => "mi-name" + (top(d) ? " is-top" : ""))
         .attr("x", R.ml - 10).attr("y", 4).attr("text-anchor", "end")
-        .attr("data-max", R.ml - 40)
+        .attr("data-max", R.ml - 43)
         .attr("data-full", d => d.label).text(d => charFit(d.label));
       row.append("text").attr("class", d => "mi-val" + (top(d) ? " is-top" : ""))
-        .attr("x", d => Math.max(R.xr(d.rca), R.xr(d.peerRate || 0)) + 9).attr("y", 4)
-        .text(d => d.rca.toFixed(1) + "\u00d7");
-      /* the peer metros together, against the nation; none where the
-         source gives no peer figure */
-      const pk = bh / 2 + (R.split ? 2 : 4);
-      row.append("line").attr("class", "mi-peer-halo")
-        .attr("x1", d => R.xr(d.peerRate || 0)).attr("x2", d => R.xr(d.peerRate || 0))
-        .attr("y1", -pk).attr("y2", pk)
-        .style("display", d => d.peerRate == null ? "none" : null);
-      row.append("line").attr("class", "mi-peer")
-        .attr("x1", d => R.xr(d.peerRate || 0)).attr("x2", d => R.xr(d.peerRate || 0))
-        .attr("y1", -pk).attr("y2", pk)
-        .style("display", d => d.peerRate == null ? "none" : null);
+        .attr("y", 4).text(d => d.rca.toFixed(1) + "\u00d7");
+      /* the peers, against the nation: the average as a thin tick standing past the bar, none where the source
+         gives no peer figure, and each closest peer as a thicker tick in its own colour, as tall as the bar.
+         Every white ground is drawn before any tick, so two ticks side by side keep their colours; placePeers
+         stands them and the row's value */
+      R.pk = bh / 2 + (R.split ? 2 : 4); R.ck = bh / 2 + (R.split ? 0.5 : 1.5);
+      const pm = row.append("g").attr("class", "mi-pmarks");
+      pm.append("line").attr("class", "mi-peer-halo").attr("y1", -R.pk).attr("y2", R.pk);
+      PEER_CITIES.forEach(c => pm.append("line").attr("class", "mi-city-halo").attr("data-city", c.id));
+      PEER_CITIES.forEach(c => pm.append("line").attr("class", "mi-city").attr("data-city", c.id).style("stroke", "var(--pc-" + c.id + ")"));
+      pm.append("line").attr("class", "mi-peer").attr("y1", -R.pk).attr("y2", R.pk);
       /* the jobs column: the count, and a short bar beneath it so size reads
          as a second small chart in every order the rows can take. Beside the
          tier word the count sits on the row's common baseline, as the word
@@ -4505,13 +4577,14 @@ export function loadTreemaps(){
       row.filter(d => roomy && top(d)).call(g => {
         /* the number is a fixed size on screen, so its disc is too: 9
            units where the figure is drawn at its own size, more where it
-           is drawn smaller, inside the 30 the gutter keeps for it */
+           is drawn smaller, inside the 33 the gutter keeps for it and the line's clearance */
         const br = Math.min(13 * TK(), Math.max(9, 9.5 * TK() / scaleNow()), rh * 0.46);
-        g.append("circle").attr("class", "mi-badge-bg").attr("cx", br + 3).attr("cy", 0).attr("r", br);
-        g.append("text").attr("class", "mi-badge").attr("x", br + 3).attr("y", 0).attr("dy", "0.35em")
+        g.append("circle").attr("class", "mi-badge-bg").attr("cx", br + BADGE_X).attr("cy", 0).attr("r", br);
+        g.append("text").attr("class", "mi-badge").attr("x", br + BADGE_X).attr("y", 0).attr("dy", "0.35em")
           .attr("text-anchor", "middle").text(d => R.rankIdx.get(d.name) + 1);
       });
       R.row = row;
+      placePeers(R, false);
       /* between the two ends of the peers order, a faint dashed rule
          across the gap: the rows between them are not shown */
       if (R.split) G.append("line").attr("class", "mi-split")
@@ -4637,12 +4710,68 @@ export function loadTreemaps(){
       const gap = sortKey === "gap";
       const val = R.row.select(".mi-val");
       val.text(d => gap ? (gapOf(d) == null ? "No value" : fmtLead(gapOf(d))) : d.rca.toFixed(1) + "\u00d7");
-      t(val).attr("x", d => gap ? (gapOf(d) == null ? R.xg(0) + 8 : gapOf(d) >= 0 ? R.xg(gapOf(d)) + 8 : R.xg(gapOf(d)) - 8)
-                                : Math.max(R.xr(d.rca), R.xr(d.peerRate || 0)) + 9)
-        .attr("text-anchor", d => gap && gapOf(d) != null && gapOf(d) < 0 ? "end" : "start");
-      t(R.row.select(".mi-peer")).style("opacity", gap ? 0 : 1);
-      t(R.row.select(".mi-peer-halo")).style("opacity", gap ? 0 : 1);
-      if (R.nation) t(R.nation).style("opacity", gap ? 0 : 1);
+      placePeers(R, animate);
+    }
+    /* The peers' marks and the row's value, wherever the order or the switches put them. Under the peers order
+       the average is the 0 line, so its tick stands down and a city stands at its own lead over that average.
+       Cities whose ticks would lie on one another share the bar's height, one above the other. The value stays
+       at its bar's end and steps past a mark only where the mark would run through it. */
+    const VAL_W = new Map();
+    const valW = (str, topRow) => {
+      const k = (topRow ? "t" : "") + str.length;
+      if (!VAL_W.has(k)) VAL_W.set(k, widest("mi-val" + (topRow ? " is-top" : ""), [str.replace(/[0-9]/g, "8")]));
+      return VAL_W.get(k);
+    };
+    const CITY_W = 4, AVG_W = 2, MARK_GAP = 1.5;      /* a city's tick, the average's, and the white between two, in the drawing's units */
+    function peerLayout(R, d, gap){
+      const xOf = v => gap ? R.xg(cityGap(d, v)) : R.xr(v);
+      const cities = cityVals(d).map((v, j) => v == null || (gap && d.peerRate == null) ? null : { j, x: xOf(v), w: CITY_W }).filter(Boolean);
+      const avg = peerAvg && !gap && d.peerRate != null ? { avg: true, x: R.xr(d.peerRate), w: AVG_W } : null;
+      /* marks that would lie on one another stand side by side instead, lowest first, as one striped block
+         centred where they belong: no tick hides another, and none moves further than the block is wide.
+         The exact figures are in the row's card */
+      let groups = cities.concat(avg ? [avg] : []).sort((a, b) => a.x - b.x || (a.avg ? 1 : b.avg ? -1 : a.j - b.j))
+        .map(m => ({ ms: [m], c: m.x, w: m.w }));
+      for (let i = 0; i < groups.length - 1; ){
+        const a = groups[i], b = groups[i + 1];
+        if ((b.c - b.w / 2) - (a.c + a.w / 2) < MARK_GAP){
+          const ms = a.ms.concat(b.ms);
+          groups.splice(i, 2, { ms, c: ms.reduce((t, m) => t + m.x, 0) / ms.length, w: ms.reduce((t, m) => t + m.w, 0) + MARK_GAP * (ms.length - 1) });
+          i = Math.max(0, i - 1);
+        } else i++;
+      }
+      const lo = (gap ? R.xg : R.xr).range()[0] + (gap ? 0 : 0.5);
+      groups.forEach(g => { let x = Math.max(lo, g.c - g.w / 2); g.ms.forEach(m => { m.at = x + m.w / 2; x += m.w + MARK_GAP; }); });
+      const marks = cities.map(m => m.at).concat(avg ? [avg.at] : []).sort((a, b) => a - b);
+      /* the value: at the bar's end, past any mark standing where it would be read */
+      const g = gap ? gapOf(d) : null, left = gap && g != null && g < 0;
+      const str = gap ? (g == null ? "No value" : fmtLead(g)) : d.rca.toFixed(1) + "\u00d7";
+      const w = valW(str, R.rankIdx.get(d.name) < 3), off = gap ? 8 : 9;
+      let x = gap ? R.xg(g == null ? 0 : g) + (left ? -off : off) : R.xr(d.rca) + off;
+      if (left) marks.slice().reverse().forEach(m => { if (m < x + 6 && m > x - w - 5) x = m - off; });
+      else marks.forEach(m => { if (m > x - 6 && m < x + w + 5) x = m + off; });
+      return { cities, avg: avg ? avg.at : null, x, anchor: left ? "end" : "start" };
+    }
+    function placePeers(R, animate){
+      if (!R.row) return;
+      const gap = sortKey === "gap", dur = animate ? 800 : 0;
+      const t = sel => dur ? sel.transition().duration(dur).ease(d3.easeCubicInOut) : sel;
+      R.row.each(function(d){
+        const L = peerLayout(R, d, gap), row = d3.select(this);
+        t(row.select(".mi-val")).attr("x", L.x).attr("text-anchor", L.anchor);
+        const ax = L.avg == null ? (d.peerRate == null ? 0 : R.xr(d.peerRate)) : L.avg;
+        row.selectAll(".mi-peer, .mi-peer-halo").each(function(){
+          t(d3.select(this)).attr("x1", ax).attr("x2", ax).style("opacity", L.avg == null ? 0 : 1); });
+        const at = new Map(L.cities.map(m => [PEER_CITIES[m.j].id, m]));
+        row.selectAll(".mi-city, .mi-city-halo").each(function(){
+          const m = at.get(this.getAttribute("data-city")), s = d3.select(this);
+          if (!m){ s.interrupt().style("opacity", 0); return; }
+          /* a tick that was off arrives where it belongs, then shows; one already up travels there */
+          const was = +s.style("opacity") > 0;
+          (was ? t(s) : s).attr("x1", m.at).attr("x2", m.at).attr("y1", -R.ck).attr("y2", R.ck);
+          (dur || was || reduced() ? s : s.transition().duration(180)).style("opacity", 1);
+        });
+      });
     }
     drawRanking(R1, gAxis, gRows);
     drawRanking(R2, gAxis2, gRows2);
@@ -4758,6 +4887,7 @@ export function loadTreemaps(){
       const sig = typeSig();
       if (!force && sig === gutSig) return false;
       gutSig = sig;
+      VAL_W.clear();                                 /* the values' widths are in the old type */
       /* the heads are drawn again; a tier menu standing open stays open and
          is hung from the new head, and the focus, if it was on a head,
          goes to that head's successor rather than to the page */
@@ -5015,7 +5145,12 @@ export function loadTreemaps(){
       const w = el.getBoundingClientRect().width, tallNow = vbox && vbox.classList.contains("is-tall");
       const drawnPx = (tallNow ? vbox : el).getBoundingClientRect().height;
       const at500 = h1 - drawnPx + MI_H * k;
-      const slot = figRef && Math.abs(figRef.w - w) < 1 ? Math.max(0, figRef.h - at500) : Math.max(0, h0 - h1);
+      /* the row of peers under the chart (2026-12-04) is part of the figure, so the drawing gives up the
+         room the row takes: where the strip is taller than the row (a desk) it still grows, by less; where
+         there is no strip to speak of (a phone's band) it is drawn shorter than 500, by no more than the row */
+      const pr = document.getElementById(p + "Peers");
+      const rowH = pr && pr.getClientRects().length ? (cs => pr.getBoundingClientRect().height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0))(getComputedStyle(pr)) : 0;
+      const slot = figRef && Math.abs(figRef.w - w) < 1 ? Math.max(-rowH, figRef.h - at500) : Math.max(-rowH, h0 - h1 - rowH);
       rank6H = MI_H + slot / k;
       const fsU = 13 * TK() / scaleNow();
       /* under the rows: the national rate's name, and the Show box where it stands at the foot */
@@ -5283,6 +5418,8 @@ export function loadTreemaps(){
         /* a faded group still sits over everything beneath it, so the pointer
            has to be handed back with the opacity */
         g.style("pointer-events", on ? null : "none");
+        /* and a term drawn in it (the peers order's line) leaves the tab order with it */
+        g.selectAll(".mi-zero-term").attr("tabindex", on ? 0 : null);
         return (dur ? g.transition().delay(on ? (delay || 0) : 0).duration(dur / 2) : g)
           .style("opacity", on ? 1 : 0);
       };
@@ -5553,10 +5690,8 @@ export function loadTreemaps(){
     });
 
     const colorEl = document.getElementById(p + "Color");
-    /* the complexity rank in the first beat's text (and, where a section
-       still has one, its complexity explainer) */
-    const complexityBits = [p + "RankCard", p + "ComplexityInfo"]
-      .map(id => document.getElementById(id)).filter(Boolean);
+    /* the first beat's complexity rank opened here while the map was
+       coloured by complexity; since 2026-12-08 it stands in the beat's words */
     function setColorBy(c){
       colorBy = c === "complexity" ? "complexity" : "sector";
       fig.dataset.color = colorBy;
@@ -5565,17 +5700,6 @@ export function loadTreemaps(){
          reader with a filtered map and nothing to undo it, the sectors come
          back as the key leaves */
       if (colorBy === "complexity" && secFiltered() && resetSec) resetSec();
-      /* those show only while the first beat is coloured by complexity. They
-         are only touched on that beat: showing or hiding them in a beat above
-         the reader would shift the page under them. They open and close in
-         place, so the centred text re-settles smoothly rather than jumping,
-         and while closed they leave the tab order and the reading order */
-      if (step === 0 || step < 0) complexityBits.forEach(el => {
-        const off = colorBy !== "complexity";
-        el.classList.toggle("is-off", off);
-        el.setAttribute("aria-hidden", String(off));
-        el.inert = off;
-      });
       if (colorEl) colorEl.querySelectorAll(".seg-btn[data-color]").forEach(x => {
         const on = x.dataset.color === colorBy;
         x.classList.toggle("is-active", on);
@@ -6757,8 +6881,12 @@ export function loadTreemaps(){
           cellOf("Share of metro jobs", fmtShare(d.employ / jobsTotal)) +
           '<dt>Complexity</dt>' + cxCell(d.name) +
           (clusterOf(d) == null ? "" : cellOf("Tradability", tierLabel(d))) +
-          (onRank ? cellOf("The peer metros", rrow.peerRate == null ? "No value" : rrow.peerRate.toFixed(1) + "\u00d7") +
-                    cellOf("Against the peer metros", rrow.peerRca == null ? "No value" : fmtX(rrow.peerRca) + " their share") : "") +
+          /* the peers as the switches name them, each with its mark's colour: the average always, a closest
+             peer while it is on the chart */
+          (onRank ? cellOf('<i class="tip-pk tip-pk--avg" aria-hidden="true"></i>Peer average', rrow.peerRate == null ? "No value" : rrow.peerRate.toFixed(1) + "\u00d7") +
+                    (step === 6 ? cityVals(rrow).map((v, j) => v == null ? "" :
+                      cellOf('<i class="tip-pk" style="--pc:var(--pc-' + PEER_CITIES[j].id + ')" aria-hidden="true"></i>' + PEER_CITIES[j].name, v.toFixed(1) + "\u00d7")).join("") : "") +
+                    cellOf("Against the peer average", rrow.peerRca == null ? "No value" : fmtX(rrow.peerRca) + " its share") : "") +
           '</dl>';
         const labRow = rrow;
         const rank = (step === 6 && R2.rankIdx.has(d.name) && R2.rankIdx.get(d.name) < 3)
@@ -7471,6 +7599,41 @@ export function loadTreemaps(){
       } });
       syncAsk();
     }
+
+    /* the peers' switches (2026-12-03): beat 1's own row (.wt-peers), built from the cities so a real table
+       brings its own. The average's switch is also its mark's key; under the peers order the average is the
+       line the bars leave from, so its switch stands down there */
+    const peersEl = document.getElementById(p + "Peers");
+    function syncPeers(){
+      fig.dataset.peers = (peerAvg ? ["avg"] : []).concat(PEER_CITIES.filter(c => peerOn.has(c.id)).map(c => c.id)).join(" ");
+      if (peersEl) peersEl.querySelectorAll(".wt-peer").forEach(b =>
+        b.setAttribute("aria-pressed", String(b.dataset.peer === "avg" ? peerAvg : peerOn.has(b.dataset.peer))));
+    }
+    function setPeer(id, on){
+      on = !!on;
+      if (id === "avg"){ if (peerAvg === on) return; peerAvg = on; }
+      else { if (!PEER_CITIES.some(c => c.id === id) || peerOn.has(id) === on) return; if (on) peerOn.add(id); else peerOn.delete(id); }
+      syncPeers();
+      /* the first peer on opens the axis to 0 and the last one off brings it back to 1x, and a city standing
+         further out than the axis reaches gives the ranking a new scale: drawn again at once, the bars travelling
+         to their new lengths where the start moved; otherwise only the marks move */
+      const same = (a, b) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9;
+      const fresh = ranking(rankPool(), true);
+      if (fresh && rebuildR2Ref && !(same(fresh.xr.domain(), R2.xr.domain()) && same(fresh.xg.domain(), R2.xg.domain()))) rebuildR2Ref(fresh.xr.domain()[0] !== R2.xr.domain()[0]);
+      else placePeers(R2, false);
+      placePeers(R1, false);
+    }
+    if (peersEl){
+      peersEl.innerHTML =
+        '<span class="wt-pk"><button type="button" class="term" data-term="mi-peers" aria-expanded="false">Closest peer metros</button></span>' +
+        '<button type="button" class="wt-peer wt-peer--avg" data-peer="avg" aria-pressed="false"><i aria-hidden="true"></i>Peer average</button>' +
+        '<span class="wt-sep" aria-hidden="true"></span><span class="wt-pgrp">' +
+        PEER_CITIES.map(c => '<button type="button" class="wt-peer" data-peer="' + c.id + '" aria-pressed="false" style="--pc:var(--pc-' + c.id + ')"><i aria-hidden="true"></i>' + c.name + '</button>').join("") +
+        '</span>';
+      on(peersEl, "click", ev => { const b = ev.target.closest(".wt-peer[data-peer]"); if (b) setPeer(b.dataset.peer, b.getAttribute("aria-pressed") !== "true"); });
+    }
+    syncPeers();
+    if (window[ctlName]){ window[ctlName].setPeer = setPeer; window[ctlName].peers = () => ({ avg: peerAvg, on: PEER_CITIES.filter(c => peerOn.has(c.id)).map(c => c.id), pretend: !PEER_REAL }); }
 
     /* sort: the same rows in another order, bars and names travelling together */
     const sortEl = document.getElementById(p + "Sort");

@@ -1,14 +1,12 @@
-import { useEffect, useRef, useState } from "react";
-import { VariantPill } from "../components/VariantPill";
+import { useEffect, useRef } from "react";
 import { AboutPage } from "./AboutPage";
 import { GlossaryPage } from "./GlossaryPage";
 import { InfoShell, type InfoPageId, type ToolSection } from "./InfoShell";
-import { GLOSSARY_VARIANTS, type GlossaryVariant } from "./variants";
 
 /* The app's two informational pages, About and the Glossary (the name is
-   Metroverse's for its own), each drawn in several versions: variants.ts
-   lists them, AboutPage.tsx and GlossaryPage.tsx draw them, and info.css
-   dresses them in the site's own type, colours and controls.
+   Metroverse's for its own): AboutPage.tsx and GlossaryPage.tsx draw them,
+   and info.css dresses them in the site's own type, colours and controls.
+   (Each was drawn several ways, switched from a pill, until 2026-12-08.)
 
    Like the Decision Tree page they lie over the tool, which stays mounted
    and hidden underneath, and App.tsx routes them: "#about",
@@ -29,10 +27,6 @@ interface InfoPagesProps {
   target: { id: string | null; n: number };
   /** the section or term the address should name */
   onAnchor: (id: string | null) => void;
-  /** the glossary's version is the app's to hold: it decides whether a
-   *  Glossary link opens this page or main's window */
-  glossaryVariant: GlossaryVariant;
-  onGlossaryVariant: (v: GlossaryVariant) => void;
   sections: ToolSection[];
   onClose: () => void;
   onHome: () => void;
@@ -44,8 +38,6 @@ export function InfoPages({
   page,
   target,
   onAnchor,
-  glossaryVariant,
-  onGlossaryVariant,
   sections,
   onClose,
   onHome,
@@ -68,35 +60,8 @@ export function InfoPages({
       {page === "about" ? (
         <AboutPage scroller={scroller} target={target} onAnchor={onAnchor} sections={sections} />
       ) : (
-        glossaryVariant !== "window" && (
-          <GlossaryPage
-            scroller={scroller}
-            target={target}
-            onAnchor={onAnchor}
-            variant={glossaryVariant}
-            onVariant={onGlossaryVariant}
-            sections={sections}
-          />
-        )
+        <GlossaryPage scroller={scroller} target={target} onAnchor={onAnchor} />
       )}
     </InfoShell>
   );
-}
-
-/** While the glossary's version is "Window" there is no page to carry the
- *  versions' pill, so it stands beside main's window whenever that is open:
- *  the way back to the page versions. */
-export function GlossaryWindowPill({ variant, onChange }: { variant: GlossaryVariant; onChange: (v: GlossaryVariant) => void }) {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const ov = document.getElementById("glossaryOverlay");
-    if (!ov) return;
-    const read = () => setOpen(ov.classList.contains("open"));
-    const watch = new MutationObserver(read);
-    watch.observe(ov, { attributes: true, attributeFilter: ["class"] });
-    read();
-    return () => watch.disconnect();
-  }, []);
-  if (!open || variant !== "window") return null;
-  return <VariantPill name="Glossary" options={GLOSSARY_VARIANTS} value={variant} onChange={onChange} className="ip-sv" />;
 }

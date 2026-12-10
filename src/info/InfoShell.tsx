@@ -4,7 +4,7 @@ import { JourneyIcon } from "../components/icons";
 export type InfoPageId = "about" | "glossary";
 
 /** one of the storyline's sections, as main's page lists it: what the About
- *  page links to and the Glossary says a term appears in */
+ *  page links to */
 export interface ToolSection {
   name: string;
   /** its address: "#overview" */
@@ -71,7 +71,7 @@ export function InfoShell({ page, scroller, onClose, onHome, onJourney, onGlossa
           >
             Glossary
           </a>
-          <a href="#decision-tree">Decision Tree</a>
+          <a href="#decision-tree">Decision Tree Videos</a>
         </nav>
         <button className="btn-journey" onClick={onJourney}>
           <JourneyIcon />

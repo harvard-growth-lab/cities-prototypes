@@ -22,7 +22,7 @@
      src/legacy/v3.css                     main's stylesheet, verbatim but for the landing image
      src/legacy/treemap.js                 treemap.js as a module: a function that returns its init()
      src/legacy/<data>.js                  every data script the page loads (DATA_SCRIPTS), verbatim
-     src/legacy/v3-page.js                 the two inline scripts, wrapped as one module and patched
+     src/legacy/v3-page.js                 the four inline scripts, wrapped as one module and patched
      src/legacy/assets/landing-page.webp   the landing image (bundled through an import)
      public/legacy/assets/gl_logo.png      the logo the markup references
      public/legacy/rca-distributions.html  the page the Extras section frames, verbatim
@@ -193,10 +193,10 @@ body = subOnce(body,
 const GLOSSARY_LINK = /^( *)<a href="#" onclick="openGlossary\(null, this\);return false;">Glossary<\/a>\n/gm;
 const glossaryLinks = body.match(GLOSSARY_LINK);
 if (!glossaryLinks || glossaryLinks.length !== 2) throw new Error(`masthead links: expected 2 Glossary links, found ${glossaryLinks?.length ?? 0}`);
-body = body.replace(GLOSSARY_LINK, (m, indent) => m + `${indent}<a href="#decision-tree">Decision Tree</a>\n`);
+body = body.replace(GLOSSARY_LINK, (m, indent) => m + `${indent}<a href="#decision-tree">Decision Tree Videos</a>\n`);
 
 /* Two more pages of this app's own: About and the Glossary (2026-12-02,
-   src/info/, each in several versions). Main's About link goes nowhere
+   src/info/). Main's About link goes nowhere
    (href="#"); here it is a plain hash link, routed by src/App.tsx like the
    Decision Tree's. The Glossary link keeps main's own call: every way into
    the glossary (these links, the folded menu, a term's "More in the
@@ -319,9 +319,16 @@ copy("assets/landing-page.webp", "src/legacy/assets/landing-page.webp");
 
 const starts = LN.map((l, i) => (l === "<script>" ? i : -1)).filter((i) => i >= 0);
 const ends = LN.map((l, i) => (l === "</script>" ? i : -1)).filter((i) => i >= 0);
-if (starts.length !== 2 || ends.length !== 2) throw new Error(`expected two inline scripts, found ${starts.length}`);
-const script1 = LN.slice(starts[0] + 1, ends[0]).join("\n");
-const script2 = LN.slice(starts[1] + 1, ends[1]).join("\n");
+/* four since fd58b8e (2026-12-04): main's two page scripts, with a small
+   block before them (made-up commuting totals for Chicago and Detroit,
+   which must run before the first script builds from WHO_2024) and one
+   after them (the Ask the chart arrival cue). initPage() runs them in that
+   order. The picker here lists neither pretend city, so the first finds
+   nothing to change and syncCity never reloads; it is ported as main has it. */
+if (starts.length !== 4 || ends.length !== 4) throw new Error(`expected four inline scripts, found ${starts.length}`);
+const [pretend, script1, script2, askCue] = starts.map((s, k) => LN.slice(s + 1, ends[k]).join("\n"));
+if (!pretend.startsWith("/* PRETEND, prototype only")) throw new Error("inline script 1 is not the pretend-city block");
+if (!askCue.includes("(function askCue(){")) throw new Error("inline script 4 is not the Ask the chart cue");
 
 /* [type, label, ...args]: "sub" replaces one exact string; "suball" replaces
    every occurrence, insisting on exactly n of them; "cut" replaces the block
@@ -470,6 +477,28 @@ const PAGE_PATCHES = [
           '    "City B, United States of America":  { dir:"up",   rate: 1.8, pay: 2.4, word:"growing fast",   head:"<strong>City B is growing fast</strong>" },',
           '    "City C, United States of America":  { dir:"down", rate:-0.5, pay: 2.5, word:"shrinking",      head:"<strong>City C is shrinking</strong>" },')],
 
+  /* …and the city menus (landing and section bar) name each city's quadrant
+     after it, "Boston (Fortress)" (2026-12-07, Tammy: "in city dropdown, add
+     in parentheses to each city which quadrant it represents"). The name is
+     main's own: QUADS[quadOf(rate, pay)] on the same hints, the landing
+     verdict's "a Fortress" without its article, so the menu and the verdict
+     cannot disagree. Only the menu rows: the chip keeps the plain name. */
+  ["sub", "city menu: each city's quadrant in parentheses",
+    `        b.innerHTML = '<span class="citypick-opt-name">' + o.value.split(",")[0] +`,
+    lines(`        b.innerHTML = '<span class="citypick-opt-name">' + o.value.split(",")[0] +`,
+          `          " (" + QUADS[quadOf(d.rate, d.pay)].name.replace(/^an? /, "") + ")" +   /* [port] the city's quadrant, as the landing names it */`)],
+
+  /* the band that opens part two (#seam, buildSeam()) keeps its title and
+     text and loses its cards — part one's three and part two's two, each
+     with a small chart (2026-12-08, Tammy: "remove the cards, just keep
+     title and text for that landing section"). Its eyebrow, title, line
+     and "keep scrolling to begin" cue stay as main has them. The charts
+     the cards drew are still computed above the markup; nothing reads them. */
+  ["cut", "part two's band: no cards",
+    `      '<div class="seam-board">' +`,
+    `      '<footer class="seam-foot">`,
+    "      /* [port] the cards are cut: the band keeps its title and text */\n"],
+
   ["sub", "intro skip button init runs now",
     lines('  document.addEventListener("DOMContentLoaded", ()=>{',
           "    const skipBtn=document.querySelector('.intro-skip');"),
@@ -547,7 +576,7 @@ const PAGE_PATCHES = [
   ["sub", "site menu: the Decision Tree page listed",
     `        '<a href="#" class="mh-item" data-mh="glossary">Glossary</a>' +`,
     lines(`        '<a href="#" class="mh-item" data-mh="glossary">Glossary</a>' +`,
-          `        '<a href="#decision-tree" class="mh-item" data-mh="film">Decision Tree</a>' +   /* [port] */`)],
+          `        '<a href="#decision-tree" class="mh-item" data-mh="film">Decision Tree Videos</a>' +   /* [port] */`)],
   ["sub", "site menu: the Decision Tree page opens",
     '      else if (what === "journey") openJourney();',
     lines('      else if (what === "journey") openJourney();',
@@ -559,10 +588,10 @@ const PAGE_PATCHES = [
           '      else if (what === "about") location.hash = "about";   /* [port] routed by src/App.tsx */')],
 
   /* ---- the glossary can be a page (src/info/, 2026-12-02) ----
-     Main's glossary is a window. This app also draws it as a page, in
-     several versions, and which one is shown is the app's to say: the
+     Main's glossary is a window. This app draws it as a page instead: the
      bridge is asked first, and main's window opens only when it declines
-     (the "Window" version, or no bridge). One patch covers every way in,
+     (no bridge; since 2026-12-08 the app always takes it, the page's other
+     versions and the "Window" one having gone). One patch covers every way in,
      since the masthead links, the folded menu and a term card's "More in
      the glossary" all call this function. */
   ["sub", "glossary: the page takes it",
@@ -595,6 +624,37 @@ const PAGE_PATCHES = [
           "  if (document.readyState === \"complete\") routeFromHash(true);",
           "  else window.addEventListener(\"load\", () => routeFromHash(true));"),
     "  /* [port] src/App.tsx routes from the hash and clears it on the landing; main's own router (routeFromHash) is left unwired */"],
+
+  /* ---- the landing in a short window (2026-12-08, the user's call: "fix
+     bug where landing can sometimes get stuck, preventing user from
+     scrolling down or clicking start") ----
+     On main the hero is a scroller only under 900px wide. Wider, in a window
+     too short for it (under about 460px: DevTools docked below, say), it
+     overflows with nowhere to go: Start slides under the fold, and
+     landingAtEnd() never passes, so the wheel cannot enter either. port.css
+     makes the hero scroll at every width; that leaves main's rule that the
+     gesture which reads the landing to its end stops there, which on a
+     landing a few pixels too tall reads as a scroll that does nothing (and a
+     trackpad's flicks, less than 160ms apart inside each other's momentum,
+     never count as the next gesture). So a landing with less than half a
+     screen below its fold is not held to that rule: the scroll that brings
+     its last lines up carries on into the tool. A long landing (the real
+     hero stacked on a phone) keeps main's rule. */
+  ["sub", "landing: little below the fold is not a page to read to the end",
+    lines("    return slack<=1 || el.scrollTop>=slack-2;",
+          "  };"),
+    lines("    return slack<=1 || el.scrollTop>=slack-2;",
+          "  };",
+          "  /* [port] less than half a screen below the fold: the scroll that reads it carries on into the tool */",
+          "  const landingShort=()=>{ const el=landingHeroEl; return !el || el.scrollHeight-el.clientHeight<=el.clientHeight*.5; };")],
+  ["sub", "landing: the wheel that reads a short landing goes on in",
+    lines("    const edge = ltFromEdge(dy, landingAtEnd());",
+          "    if (dy >= LT_MIN && edge && landingAtEnd()) ltNudge(dy);"),
+    lines("    const edge = ltFromEdge(dy, landingAtEnd() || landingShort());   /* [port] */",
+          "    if (dy >= LT_MIN && edge && landingAtEnd()) ltNudge(dy);")],
+  ["sub", "landing: the finger that reads a short landing goes on in",
+    "touchY=e.touches[0].clientY; touchEdge=landingAtEnd(); }, {passive:true});",
+    "touchY=e.touches[0].clientY; touchEdge=landingAtEnd() || landingShort(); /* [port] */ }, {passive:true});"],
 ];
 
 /* the same, for the second inline script (the section scrollies); empty
@@ -627,7 +687,7 @@ const page2 = applyPatches(script2, PAGE2_PATCHES);
    listener main adds without a readyState check never fires here — silently.
    Each one needs a "runs now" patch above; this fails the port until it has one. */
 {
-  const dead = (page + "\n" + page2).split("\n").filter(
+  const dead = [pretend, page, page2, askCue].join("\n").split("\n").filter(
     (l) => l.includes('addEventListener("DOMContentLoaded"') && !l.includes('document.readyState === "loading"'),
   );
   if (dead.length)
@@ -638,7 +698,7 @@ const page2 = applyPatches(script2, PAGE2_PATCHES);
 }
 
 const pageModule = lines(
-  `/* ${GEN("index.html (the two inline <script> blocks)")}`,
+  `/* ${GEN("index.html (the four inline <script> blocks)")}`,
   "   Every departure from the upstream text is marked [port] and comes from",
   "   PAGE_PATCHES in that script. */",
   'import * as d3 from "d3";',
@@ -660,11 +720,11 @@ const pageModule = lines(
   "window.maplibregl = maplibregl;",
   "const L = window.L || Leaflet;",
   "",
-  "/* [port] both inline scripts, in order, in one function scope: they shared the",
-  "   page's global scope on main, and the second reads the first's declarations */",
+  "/* [port] the inline scripts, in order, in one function scope: they shared the",
+  "   page's global scope on main, and each reads the ones before it */",
   "export function initPage(){",
   "  /* [port] what main's scripts left for DOMContentLoaded, which fired before",
-  "     initPage(): run after both scripts, where it falls on main */",
+  "     initPage(): run after all of them, where it falls on main */",
   "  const portLoaded = [];",
   "  const whenLoaded = (fn) => portLoaded.push(fn);",
   "",
@@ -672,6 +732,10 @@ const pageModule = lines(
   "     landing were parsed (see FLAG_SCRIPTS in the port script) */",
   ...FLAG_SCRIPTS.map(([, s]) => s.split("\n").map((l) => "  " + l).join("\n")),
   "",
+  "  /* ===== [port] cities-v-5's pretend-city block (between its data scripts on main) ===== */",
+  pretend,
+  "",
+  "  /* ===== [port] cities-v-5's first page script starts here ===== */",
   page,
   "",
   "  /* [port] the React constraints scrolly tracks a sticky stage that no outside",
@@ -685,6 +749,9 @@ const pageModule = lines(
   "",
   "  /* ===== [port] cities-v-5's second inline script starts here ===== */",
   page2,
+  "",
+  "  /* ===== [port] cities-v-5's Ask the chart cue (after both scripts on main) ===== */",
+  askCue,
   "",
   "  /* [port] what the markup's inline handlers reach for (the rerouted goTo and",
   "     enterTool, since this runs last), and what the React app drives */",

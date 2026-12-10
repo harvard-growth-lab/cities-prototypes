@@ -1,22 +1,16 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { VariantPill } from "../components/VariantPill";
 import { ABOUT_SECTIONS, CONTACT, DATA, GROWTH_LAB, MORE, PILOT, RESEARCH, TEAM, WHAT_IS } from "./aboutContent";
 import { MoreGrowthLab, type ToolSection } from "./InfoShell";
 import { Paras, Ph } from "./Ph";
-import { ABOUT_VARIANTS, DEFAULT_ABOUT_VARIANT, readVariant, writeVariant, type AboutVariant } from "./variants";
 
-/* The About page, two ways (variants.ts), simplest first:
+/* The About page: the Atlas's and Metroverse's About, a column of headings
+   and placeholder copy (aboutContent.ts) with the list of sections held
+   beside it, following the scroll and the address ("#about/team").
 
-     text      one column of headings and placeholder copy (the Viz Hub's
-               About; the production app's stub)
-     side      the Atlas's and Metroverse's About: the same column, with the
-               list of sections held beside it, following the scroll and
-               the address ("#about/team")
-
-   (A Tabs and an Overview version were tried and removed, Dec 2026, the
-   user's call.) The sections and their copy are the same in both
-   (aboutContent.ts); only the team changes its drawing, to the pattern each
-   version follows. */
+   It was a study until 2026-12-08: Tabs and Overview versions were tried
+   and removed on 2026-12-03, and Text Only (the same column without the
+   list) on 2026-12-08, when Side Navigation became the page (the user's
+   call). */
 
 interface AboutPageProps {
   scroller: RefObject<HTMLDivElement | null>;
@@ -51,35 +45,27 @@ function keepInRow(id: string) {
 
 /* ---------- what each section holds ---------- */
 
-/** how the team is drawn: the Viz Hub's lines, or the Atlas's ruled names */
-type TeamAs = "lines" | "ruled";
-
-function Team({ as }: { as: TeamAs }) {
+/* the Atlas's ruled names, one list, no group subheadings (dropped
+   2026-12-04, the user's call) */
+function Team() {
   return (
-    <>
-      {TEAM.groups.map((g) => (
-        <div key={g.name} className="ip-team">
-          <h3>{g.name}</h3>
-          <div className={`ip-members ip-members--${as}`}>
-            {g.members.map((m, i) => (
-              <div key={i} className="ip-member">
-                <p className="ip-member-head">
-                  <b>
-                    <Ph>{m.name}</Ph>
-                  </b>
-                  <span>
-                    <Ph>{m.title}</Ph>
-                  </span>
-                </p>
-                <p>
-                  <Ph>{m.bio}</Ph>
-                </p>
-              </div>
-            ))}
-          </div>
+    <div className="ip-team ip-members ip-members--ruled">
+      {TEAM.members.map((m, i) => (
+        <div key={i} className="ip-member">
+          <p className="ip-member-head">
+            <b>
+              <Ph>{m.name}</Ph>
+            </b>
+            <span>
+              <Ph>{m.title}</Ph>
+            </span>
+          </p>
+          <p>
+            <Ph>{m.bio}</Ph>
+          </p>
         </div>
       ))}
-    </>
+    </div>
   );
 }
 
@@ -188,7 +174,7 @@ function Email() {
 }
 
 /** a section's whole body */
-function Body({ id, team, sections }: { id: string; team: TeamAs; sections: ToolSection[] }) {
+function Body({ id, sections }: { id: string; sections: ToolSection[] }) {
   switch (id) {
     case "what-is":
       return (
@@ -202,7 +188,7 @@ function Body({ id, team, sections }: { id: string; team: TeamAs; sections: Tool
       return (
         <>
           <Paras items={TEAM.lead} />
-          <Team as={team} />
+          <Team />
         </>
       );
     case "pilot-cities":
@@ -243,23 +229,7 @@ function Body({ id, team, sections }: { id: string; team: TeamAs; sections: Tool
   }
 }
 
-/* ---------- 1 · text only ---------- */
-
-function TextOnly({ sections }: { sections: ToolSection[] }) {
-  return (
-    <div className="ip-col">
-      <h1 className="ip-h1">About</h1>
-      {ABOUT_SECTIONS.map((s) => (
-        <section key={s.id} id={domId(s.id)} className="ip-sec">
-          <h2>{s.title}</h2>
-          <Body id={s.id} team="lines" sections={sections} />
-        </section>
-      ))}
-    </div>
-  );
-}
-
-/* ---------- 2 · side navigation ---------- */
+/* ---------- the side navigation ---------- */
 
 function SideNav({
   scroller,
@@ -333,7 +303,7 @@ function SideNav({
           {ABOUT_SECTIONS.map((s) => (
             <section key={s.id} id={domId(s.id)} className="ip-sec">
               <h2>{s.title}</h2>
-              <Body id={s.id} team="ruled" sections={sections} />
+              <Body id={s.id} sections={sections} />
             </section>
           ))}
         </div>
@@ -366,8 +336,6 @@ function SideNav({
 /* ---------- the page ---------- */
 
 export function AboutPage({ scroller, target, onAnchor, sections }: AboutPageProps) {
-  const [variant, setVariant] = useState<AboutVariant>(() => readVariant("about", ABOUT_VARIANTS, DEFAULT_ABOUT_VARIANT));
-
   /* the address asked for a section: the page goes to it */
   const asked = useRef(-1);
   useEffect(() => {
@@ -375,23 +343,11 @@ export function AboutPage({ scroller, target, onAnchor, sections }: AboutPagePro
     asked.current = target.n;
     if (!isSection(target.id)) return;
     document.getElementById(domId(target.id))?.scrollIntoView({ block: "start" });
-  }, [target, variant]);
-
-  const pick = (v: AboutVariant) => {
-    setVariant(v);
-    writeVariant("about", v, DEFAULT_ABOUT_VARIANT);
-    /* another version starts from its top, at the page's bare address */
-    onAnchor(null);
-    scroller.current?.scrollTo({ top: 0, behavior: "auto" });
-  };
+  }, [target]);
 
   return (
-    <>
-      <main className={`ip-main ip-about ip-about--${variant}`}>
-        {variant === "text" && <TextOnly sections={sections} />}
-        {variant === "side" && <SideNav scroller={scroller} sections={sections} onAnchor={onAnchor} />}
-      </main>
-      <VariantPill name="About" options={ABOUT_VARIANTS} value={variant} onChange={pick} className="ip-sv" />
-    </>
+    <main className="ip-main ip-about ip-about--side">
+      <SideNav scroller={scroller} sections={sections} onAnchor={onAnchor} />
+    </main>
   );
 }

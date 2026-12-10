@@ -49,41 +49,195 @@ Diagnosis**, at the bottom-left while the section is on screen, switches between
 The tests and the ranking are in `src/data/diagTests.ts`. Where a test's pointer is a reading of
 the tree rather than something the team has specified, its comment says so.
 
-## About and Glossary (a study)
+## Part 2 opening
+
+Part two opens on main's teal band (`#seam`, built by main's script) with its title and text only:
+the cards main draws there (part one's three sections, part two's two, each with a small chart)
+are cut by a port patch (2026-12-08). A `?part2=` study of other openings ran on 2026-12-07 and
+was removed.
+
+## About and Glossary
 
 **About** and **Glossary** in the masthead open two pages of this app's own (`#about`,
-`#glossary`; `src/info/`), each drawn several ways. A dark pill at the bottom left, **About** or
-**Glossary**, switches between the versions, and `?about=` / `?glossary=` remember the choice.
-The copy is not written: every sentence is a bracketed placeholder naming what goes there. The
-exception is the glossary's five entries that main has written (Complexity, Tradability,
-Specialization, Metro area, Peer metros), which the page reads out of main's own glossary
-window, so the two cannot disagree.
+`#glossary`; `src/info/`). Neither brings styling of its own: each is a pattern another Growth
+Lab tool uses, set in this site's type, colours and controls (`src/styles/info.css` names the
+rule each one borrows).
 
-No version brings styling of its own: each is a pattern another Growth Lab tool uses, set in
-this site's type, colours and controls (`src/styles/info.css` names the rule each one borrows).
+- **About** (after the Atlas's and Metroverse's About): a column of headings and placeholder
+  copy with the list of sections beside it, following the scroll and the address
+  (`#about/team`). Its copy is not written: every sentence is a bracketed placeholder naming
+  what goes there (`src/info/aboutContent.ts`).
+- **Glossary** (after this site's Module Explorer and the Atlas's per-term addresses): a list
+  of terms to filter beside the one open term: its definition, a small section on why it
+  matters to a city, a small graphic, how it is measured and its related terms. Every term has
+  an address (`#glossary/complexity`), and every way into the glossary opens this page, a term
+  card's "More in the glossary" included; main's own glossary window is never shown.
 
-| `?about=` | what it tries | after |
-| --- | --- | --- |
-| *(none)* | **Text Only** — one column of headings and placeholder copy | the Viz Hub's About; the production app's stub |
-| `side` | **Side Navigation** — the same column with the list of sections beside it, following the scroll and the address (`#about/team`) | the Atlas's and Metroverse's About |
+  The **twelve terms** (`src/info/glossaryContent.ts`, since 2026-12-10; 56 before) are
+  six that have a tooltip in part one's text (a seventh, The split inside each block, was
+  taken out later that day), three rows of the team's tooltip sheet
+  (`Growth Lab Tooltip Text.csv`: RCA, Complexity Outlook Index and Feasibility), and three
+  added by name that day: Admin area (the city proper, which the tool calls the admin),
+  2-digit industries and 6-digit industries. The two industry levels carry one more line,
+  **In This Tool**: which parts of the tool are drawn at that level (the city proper's jobs
+  exist by 2-digit sector only; specialization, tradability and complexity are scored at
+  6-digit, for the metro only).
 
-| `?glossary=` | what it tries | after |
-| --- | --- | --- |
-| *(none)* | **List** — every term on one page, A to Z | main's glossary window, as a page |
-| `expand` | **Expandable** — a term on a bar that opens its entry | the Atlas's glossary, Metroverse's FAQ |
-| `index` | **Grouped Index** — an index by topic, then each entry with how it is measured and what it is read from | the production app's drafted glossary page |
-| `browser` | **Term Browser** — a list to filter beside the one open term, with where the term appears in the tool (links) and its related terms | this site's Module Explorer; the Atlas's per-term addresses |
-| `window` | **Window** — main's dialog as main has it, five entries; kept to compare with | main |
+  Their **words are this branch's** (since 2026-12-10; until then five entries were read out
+  of main's glossary window and the rest copied word for word). Each term is written in three
+  short parts, of a city or a metro in general, with nothing that names Boston:
 
-A term has an address in every page version (`#glossary/complexity`), and that is where a term
-card's "More in the glossary" lands. Under **Window** every Glossary link opens main's dialog
-instead, and the pill stands beside it while it is open. The sections and the copy's
-placeholders are in `src/info/aboutContent.ts`; the terms and their topics in
-`src/info/glossaryContent.ts`.
+  - the **definition**, a sentence or two, in the source's own words where they were already
+    short (Tradability keeps main's key of its three tiers);
+  - **Why It Matters to a City**, on the terms that are a concept (not on Closest peers,
+    which is a note on method, or the two industry levels). Complexity's is main's own
+    paragraph; the others are drafts to check with the team. The sheet's three terms are
+    still defined for countries and products, as the Atlas has them, and this section is where
+    each is tied to a city;
+  - **How It's Measured** and **In the Data** (the dataset and its years), a line each, taken
+    from main's entries, the notes at the head of main's data files (`src/legacy/*.js`) and
+    the reference tool itself: its catalogue of indicators
+    (`cities.taimur.sh/data/indicators.parquet`) and the method notes on its page. Feasibility
+    has neither yet: the sheet gives no rule and the reference has no measure by that name, so
+    both are placeholders.
+  - under How It's Measured, on six terms, **Show the Formula**: a toggle, closed until
+    asked for, over the equations (`src/info/formulas.ts`, `src/info/TermFormula.tsx`). RCA,
+    Complexity (the two complexity indices) and the Complexity Outlook Index are the Atlas of
+    Economic Complexity's glossary, equation for equation; Specialization and Peer metros are
+    this tool's own ratio in symbols; Feasibility is the Atlas's Distance turned round, marked
+    to confirm. They are MathML, drawn by the browser: no library.
+
+  The sheet's definitions are kept word for word beside the rewritten ones (`sheet`, not
+  shown); the three topics and the related terms are this branch's.
+
+  The page's own marks follow part one's (since 2026-12-10): the term list is part one's list
+  of statements (rows on hairlines, the chosen row on the deeper tint), and Why It Matters to a
+  City is set off as part one sets off what kind of place the city is (between two rules, a
+  pictogram and its heading in the teal). Nothing in the glossary is marked by a rule at its
+  left, and no icon follows a name in the term list.
+
+  Four terms also carry **Explore Further**, a link to the page of the Atlas of Economic
+  Complexity (atlas.hks.harvard.edu) that draws the same idea for countries: RCA to the
+  Product Space, Complexity to the rankings, the Complexity Outlook Index to a country
+  profile's Strategic Approach (the United States'), Feasibility to the Feasibility chart.
+
+  Every term carries one to three **small graphics** (`src/info/TermFigure.tsx`,
+  `src/info/figures/`), switched from tabs in the graphic's frame. They are illustrations,
+  each drawn from what is written in its own file: none reads data, names a city or carries a
+  made-up figure (a drawing says "a larger share" or "$$", and bars and counts only show more
+  or less). `src/info/figures/` lists them by term (`index.ts`), one file a topic
+  (`places.tsx`, `industries.tsx`, `complexity.tsx`), with what they share (`kit.tsx`,
+  `engines.tsx`, `letters.tsx`, `icons.tsx`) and 29 small pictures (`sprites/`, plain files
+  listed in `sprites.ts`).
+
+  They were reviewed on 2026-12-10 for whether each example was too abstract to help, and the
+  weakest redrawn. **Complexity, the Complexity Outlook Index and Feasibility share one
+  picture**, taken from the Growth Lab's Complexity Ladder explainer
+  (harvard-growth-lab.github.io/explainer-prototypes/complexity-ladder/): know-how as letter
+  tiles and products as words, with that explainer's own nine words and fifteen letters
+  (`letters.tsx`). Complexity is a rack to press letters into (a place can only make what it
+  can spell), beside the explainer's toaster and the know-how one takes, and a table of which
+  metros do which work; Feasibility is how many of a word's letters are already in hand; the
+  outlook is how many long words are one letter away. RCA's containers are fewer and larger
+  under plainer labels, the closest peers are the nearest buildings on a map in place of
+  ranked bars, and the two industry levels show six everyday businesses under their real
+  NAICS codes, boxed together by the first two, four or six digits (the three levels the
+  tool draws). In Specialization, Tradability and RCA the graphic's own examples play by
+  themselves, one after the next, until the reader picks one.
+
+  The pictures are rendered objects and buildings, drawn the way the Growth Lab's Malawi and
+  Complexity Ladder prototypes draw theirs, with no shadows; a person is a flat silhouette, and
+  a flat pictogram stands in where a thing has no object. They are NVIDIA SimReady assets
+  (CC BY 4.0, via codepawl/simready-glb, as simplified for the Complexity Ladder explainer),
+  one container from the Malawi prototype (a Poly Haven prop, CC0) and buildings from Kenney's
+  City Kits (kenney.nl, CC0). Under the glossary's browser, only the credit the SimReady assets' CC BY licence requires
+  (the fuller line was removed on 2026-12-10).
+
+  The graphics are a **study** (since 2026-12-09), in two parts since 2026-12-10
+  (`src/info/figures/look.ts`):
+
+  **Which graphic a card shows is chosen on the card**, in its head beside the term's name,
+  from the kinds that term has. One choice holds from term to term and `?graphics=` remembers
+  it; a term that lacks the kind chosen shows its illustration.
+
+  - **Illustration**: the term's one to three illustrations, switched from tabs in the frame.
+  - **Sketch** (`?graphics=sketch`): the same graphics hatched and drawn by hand, on paper.
+  - **Pick A City** (`?graphics=pick-a-city`): on the six terms part one measures for a
+    place and on Admin area, a graphic with a **city menu** that draws the idea with that city's own figures
+    (`src/info/figures/city.tsx`); the city chosen holds from term to term. The menu is a small list of example metros: Boston, Houston,
+    Detroit and Las Vegas. Their figures are a snapshot, `src/info/figures/cities.ts`, pulled
+    from the reference tool's own files (cities.taimur.sh) by
+    `scripts/build-glossary-cities.mjs`: the city inside its metro,
+    the metro's most specialized industries, its jobs by tradability tier, its complexity rank.
+  - **Data Chart** (`?graphics=data-charts`): on every term but the two industry levels, a **chart of real figures**
+    (`src/info/figures/charts.tsx`): US metros by how much of each its largest city is; every
+    US metro, and every US city, as a dot to point at, with the few most like it lit; one
+    industry's specialization across the four example metros; the nation's jobs by
+    tradability; industries from the least
+    complex to the most; and, from the Atlas of Economic Complexity, a country's products by
+    RCA, every country by complexity and outlook, and the products a country does not yet
+    export by feasibility (three example countries: Germany, Vietnam, Chile). The figures are
+    a snapshot, `src/info/figures/chartData.ts`, pulled from the reference tool's files and
+    the Atlas's public API by `scripts/build-glossary-charts.mjs`; the two scatters of places
+    read what main's page has loaded (`src/info/figures/data.ts`). Every chart carries a
+    short title over it, and the words under it are kept to a line: what to take from the
+    chart or what the pointer is on, then the source.
+  - **Scroll Explainer** (`?graphics=scroll-explainers`): on seven terms (Metro area,
+    Specialization, Tradability, RCA, Complexity, Complexity Outlook Index, Feasibility), the
+    card is a **scrolly** (`src/info/TermStory.tsx`): three to five steps of a sentence or
+    two. The first step is the term's definition and the last is why it matters to a city,
+    both the card's own words; the steps between are in `src/info/figures/stories.tsx`. It has
+    two shapes:
+    - from 1200px up, a **stage pinned across the whole card**, nearly the window's height,
+      holding one large scene (`src/info/figures/storiesWide.tsx`); each step's words are a
+      card that scrolls up over the stage's left side, and the scene changes as a card comes
+      to the middle. A scene is one picture that changes: its objects stay and move, grow or
+      light up (the toaster shrinks into a floor of nine products spelled in letter tiles,
+      which then line up on a shelf under the places that make each; commuters and payments
+      run along their lines). While this kind is chosen the term list folds into its menu, so
+      the card has the page's width, and the Glossary Layout pill does not apply to it;
+    - under 1200px, the compact scrolly as first built: the steps scroll like the page under
+      a small drawing that holds the top of the card, the illustrations' own parts driven by
+      the step.
+    Both keep the illustrations' rules (no data, no city, no made-up figure). The step on
+    screen is read off the page's scroll; the dots under the scene are the same steps as
+    buttons.
+
+  **How the card's space is used is the dropdown's**: a dark pill at the bottom left of the
+  glossary, "Glossary Layout", kept in the address as `?card=`. The card is one grid of three
+  parts (text, graphic, facts) and a layout places them, by the stylesheet alone (`data-card`
+  on the page's root; the block "The card's layouts" in `src/styles/info.css`). From 1200px up:
+
+  - **Graphic to Side** (the default): the graphic beside the text, taking over half the
+    card and drawn larger (its words stay at 13px: only the drawing grows), and each term's
+    wordless sign by its name in the term list (`src/info/figures/signs.tsx`).
+  - **No Menu Logos + Narrow Graphics** (`?card=narrow`): the page as first built, a narrower
+    panel beside the text and no signs in the list.
+  - **Graphic First** (`?card=top`): the graphic across the top, the text in two columns
+    under it (the signs stay in the list).
+
+  Under 1200px every layout is one column (Graphic First leads with the graphic). Four more were tried and taken out or folded in the
+  same day (Graphic Left, Compact, Text First; Wide Graphic became the default's own).
+
+  Both scripts need the `duckdb` CLI. Where the city figures differ from part one: industries
+  are NAICS 4-digit groups where part one's are 6-digit, and the complexity rank is that
+  source's (Boston 7th of 387; part one says 8th of 382, from another build). Peers are main's
+  own for Boston; for any other place they are the nearest on a few of the tool's measures, a
+  simpler match marked to confirm on the page.
+
+  What was tried and taken out is kept in local git refs, on no branch and not pushed:
+  `refs/snapshots/glossary-graphics-eight-sets` (the eight sets of 2026-12-09),
+  `refs/snapshots/glossary-56-terms` (every term, with Boston's graphics) and
+  `refs/snapshots/glossary-21-terms-pick-a-city` (21 terms, eight cities, real Atlas figures on
+  the illustrations, and the script that rendered the pictures).
+
+Both were studies until 2026-12-08, each drawn several ways and switched from a pill (About:
+Text Only; Glossary: List, Expandable, Grouped Index, and main's window). Side Navigation and
+Term Browser became the pages and the others were removed; they are in commit `b079ba1`.
 
 ## The Decision Tree page (film assets)
 
-**Decision Tree** in the masthead (`#decision-tree`) is a page of this app's own: the tree the
+**Decision Tree Videos** in the masthead (`#decision-tree`) is a page of this app's own: the tree the
 film draws in Videos 4, 5 and 6, built to be handed to whoever cuts the videos.
 **`src/film/README.md` is its guide** (how to use it, how to record from it, where to change
 what); `src/film/CLAUDE.md` carries the rules for an agent working on it.
@@ -124,6 +278,8 @@ the viewport.
 
 ```
 scripts/v3/port.mjs         regenerates src/legacy from a checkout of main's cities-v-5
+scripts/build-glossary-cities.mjs, build-glossary-charts.mjs
+                            the figures of the glossary's two data-drawn sets of graphics
 public/legacy/              the logo and the all-metros page the Extras section frames (verbatim)
 src/
   main.tsx                  entry point; v-3's stylesheet first, then this branch's
@@ -135,11 +291,12 @@ src/
     LegacyShell.tsx         mounts v-3's body; index.ts boots its scripts once
     bridge.ts               the seam: what v-3 tells React, what React drives
   styles/figures.css        the constraints section; styles/explainers.css the gallery
-  info/                     the About and Glossary pages, each in several versions:
-                            variants.ts the versions, aboutContent.ts and glossaryContent.ts
+  info/                     the About and Glossary pages: aboutContent.ts and glossaryContent.ts
                             what they say, AboutPage.tsx and GlossaryPage.tsx the drawings,
                             InfoShell.tsx the frame (main's masthead), InfoPages.tsx the
-                            routing's end of it; styles/info.css
+                            routing's end of it; TermFigure.tsx and figures/ the glossary's
+                            small graphics (figures/sprites/ their pictures, figures/cities.ts
+                            and chartData.ts the figures two sets of them draw); styles/info.css
   film/                     the Decision Tree page (film assets; README.md there is its guide):
                             tree.ts the two trees and their layout, beats.ts the film's cues and
                             timecodes, TreeStage.tsx the stage, usePlayback.ts the clock,

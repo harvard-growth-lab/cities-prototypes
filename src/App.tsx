@@ -16,15 +16,8 @@ import { ExplainersContent } from "./components/ExplainersContent";
 import { DecisionTreePage } from "./film/DecisionTreePage";
 import { stopIndex } from "./film/beats";
 import type { TreeVariant } from "./film/tree";
-import { GlossaryWindowPill, InfoPages, infoSlug, parseInfo } from "./info/InfoPages";
+import { InfoPages, infoSlug, parseInfo } from "./info/InfoPages";
 import type { InfoPageId, ToolSection } from "./info/InfoShell";
-import {
-  DEFAULT_GLOSSARY_VARIANT,
-  GLOSSARY_VARIANTS,
-  readVariant,
-  writeVariant,
-  type GlossaryVariant,
-} from "./info/variants";
 
 /* ---------- URL hash routing ----------
    v-3's page owns navigation (landing <-> tool, the section switch, the
@@ -136,23 +129,11 @@ export default function App() {
 
   /* the informational pages (src/info): which one is open, the section or
      term the address last asked for, and the one the address names now.
-     The glossary has a version that is not a page at all, main's own
-     window; which version is chosen is held here, because it decides what
-     a Glossary link does (the bridge's onGlossary, below). */
-  const [glossaryVariant, setGlossaryVariantState] = useState<GlossaryVariant>(() =>
-    readVariant("glossary", GLOSSARY_VARIANTS, DEFAULT_GLOSSARY_VARIANT),
-  );
-  const glossaryVariantRef = useRef(glossaryVariant);
-  glossaryVariantRef.current = glossaryVariant;
-  /* "#glossary" under the Window version is main's window, not a page */
-  const pageFor = (route: ReturnType<typeof parseInfo>): InfoPageId | null =>
-    !route || (route.page === "glossary" && glossaryVariantRef.current === "window") ? null : route.page;
-  const [infoPage, setInfoPage] = useState<InfoPageId | null>(() => pageFor(initialRoute.info));
+     Every Glossary link opens the glossary page (the bridge's onGlossary,
+     below); main's own window is never shown. */
+  const [infoPage, setInfoPage] = useState<InfoPageId | null>(() => initialRoute.info?.page ?? null);
   const [infoTarget, setInfoTarget] = useState({ id: initialRoute.info?.anchor ?? null, n: 0 });
   const [infoAnchor, setInfoAnchor] = useState<string | null>(initialRoute.info?.anchor ?? null);
-  /* bumped to have the address written again when nothing it reads changed
-     (a "#glossary" that opened main's window instead of a page) */
-  const [hashNonce, setHashNonce] = useState(0);
 
   /* The scroll spy rewrites the hash on every section that drifts past, so
      the hash effect REPLACES by default — pushing there would bury the real
@@ -200,11 +181,9 @@ export default function App() {
            which otherwise stays mounted and reappears the next time */
         if (!open) setOpenExplainer(null);
       },
-      /* every way into the glossary asks here first: a page version takes
-         it (as an address, so Back returns to where it was asked from);
-         the Window version lets main open its own */
+      /* every way into the glossary asks here first, and the page takes it
+         (as an address, so Back returns to where it was asked from) */
       onGlossary: (term) => {
-        if (glossaryVariantRef.current === "window") return false;
         window.location.hash = term ? `glossary/${term}` : "glossary";
         return true;
       },
@@ -228,10 +207,6 @@ export default function App() {
       window.setTimeout(() => {
         delete document.documentElement.dataset.v3Instant;
       }, 1000);
-    }
-    /* "#glossary" while the version is Window: main's window, over the landing */
-    if (initialRoute.info?.page === "glossary" && glossaryVariantRef.current === "window") {
-      api.openGlossary(initialRoute.info.anchor);
     }
     setReady(true);
     return () => watch?.disconnect();
@@ -261,7 +236,7 @@ export default function App() {
     const url = slug ? `#${slug}` : pathname + search;
     if (push) history.pushState(null, "", url);
     else history.replaceState(null, "", url);
-  }, [ready, landingHidden, explainersOpen, openExplainer, currentPageId, filmOpen, filmVariant, filmStop, infoPage, infoAnchor, hashNonce]);
+  }, [ready, landingHidden, explainersOpen, openExplainer, currentPageId, filmOpen, filmVariant, filmStop, infoPage, infoAnchor]);
 
   /* hand-edited URLs and browser back/forward navigate the page */
   useEffect(() => {
@@ -285,14 +260,6 @@ export default function App() {
       /* the informational pages lie over the tool the same way */
       const info = parseInfo(slug);
       if (info) {
-        if (info.page === "glossary" && glossaryVariantRef.current === "window") {
-          /* no page under this version: main's window, and the address
-             goes back to what is on screen */
-          setInfoPage(null);
-          api.openGlossary(info.anchor);
-          setHashNonce((n) => n + 1);
-          return;
-        }
         api.closeGlossary();
         setInfoPage(info.page);
         setInfoAnchor(info.anchor);
@@ -339,28 +306,8 @@ export default function App() {
     setInfoPage(null);
     setInfoAnchor(null);
   }, []);
-  /* The glossary's version. Choosing Window from the page leaves the page
-     for main's window, opened at the term the page was on; choosing a page
-     version from beside the window closes it and opens the page. */
-  const setGlossaryVariant = useCallback(
-    (v: GlossaryVariant) => {
-      const was = glossaryVariantRef.current;
-      glossaryVariantRef.current = v;
-      setGlossaryVariantState(v);
-      writeVariant("glossary", v, DEFAULT_GLOSSARY_VARIANT);
-      if (v === "window") {
-        const term = infoAnchor;
-        closeInfo();
-        legacy.current?.openGlossary(term);
-      } else if (was === "window") {
-        legacy.current?.closeGlossary();
-        window.location.hash = "glossary";
-      }
-    },
-    [closeInfo, infoAnchor],
-  );
   /* the storyline's sections as main lists them (Extras is outside it):
-     what About links to and the Glossary says a term appears in */
+     what About links to */
   const toolSections: ToolSection[] = ready
     ? (legacy.current?.sectionDefs ?? [])
         .filter((s) => s.name !== "Extras")
@@ -409,8 +356,6 @@ export default function App() {
           page={infoPage}
           target={infoTarget}
           onAnchor={setInfoAnchor}
-          glossaryVariant={glossaryVariant}
-          onGlossaryVariant={setGlossaryVariant}
           sections={toolSections}
           onClose={closeInfo}
           onHome={() => {
@@ -422,7 +367,6 @@ export default function App() {
           onGlossary={(el) => legacy.current?.openGlossary(null, el)}
         />
       )}
-      {ready && <GlossaryWindowPill variant={glossaryVariant} onChange={setGlossaryVariant} />}
 
       {filmOpen && (
         <DecisionTreePage
