@@ -7177,6 +7177,13 @@
   .bm-axis{font-size:calc(var(--axis-title-size) * var(--mi-g, 1));font-weight:600;fill:var(--axis-ink);}
   .bm-rlab{font-size:calc(13px * var(--mi-g, 1));fill:var(--ink);} .bm-rlab.is-hot{fill:var(--teal-dark);}
   .bm-pct{font-size:calc(13px * var(--mi-g, 1));font-weight:400;fill:var(--ink);}
+  /* the treemaps option (?b4=treemaps, 2026-12-11): a block's words as beat 1's treemap sets them (the size and the ink
+     per block), each treemap under its place's name in the place's colour on the map and its jobs, the two blocks of
+     the sector under the pointer ringed */
+  .bm-clab{font-weight:400;}
+  .bm-thead{font-size:calc(var(--axis-title-size) * var(--mi-g, 1));fill:var(--axis-ink);}
+  .bm-thead-n{font-weight:600;fill:var(--geo-metro);} .bm-thead-n--b{fill:var(--geo-city);}
+  .bm-hi{fill:none;stroke:var(--ink);stroke-width:1.5;shape-rendering:crispEdges;}
   .bm-svg text{pointer-events:none;}
   /* the key keeps its room while the map plays, so the frame holds still when the bars arrive */
   .bm-key{transition:opacity .4s ease;} .bm-key:not(.is-on){opacity:0;}
@@ -7356,7 +7363,15 @@
   .mi-figure[data-step="6"][data-sort="gap"] .spec-key--gap{opacity:1;}
   .spec-key .sk-ahead{width:15px;height:11px;background:var(--teal);}
   .spec-key .sk-behind{width:15px;height:11px;background:var(--orange);}
-  /* beat 1's complexity rank, in its words since 2026-12-08: a podium (the rank card's, without its star, which
+  /* beat 1 is coloured by its sectors alone since 2026-12-11 (Nil: "Remove the color by complexity option"): there the
+     sentence says "coloured by sector" in plain words, with no menu, and the row of buttons has no Color pair; the
+     tradability beat keeps the menu, where its questions about complexity move it (treemap.js puts the sectors'
+     colours back on the way into beat 1) */
+  #miFigure .mi-s-colorword{display:none;}
+  #miFigure[data-step="0"] .mi-pick--color{display:none;}
+  #miFigure[data-step="0"] .mi-s-colorword{display:inline;}
+  #miFigure[data-step="0"] #miView .mi-ctlpair:has(#miColor){display:none;}
+  /* the metro's complexity rank, in the tradability beat's words since 2026-12-11 (beat 1's from 12-08): a podium (the rank card's, without its star, which
      blurs at the type's size) in the text's ink and held to the number, and the rank in the sentences' heavier weight */
   #page-export-basket .lede .mi-rank{font-weight:600;color:var(--teal);}      /* teal, Nil 2026-12-08: the icon takes it too */
   #page-export-basket .lede .mi-rank-n{white-space:nowrap;}
@@ -9793,7 +9808,10 @@
    tables' ?table=band and ?table=lines went with their options the same day); ?b1map=wide, that beat's map as wide as the commuting beats' */
 /* and a fourth (2026-11-16): ?rest=frame|quiet|dash|faint, how "Neither live nor work in Boston" steps back in section 2's beat 4 */
 /* and ?b56=net (2026-12-08): section 2's beat 5 goes on to beat 6 in one move, not the two ways then the net */
-if (location.search){ const keep = [/[?&]b6=both\b/.test(location.search) ? "b6=both" : "", /[?&]deep=beats\b/.test(location.search) ? "deep=beats" : "", /[?&]dd=2\b/.test(location.search) ? "dd=2" : "", (location.search.match(/[?&](rest=(?:grey|frame|quiet|dash|faint))\b/) || [])[1] || "", /[?&]held=four\b/.test(location.search) ? "held=four" : "", /[?&]voice=long\b/.test(location.search) ? "voice=long" : "", /[?&]b1map=wide\b/.test(location.search) ? "b1map=wide" : "", (location.search.match(/[?&](view=[12345])\b/) || [])[1] || "", (location.search.match(/[?&](rows=(?:slider|dumbbell|table|v2))\b/) || [])[1] || "", /[?&]b56=net\b/.test(location.search) ? "b56=net" : ""].filter(Boolean);
+/* and ?b4=treemaps (2026-12-11): section 2's "Where is Boston in Boston Metro?" as the map and two treemaps side by side,
+   Boston Metro's jobs and Boston's at one scale, in the place of the map and the bars; ?b4=nested, the map and one
+   treemap of the metro's jobs with Boston's part filled inside each block */
+if (location.search){ const keep = [/[?&]b6=both\b/.test(location.search) ? "b6=both" : "", /[?&]deep=beats\b/.test(location.search) ? "deep=beats" : "", /[?&]dd=2\b/.test(location.search) ? "dd=2" : "", (location.search.match(/[?&](rest=(?:grey|frame|quiet|dash|faint))\b/) || [])[1] || "", /[?&]held=four\b/.test(location.search) ? "held=four" : "", /[?&]voice=long\b/.test(location.search) ? "voice=long" : "", /[?&]b1map=wide\b/.test(location.search) ? "b1map=wide" : "", (location.search.match(/[?&](view=[12345])\b/) || [])[1] || "", (location.search.match(/[?&](rows=(?:slider|dumbbell|table|v2))\b/) || [])[1] || "", /[?&]b56=net\b/.test(location.search) ? "b56=net" : "", (location.search.match(/[?&](b4=(?:treemaps|nested))\b/) || [])[1] || ""].filter(Boolean);
   history.replaceState(null, "", location.pathname + (keep.length ? "?" + keep.join("&") : "") + location.hash); }</script>
 <script>/* ?colours=16, 11, 10 or 9 shows that colour system beside the thirteen (HANDOFF §6c) */
 (function(){ var m = /[?&]colours=(16|11|10|9)\b/.exec(location.search); if (m) document.documentElement.dataset.colours = m[1]; })();</script>
@@ -10397,19 +10415,18 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
           <h2>What does the metro do for a living?</h2>
         </div>
         <!-- beat 1: every industry, sized by its jobs and grouped into
-             sectors. The metro's complexity rank closes its words for good
-             (2026-12-08, Nil): it was a card that opened only while the map
-             was coloured by complexity; now an icon, the rank in the
-             sentences' heavier weight, and the term's card for what it means -->
+             sectors. Complexity left this beat on 2026-12-11 (Nil: "Remove the
+             complexity text. Remove the color by complexity option. Revise ask
+             the chart questions so that they don't mention complexity"): the
+             metro's complexity rank, which closed these words from 12-08, and
+             the questions about complexity stand on the tradability beat -->
         <div class="lede-stat-row">
           <!-- shortened 2026-12-08 (Nil: "make the text shorter but keep the complexity"): trade & transportation's
                sixth and the second and third largest industries went; they stand on the treemap -->
           <p class="lede">2.3 million jobs across 877 industries. <span class="mi-hl"
             data-sector="Professional &amp; Business" tabindex="0">Professional &amp; business services</span> and
             <span class="mi-hl" data-sector="Education &amp; Health" tabindex="0">education &amp; health</span> each
-            hold about a quarter of them, and general hospitals is the largest single industry, at 5.4%. Its mix
-            of industries ranks <strong class="mi-rank"><span class="mi-rank-n"><svg class="mi-rank-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 21h19"/><path d="M8.5 21V6h7v15"/><path d="M8.5 21v-8H3v8"/><path d="M15.5 21v-11H21v11"/></svg>8th</span> of
-            382 US metros</strong> by <button type="button" class="term" data-term="cxRank" aria-expanded="false">complexity</button>.</p>
+            hold about a quarter of them, and general hospitals is the largest single industry, at 5.4%.</p>
         </div>
         <!-- "Ask the chart": questions the figure answers under settings most
              readers never try. A row sets that view (the beat's own view plus
@@ -10421,15 +10438,15 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
           <p class="ask-lab" id="miAskLab1">Ask the chart</p>
           <span class="mi-sr" id="miAskHint">Changes the chart to answer this question. Press again to go back to the starting view.</span>
           <div class="ask-item">
-            <button type="button" class="ask-q" data-ask="b1q1" aria-expanded="false" aria-controls="miAsk-b1q1" aria-describedby="miAskHint"><svg class="ask-thumb" viewBox="0 0 38 28" aria-hidden="true"><rect x="0" y="1" width="17" height="5" fill="#485fa2"/><rect x="0" y="8" width="26" height="5" fill="#485fa2"/><rect x="0" y="15" width="38" height="5" fill="#dc8271"/><rect x="0" y="22" width="21" height="5" fill="#9adfe7"/></svg><span class="ask-txt">Are the metro&rsquo;s biggest industries also its most complex?</span><span class="ask-go"><span class="ask-off">Show <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="ask-on">Showing</span></span></button>
+            <button type="button" class="ask-q" data-ask="b1q1" aria-expanded="false" aria-controls="miAsk-b1q1" aria-describedby="miAskHint"><svg class="ask-thumb" viewBox="0 0 38 28" aria-hidden="true"><rect x="0" y="1" width="38" height="5" fill="#dc8271"/><rect x="0" y="8" width="32" height="5" fill="#9adfe7"/><rect x="0" y="15" width="26" height="5" fill="#dc8271"/><rect x="0" y="22" width="19" height="5" fill="#485fa2"/></svg><span class="ask-txt">Which are the metro&rsquo;s biggest industries?</span><span class="ask-go"><span class="ask-off">Show <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="ask-on">Showing</span></span></button>
             <div class="ask-ans" id="miAsk-b1q1" hidden>
-              <p class="ask-a">No. General hospitals, the largest, is 10th of these 15 by <button type="button" class="term" data-term="complexity" aria-expanded="false">complexity</button>. Software publishers leads.</p>
+              <p class="ask-a">General hospitals, with 126K jobs. Full-service restaurants, 107K, and colleges &amp; universities, 86K, follow.</p>
             </div>
           </div>
           <div class="ask-item">
-            <button type="button" class="ask-q" data-ask="b1q2" aria-expanded="false" aria-controls="miAsk-b1q2" aria-describedby="miAskHint"><svg class="ask-thumb" viewBox="0 0 38 28" aria-hidden="true"><rect x="0" y="0" width="9" height="12" fill="#efc9a5"/><rect x="10" y="0" width="8" height="12" fill="#89ccc7"/><rect x="0" y="13" width="18" height="15" fill="#e4a368"/><rect x="19" y="0" width="9" height="9" fill="#e4a368"/><rect x="29" y="0" width="9" height="9" fill="#efc9a5"/><rect x="19" y="10" width="6" height="8" fill="#008379"/><rect x="26" y="10" width="12" height="8" fill="#e4a368"/><rect x="19" y="19" width="11" height="9" fill="#efc9a5"/><rect x="31" y="19" width="7" height="9" fill="#e4a368"/></svg><span class="ask-txt">Which of the two largest sectors holds the metro&rsquo;s complex work?</span><span class="ask-go"><span class="ask-off">Show <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="ask-on">Showing</span></span></button>
+            <button type="button" class="ask-q" data-ask="b1q2" aria-expanded="false" aria-controls="miAsk-b1q2" aria-describedby="miAskHint"><svg class="ask-thumb" viewBox="0 0 38 28" aria-hidden="true"><rect x="0" y="0" width="9" height="12" fill="#485fa2"/><rect x="10" y="0" width="8" height="12" fill="#485fa2"/><rect x="0" y="13" width="18" height="15" fill="#485fa2"/><rect x="19" y="0" width="9" height="9" fill="#dc8271"/><rect x="29" y="0" width="9" height="9" fill="#dc8271"/><rect x="19" y="10" width="6" height="8" fill="#dc8271"/><rect x="26" y="10" width="12" height="8" fill="#dc8271"/><rect x="19" y="19" width="11" height="9" fill="#dc8271"/><rect x="31" y="19" width="7" height="9" fill="#dc8271"/></svg><span class="ask-txt">What work fills the two largest sectors?</span><span class="ask-go"><span class="ask-off">Show <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="ask-on">Showing</span></span></button>
             <div class="ask-ans" id="miAsk-b1q2" hidden>
-              <p class="ask-a">Professional &amp; business. About 45% of its jobs are in the teal cells, of higher <button type="button" class="term" data-term="complexity" aria-expanded="false">complexity</button>. In education &amp; health, about 4%.</p>
+              <p class="ask-a">Professional &amp; business is led by corporate headquarters and biotechnology R&amp;D, each 2.7% of the metro&rsquo;s jobs. Education &amp; health is led by general hospitals, 5.4%, and colleges &amp; universities, 3.7%.</p>
             </div>
           </div>
         </div>
@@ -10456,7 +10473,7 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
                 <span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select id="miSLevel" aria-label="The level the map is tiled at"><option value="6">6-digit</option><option value="4">4-digit</option><option value="2" selected>2-digit</option><option value="1">sector</option></select></span> level</span><span class="mi-s-sort"> sorted by
                 <span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select id="miSSort" aria-label="Order of the bars"><option value="jobs">jobs</option><option value="cx">complexity</option></select></span></span><span class="mi-s-sort4"> sorted by
                 <span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select id="miSSortTier" aria-label="Order of the bars"><option value="jobs">jobs</option><option value="trad">tradability</option></select></span></span>, coloured by
-                <span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select id="miSColor" aria-label="What the cells are coloured by"><option value="sector">sector</option><option value="complexity">complexity</option></select></span>, in
+                <span class="mi-pick mi-pick--color"><span class="mi-measure" aria-hidden="true"></span><select id="miSColor" aria-label="What the cells are coloured by"><option value="sector">sector</option><option value="complexity">complexity</option></select></span><span class="mi-s-colorword">sector</span>, in
                 <span class="mi-pick"><span class="mi-measure" aria-hidden="true"></span><select id="miSYear" aria-label="Year"><option value="2024" selected>2024</option><option value="2014">2014</option></select></span>
               </p>
               <!-- the chart's title leads the row: the two map beats' titles
@@ -10845,10 +10862,14 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
             <h3>How tradable is the metro&rsquo;s work?</h3>
           </div>
           <div class="lede-stat-row">
+            <!-- 2026-12-11 (Nil: "Put the complexity ranking text on this beat. Revise the ask the chart questions so
+                 they are about complexity"): the rank closes these words, with beat 1's podium and term card -->
             <!-- shortened (2026-12-03, Nil: "we will rely on ask the chart ... you can shorten the text"); it read: "... Much of
                  the metro's work does not sell outward. Local work, such as restaurants and grocers, is 49% of jobs, and another
                  28% is partly traded. Only 23% is traded, and that is the part bringing new income in." -->
-            <p class="lede">The same blocks sorted into three tiers by <button type="button" class="term" data-term="tradability" aria-expanded="false">tradability</button>: how much of their output sells outside the metro. Traded work is the smallest tier, and the part bringing new income in.</p>
+            <p class="lede">The same blocks sorted into three tiers by <button type="button" class="term" data-term="tradability" aria-expanded="false">tradability</button>: how much of their output sells outside the metro. Traded work is the smallest tier, and the part bringing new income in. The metro&rsquo;s mix
+              of industries ranks <strong class="mi-rank"><span class="mi-rank-n"><svg class="mi-rank-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 21h19"/><path d="M8.5 21V6h7v15"/><path d="M8.5 21v-8H3v8"/><path d="M15.5 21v-11H21v11"/></svg>8th</span> of
+              382 US metros</strong> by <button type="button" class="term" data-term="cxRank" aria-expanded="false">complexity</button>.</p>
           </div>
           <!-- "Ask the chart": questions the figure answers under settings most
                readers never try. A row sets that view (the beat's own view plus
@@ -10865,9 +10886,9 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
               </div>
             </div>
             <div class="ask-item">
-              <button type="button" class="ask-q" data-ask="b2q2" aria-expanded="false" aria-controls="miAsk-b2q2" aria-describedby="miAskHint"><svg class="ask-thumb" viewBox="0 0 38 28" aria-hidden="true"><rect x="0" y="0" width="22" height="17" fill="#485fa2"/><rect x="23" y="0" width="15" height="17" fill="#7f3c6b"/><rect x="0" y="18" width="12" height="10" fill="#e5c95e"/><rect x="13" y="18" width="9" height="10" fill="#86c8ab"/><rect x="23" y="18" width="8" height="10" fill="#a25d37"/><rect x="32" y="18" width="6" height="10" fill="#9adfe7"/></svg><span class="ask-txt">What does the metro actually sell outside its borders?</span><span class="ask-go"><span class="ask-off">Show <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="ask-on">Showing</span></span></button>
+              <button type="button" class="ask-q" data-ask="b2q2" aria-expanded="false" aria-controls="miAsk-b2q2" aria-describedby="miAskHint"><svg class="ask-thumb" viewBox="0 0 38 28" aria-hidden="true"><rect x="0" y="0" width="22" height="17" fill="#89ccc7"/><rect x="23" y="0" width="15" height="17" fill="#89ccc7"/><rect x="0" y="18" width="12" height="10" fill="#f8e7d7"/><rect x="13" y="18" width="9" height="10" fill="#89ccc7"/><rect x="23" y="18" width="8" height="10" fill="#008379"/><rect x="32" y="18" width="6" height="10" fill="#efc9a5"/></svg><span class="ask-txt">What is the most complex work the metro sells outside?</span><span class="ask-go"><span class="ask-off">Show <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span><span class="ask-on">Showing</span></span></button>
               <div class="ask-ans" id="miAsk-b2q2" hidden>
-                <p class="ask-a">Mostly knowledge services. Professional &amp; business is 61% of traded jobs; manufacturing, 21%.</p>
+                <p class="ask-a">The metro&rsquo;s most complex traded industries are small ones: passenger airlines is the largest of them. The big traded industries, led by biotechnology R&amp;D and software publishers, sit one step below on the <button type="button" class="term" data-term="complexity" aria-expanded="false">complexity</button> scale.</p>
               </div>
             </div>
           </div>
@@ -11624,7 +11645,7 @@ if (/[?&]landing=full\b/.test(location.search)) document.getElementById("landing
 <script src="data/geo/who_commute_geo.js"></script>
 <script src="industries-2024.js"></script>
 <script src="industries-2014.js"></script>
-<script src="treemap.js?v=2026-12-10-sectors"></script>
+<script src="treemap.js?v=2026-12-11-cx"></script>
 <script>
 /* the place's locator before every chart's sentence (2026-12-01, Nil: "you see how we have Boston map icon in Now let's
    look at Boston admin: who holds its jobs? try to implement there everywhere ... start the sentences like that for all
@@ -27604,8 +27625,34 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
   /* ?b56=net: on to beat 6 in the one move of the morning of 2026-12-08, not the two ways then the net (read at load: the
      page puts its own address up once the tool opens) */
   const B56_NET = /[?&]b56=net\b/.test(location.search);
+  /* ---- the treemaps option, ?b4=treemaps (2026-12-11). Nil: "try this option. After the specialization -- we want to
+     show the admin in metro -- try a design where we show that information still with map and tree map -- maybe side by
+     side treemaps?" The map keeps its place at the left, smaller (MAP_T of the treemap's height); beside it Boston
+     Metro's jobs as a treemap, a block to a sector in the sector's colour, and Boston's jobs as a second treemap at
+     the same scale: a block's area counts jobs alike in both, so Boston's treemap is the metro's shape at the square
+     root of Boston's share of the jobs a side (about half as wide and half as tall for 26%), and a sector's two blocks
+     can be compared by eye (finance's in Boston is half of the metro's). Each treemap stands under its place's name, in
+     the colour the place has on the map, and its jobs; a block carries its sector's name and jobs where they fit, as
+     beat 1's treemap fits them; the sector under the pointer is ringed in both, with the bars' card. The key says the
+     scale. The way in is the bars' two frames: the ranking's bars become the metro's blocks, the largest first, with
+     the metro's boundary; then Boston fades in and its blocks, set in small into its outline, grow out into its
+     treemap. To and from the net bars after it the figure changes at once (the bars' moves need a bar to a sector).
+     layoutTree, buildTree, playTree, tipTree; the bars' own code is as it was.
+     ?b4=nested, the same day, a second try on the same code (NEST): the map and one treemap, Boston Metro's jobs, as
+     wide as the bars were; each block is pale and the part of its jobs that is in Boston fills it from its foot in
+     the sector's full colour, so a block's size is the sector's jobs in the metro and its level Boston's share of them
+     (the bars' two parts and their key, in a treemap). A block's name and Boston's share stand in its pale part, in
+     the ink. On the way in the first frame is the metro's treemap in the full colours with each block's jobs; in the
+     second the blocks turn pale and Boston's blocks leave its outline to become each block's filled part ---- */
+  /* the three on one address since later that day (Nil: "put both of them as option to v-5 so that I can send people
+     only one link, make sure to just display the 3 options"): the pill at the bottom left (window.cornerPill), while
+     this beat is the one on screen, picks among the bars, the two treemaps and the one treemap, and nothing else
+     (setOpt, below); the beat is drawn again at once in the one picked and Play again runs its move. The address
+     keeps the choice, so ?b4=treemaps and ?b4=nested still open on theirs */
+  let OPT = /[?&]b4=treemaps\b/.test(location.search) ? "side" : /[?&]b4=nested\b/.test(location.search) ? "in" : "";
+  let TREE = !!OPT, NEST = OPT === "in"; const MAP_T = .7;
 
-  let rows = null, list = null, idx = null, M = null, SH = 0, MAXJ = 1;
+  let rows = null, list = null, idx = null, M = null, A = null, SH = 0, MAXJ = 1;
   function data(){
     if (rows) return true;
     const D = window.WF && window.WF.data; if (!D || !D.rows || !D.M || !D.A) return false;
@@ -27613,14 +27660,14 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     /* the rows from the sector with the most jobs in the metro to the one with the fewest, as a bar graph of the
        metro's jobs reads (by Boston's share, the largest first, while every bar ran to 100%) */
     list = rows.slice().sort((a, b) => b.msaJobs - a.msaJobs); idx = {}; list.forEach((r, i) => { idx[r.code] = i; });
-    M = D.M; SH = D.A.jobs / D.M.jobs; MAXJ = d3.max(rows, r => r.msaJobs) || 1;
+    M = D.M; A = D.A; SH = D.A.jobs / D.M.jobs; MAXJ = d3.max(rows, r => r.msaJobs) || 1;
     return true;
   }
 
   const svg = d3.select(svgEl), ease = d3.easeCubicInOut;
   /* gIn: the ranking's bars on their way to the metro's */
   const gHot = svg.append("g"), gMw = svg.append("g"), gM = gMw.append("g"), gIn = svg.append("g"), gUnder = svg.append("g"), gBlk = svg.append("g"),
-    gCw = svg.append("g"), gC = gCw.append("g"), gOver = svg.append("g"), gLabS = svg.append("g");
+    gCw = svg.append("g"), gC = gCw.append("g"), gOver = svg.append("g"), gLabS = svg.append("g"), gHi = svg.append("g").style("pointer-events", "none");
   if (GEO){ gM.append("path").attr("class", "bm-metro").attr("d", GEO.dM); gC.append("path").attr("class", "bm-city").attr("d", GEO.dC); }
   [gHot, gIn, gMw, gCw, gUnder].forEach(g => g.style("pointer-events", "none"));
   const T = (sel, dur, delay, name) => { sel.interrupt(name); return reduced() || !dur ? sel : sel.transition(name).duration(dur).delay(delay || 0).ease(ease); };
@@ -27631,7 +27678,57 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
 
   /* laid out to the frame's own width, in px, so the type is the page's at any size: the locator and its numbers in a
      column at the left and the bars beside it; on a phone the locator is a strip over the bars */
+  function layoutTree(){
+    const w = Math.max(240, Math.round(host.clientWidth || 0)), narrow = w < 600, n = list.length, map = !!GEO;
+    TG = Math.max(1, parseFloat(getComputedStyle(host).getPropertyValue("--mi-s")) || 1);
+    const kU = Math.max(.8, w / 880), o = { w, narrow, n, tree: true, x1: w - 3 };
+    /* Boston's treemap beside the metro's: the same shape, a side the square root of Boston's share of the jobs */
+    const k = Math.sqrt(SH);
+    let H, xa, g2;
+    if (narrow){
+      /* a phone: the small map over the metro's treemap, the two treemaps side by side under their names */
+      const mh = 62, s = map ? mh / GEO.H : 1;
+      o.PS = { x: 2, y: 2, s }; o.top = map ? 92 : 26; o.headY = o.top - 9; xa = 0; g2 = 10; H = 300;
+    } else {
+      /* the frame as tall as the bars' (their head, 62 units, and their 20 rows), the name of each treemap on a line over it */
+      const hu = Math.max(TG, Math.min(kU, 1.5)), room = innerHeight - (document.documentElement.classList.contains("is-presenting") ? 230 : 300);
+      const rh = Math.max(17 * TG, Math.min(21 * kU, (room - 62 * hu) / n));
+      o.top = NEST ? 4 : Math.round(30 * hu); o.headY = o.top - Math.round(10 * hu); H = Math.round(62 * hu + n * rh - o.top);
+      g2 = Math.round(28 * Math.min(1, kU)); o.gap = Math.round(22 * Math.min(1, kU));
+      /* the map as the bars place it (each place's name at the end of a line from its shape), MAP_T of the treemap's
+         height at the middle of it, smaller where the treemaps would keep under 56% of the frame */
+      const treeMin = Math.max(380, Math.round(.56 * w));
+      const fit = mh => { const s = mh / GEO.H, yM = GEO.H * .2, yC = (GEO.bb.y0 + GEO.bb.y1) / 2, band = 9 * TG / s;
+        const labX = Math.round(Math.max(GEO.edge(yM - band, yM + band) * s + 8, GEO.edge(yM, yM) * s + 3 + 14 + 5, GEO.edge(yC - band, yC + band) * s + 8, GEO.bb.x1 * s + 4 + 14 + 5));
+        return { mh, s, yM, yC, labX, locW: Math.round(Math.max(GEO.W * s, labX + tw("Boston Metro", 13, 600)) + 26) }; };
+      let g = { mh: 0, s: 1, locW: 0 };
+      if (map) for (let mh = Math.round(H * MAP_T); ; mh -= 8){ g = fit(Math.max(120, mh)); if (mh <= 120 || o.x1 - g.locW - o.gap >= treeMin) break; }
+      o.PS = { x: 0, y: Math.round(o.top + (H - g.mh) / 2), s: g.s }; o.labX = g.labX; o.locW = g.locW;
+      if (map){ o.mY = Math.round(o.PS.y + g.yM * g.s); o.mX = GEO.edge(g.yM, g.yM) * g.s + 3; }
+      xa = map ? o.locW + o.gap : 0;
+    }
+    const Wm = NEST ? o.x1 - xa : Math.floor((o.x1 - xa - g2) / (1 + k));
+    o.bM = { x: xa, y: o.top, w: Wm, h: H }; o.bB = NEST ? o.bM : { x: xa + Wm + g2, y: o.top, w: Math.round(Wm * k), h: Math.round(H * k) };
+    o.h = Math.round(o.top + H + 6);
+    /* a treemap of one count in a box: the sectors of one colour together, the largest first, beat 1's gap between blocks */
+    const PAD = (window.CityTreemaps && window.CityTreemaps.kit && window.CityTreemaps.kit.padding) || 1;
+    const tile = (key, b) => { const root = d3.hierarchy({ children: d3.groups(rows, d => d.sector).map(([sector, children]) => ({ sector, children })) }).sum(d => d.code ? d[key] : 0).sort((p, q) => q.value - p.value);
+      d3.treemap().tile(d3.treemapSquarify.ratio(1)).size([b.w, b.h]).paddingInner(PAD).round(true)(root);
+      const out = {}; root.leaves().forEach(nd => { out[nd.data.code] = { x: b.x + nd.x0, y: b.y + nd.y0, w: Math.max(0, nd.x1 - nd.x0), h: Math.max(0, nd.y1 - nd.y0) }; }); return out; };
+    const cm = tile("msaJobs", o.bM), cb = NEST ? null : tile("jobs", o.bB), none = b => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, w: 0, h: 0 });
+    /* track: a sector's block in the metro's treemap; target: its block in Boston's (the names the bars' parts have).
+       Under NEST the target is the part of the metro's block that is in Boston, up from the block's foot (a pixel at
+       least where Boston has any of the sector's jobs), and rest the pale part over it, where the block's words stand */
+    o.track = r => cm[r.code] || none(o.bM);
+    o.target = NEST ? r => { const b = o.track(r), h = Math.min(b.h, Math.max(r.jobs && b.h ? 1 : 0, Math.round(b.h * r.share))); return { x: b.x, y: b.y + b.h - h, w: b.w, h }; }
+      : r => cb[r.code] || none(o.bB);
+    o.rest = r => { const b = o.track(r); return { x: b.x, y: b.y, w: b.w, h: b.h - o.target(r).h }; };
+    /* Boston's blocks from the most jobs to the fewest, the order they leave the map in */
+    o.rankB = {}; rows.slice().sort((p, q) => q.jobs - p.jobs).forEach((r, i) => { o.rankB[r.code] = i; });
+    return o;
+  }
   function layout(){
+    if (TREE) return layoutTree();
     const w = Math.max(240, Math.round(host.clientWidth || 0)), narrow = w < 600, n = list.length, map = !!GEO;
     TG = Math.max(1, parseFloat(getComputedStyle(host).getPropertyValue("--mi-s")) || 1);
     const kU = Math.max(.8, w / 880), o = { w, narrow, n };
@@ -27695,7 +27792,40 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     if (headEl) d3.select(headEl).interrupt("in").style("opacity", null);
     d3.select(titleEl).interrupt("in").style("opacity", null); }
   /* everything the beat shows, drawn for the layout and left for the move to bring in */
+  function mapNames(){
+    if (!GEO) return;
+    gM.attr("transform", tf(L.PS)); gC.attr("transform", tf(L.PS));
+    const bS = cityBox(L.PS), cyS = bS.y + bS.h / 2;
+    if (L.narrow) return;
+    const name = (k, x, y, t) => { gLabS.append("path").attr("class", "bm-lead bm-lead--" + k).attr("d", "M" + x.toFixed(1) + " " + y + "H" + (L.labX - 5));
+      gLabS.append("text").attr("class", "bm-geo bm-geo--" + k).attr("x", L.labX).attr("y", y + 4.5 * TG).text(t); };
+    name("metro", L.mX, L.mY, "Boston Metro"); name("city", bS.x + bS.w + 4, Math.round(cyS), "Boston");
+  }
+  /* the treemaps option: the metro's blocks (gUnder), Boston's (blk), each block's words and each treemap's name */
+  function buildTree(){
+    svg.attr("width", L.w).attr("height", L.h).attr("viewBox", "0 0 " + L.w + " " + L.h);
+    [gHot, gIn, gUnder, gOver, gLabS, gHi].forEach(g => g.selectAll("*").remove()); hotCode = null;
+    gUnder.selectAll("rect").data(list, r => r.code).join("rect").attr("class", "bm-blk").attr("fill", r => NEST ? pale(r.sector) : colourOf(r.sector)).call(setBox, L.track);
+    blk = gBlk.selectAll("rect").data(list, r => r.code).join("rect").attr("class", "bm-blk").attr("fill", r => colourOf(r.sector));
+    const K = window.CityTreemaps && window.CityTreemaps.kit;
+    /* a name cut to under three fifths of its letters ("Infor…", "Trans…") says too little: that block keeps its card */
+    const lab = (r, b, of, sub, fill) => { if (!K || b.w < 4 || b.h < 4) return null; const f = K.fitCellLabel(r.short, sub, b, K.labelCeil(b, 2, 1));
+      if (!f || (f.cut && f.lines.join(" ").replace(/…/g, "").length < .6 * r.short.length)) return null;
+      return { key: of + r.code, of, f, sub, y: b.y, ink: K.cellInk(fill) }; };
+    /* side by side: each block's name and jobs, in each treemap. NEST: "m" the metro's blocks in the full colours with
+       their jobs (the move's first frame alone), "b" the name and Boston's share in the block's pale part */
+    const labs = (NEST ? list.map(r => lab(r, L.track(r), "m", fmt(r.msaJobs), colourOf(r.sector))).concat(list.map(r => lab(r, L.rest(r), "b", pc(r.share), pale(r.sector))))
+      : list.map(r => lab(r, L.track(r), "m", fmt(r.msaJobs), colourOf(r.sector))).concat(list.map(r => lab(r, L.target(r), "b", fmt(r.jobs), colourOf(r.sector))))).filter(Boolean);
+    gOver.selectAll("text").data(labs, d => d.key).join("text").attr("class", d => "bm-clab bm-of-" + d.of).attr("font-size", d => d.f.size).style("fill", d => d.ink)
+      .html(d => d.f.lines.map((s, i) => '<tspan x="' + d.f.x + '" y="' + K.lineY(d.y, d.f.size, i, false) + '">' + esc(s) + '</tspan>').join("") +
+        (d.f.share ? '<tspan x="' + d.f.x + '" y="' + K.lineY(d.y, d.f.size, d.f.lines.length, true) + '" font-size="' + d.f.shareSize + '">' + d.sub + '</tspan>' : ""));
+    const head = (of, b, place, jobs) => gOver.append("text").attr("class", "bm-thead bm-of-" + of).attr("x", b.x).attr("y", L.headY)
+      .html('<tspan class="bm-thead-n bm-thead-n--' + of + '">' + place + '</tspan><tspan dx="7">' + fmt(jobs) + ' jobs</tspan>');
+    if (!NEST){ head("m", L.bM, "Boston Metro", M.jobs); head("b", L.bB, "Boston", A.jobs); }
+    mapNames();
+  }
   function build(){
+    if (TREE){ buildTree(); return; }
     svg.attr("width", L.w).attr("height", L.h).attr("viewBox", "0 0 " + L.w + " " + L.h);
     [gHot, gIn, gUnder, gOver, gLabS].forEach(g => g.selectAll("*").remove()); hotCode = null;
     const foot = L.top + L.n * L.rh - (L.rh - L.bh) / 2 + 2;
@@ -27708,15 +27838,8 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     row.append("text").attr("class", "bm-rlab").attr("x", L.x0 - L.gap).attr("y", L.ty).attr("text-anchor", "end").text(r => cutTo(r.short, L.labW));
     row.append("text").attr("class", "bm-pct").attr("x", L.pctX).attr("y", L.ty).text(r => pc(r.share));
     blk = gBlk.selectAll("rect").data(list, r => r.code).join("rect").attr("class", "bm-blk").attr("fill", r => colourOf(r.sector));
-    if (!GEO) return;
-    gM.attr("transform", tf(L.PS)); gC.attr("transform", tf(L.PS));
-    const bS = cityBox(L.PS), cyS = bS.y + bS.h / 2;
-    if (!L.narrow){
-      /* each place's name at the end of a line from its shape, in the shape's colour */
-      const name = (k, x, y, t) => { gLabS.append("path").attr("class", "bm-lead bm-lead--" + k).attr("d", "M" + x.toFixed(1) + " " + y + "H" + (L.labX - 5));
-        gLabS.append("text").attr("class", "bm-geo bm-geo--" + k).attr("x", L.labX).attr("y", y + 4.5 * TG).text(t); };
-      name("metro", L.mX, L.mY, "Boston Metro"); name("city", bS.x + bS.w + 4, Math.round(cyS), "Boston");
-    }
+    /* each place's name at the end of a line from its shape, in the shape's colour */
+    mapNames();
   }
   const REPLAY = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1M2.5 2.5v3h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Play again';
   /* the words beside the figure (Nil, 2026-12-08): the share is read from the data, and each sector they name stands on
@@ -27729,21 +27852,33 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
   }
   /* the sentence says what is drawn, never the finding (Nil, 2026-12-07); the places in it keep the sentence's colour */
   /* each frame's sentence: the metro's jobs alone (1, the move's first frame), then Boston's share of them */
-  const titleOf = f => (f === 1 ? '' : '<span class="mc-place">Boston</span>’s share of ') + '<span class="mc-place">Boston Metro</span>’s ' + fmt(M.jobs) + ' jobs by sector, in 2023';
+  const titleOf = f => TREE && !NEST && f !== 1 ? '<span class="mc-place">Boston</span>’s ' + fmt(A.jobs) + ' jobs beside <span class="mc-place">Boston Metro</span>’s ' + fmt(M.jobs) + ', by sector, in 2023'
+    : (f === 1 ? '' : '<span class="mc-place">Boston</span>’s share of ') + '<span class="mc-place">Boston Metro</span>’s ' + fmt(M.jobs) + ' jobs by sector, in 2023';
   function words(){
     titleEl.innerHTML = titleOf(2);
     keyEl.innerHTML = '<li><i class="bm-k-in" aria-hidden="true"></i>In Boston</li><li><i class="bm-k-rest" aria-hidden="true"></i>Elsewhere in Boston Metro</li>';
+    keyEl.setAttribute("aria-label", "The two parts of each bar");
     playBtn.innerHTML = REPLAY; playBtn.hidden = !GEO;
     say();
+    if (TREE && !NEST){
+      keyEl.innerHTML = '<li>The two treemaps share one scale: blocks of the same size hold the same number of jobs</li>'; keyEl.setAttribute("aria-label", "How to read the two treemaps");
+      playBtn.setAttribute("aria-label", "Play again: Boston Metro’s jobs by sector as a treemap beside the metro on the map, then Boston appears and its jobs come out of it as a second treemap");
+      svgEl.setAttribute("aria-label", "A map of Boston inside Boston Metro and two treemaps at one scale: Boston Metro’s " + fmt(M.jobs) + " jobs by sector and Boston’s " + fmt(A.jobs) + ", " + pc(SH) +
+        " of them. Each sector’s jobs in the metro, from the most to the fewest, and the part of them in Boston: " + list.map(r => r.short.toLowerCase() + " " + fmt(r.msaJobs) + ", " + fmt(r.jobs) + " in Boston (" + pc(r.share) + ")").join("; ") + ".");
+      return;
+    }
     playBtn.setAttribute("aria-label", "Play again: Boston Metro’s jobs by sector beside the metro on the map, then Boston appears and its share of each sector comes out of it");
     svgEl.setAttribute("aria-label", "Boston holds " + pc(SH) + " of Boston Metro’s " + fmt(M.jobs) + " jobs" +
       ". Each sector’s jobs in the metro, from the most to the fewest, and Boston’s share of them: " + list.map(r => r.short.toLowerCase() + " " + fmt(r.msaJobs) + ", " + pc(r.share)).join("; ") + ".");
+    if (NEST){ keyEl.setAttribute("aria-label", "The two parts of each block");
+      playBtn.setAttribute("aria-label", "Play again: Boston Metro’s jobs by sector as a treemap beside the metro on the map, then Boston appears and its part of each sector comes out of it"); }
   }
   /* the beat as it stands once played: the locator, its two numbers and every sector's bar */
   function draw(){
     if (!data()) return;
     cut(); playing = false; playArg = null; tipHide(); L = layout(); lw = L.w; build(); words();
     show(gMw, !!GEO); show(gCw, !!GEO); show(gLabS, !!GEO); show(gUnder, 1); show(gOver, 1);
+    if (NEST) gOver.selectAll(".bm-of-m").attr("opacity", 0);
     blk.call(setBox, L.target).attr("opacity", 1); keyOn(true);
   }
   /* the ranking's bars as they stand on screen: treemap.js draws them as the treemap's own cells, one rect to an
@@ -27793,9 +27928,63 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     return r => { const b = box[r.code] || { x: X0 + W0 / 2, y: Y0 + H0 / 2, w: 0, h: 0 };
       return { x: bb.x + (b.x - X0) / W0 * bb.w, y: bb.y + (b.y - Y0) / H0 * bb.h, w: b.w / W0 * bb.w, h: b.h / H0 * bb.h }; };
   }
+  /* the treemaps option's way in, the bars' two frames: the ranking's bars become the metro's blocks, the first bar
+     the largest block and so on down (the blocks no bar went to come up with the rest), beside the metro's boundary;
+     then Boston fades in and its blocks, its treemap set in small into its outline, grow out to the treemap, the
+     largest first; their words and the key after them */
+  function playTree(from, hand){
+    cut(); tipHide(); L = layout(); lw = L.w; build(); words(); playing = true; keyOn(false);
+    if (!playArg || playArg.from !== from || playArg.hand !== hand){ playArg = { from, hand }; playAt = performance.now(); }
+    let G = null;
+    if (from === "hand" && hand && hand.length){ const sr = svgEl.getBoundingClientRect(), sc = sr.width / L.w || 1;
+      G = hand.map(b => ({ x: (b.x - sr.left) / sc, y: (b.y - sr.top) / sc, w: b.w / sc, h: b.h / sc, fill: b.fill })).sort((p, q) => p.y - q.y); kept = { w: L.w, G }; }
+    else if (from === "again" && kept && kept.w === L.w) G = kept.G;
+    const fade = (sel, dur, delay) => sel.attr("opacity", 0).transition("in").duration(dur).delay(delay).ease(ease).attr("opacity", 1);
+    const bS = cityBox(L.PS), cells = gUnder.selectAll("rect");
+    show(gMw, 0); show(gCw, 0); show(gUnder, 1); show(gOver, 1); show(gLabS, 1);
+    gLabS.selectAll("*").attr("opacity", 0); gOver.selectAll("text").attr("opacity", 0);
+    if (NEST) cells.attr("fill", r => colourOf(r.sector));
+    titleEl.innerHTML = titleOf(1);
+    if (headEl) d3.select(headEl).style("opacity", 0).transition("in").delay(G ? 250 : 0).duration(350).style("opacity", 1).on("end", function(){ this.style.opacity = ""; });
+    let tM;
+    if (G){
+      const t0 = from === "again" ? 550 : 60, slide = 900; tM = t0 + slide;
+      const cellOf = i => list[Math.min(i, L.n - 1)];
+      const gh = gIn.selectAll("rect").data(G).join("rect").attr("class", "bm-blk").attr("fill", b => b.fill).attr("x", b => b.x).attr("y", b => b.y).attr("width", b => b.w).attr("height", b => b.h)
+        .attr("opacity", from === "again" ? 0 : 1);
+      if (from === "again") gh.transition("fade").duration(250).attr("opacity", 1);
+      gh.transition("move").duration(slide).delay(t0).ease(ease).attr("x", (b, i) => L.track(cellOf(i)).x).attr("y", (b, i) => L.track(cellOf(i)).y)
+        .attr("width", (b, i) => L.track(cellOf(i)).w).attr("height", (b, i) => L.track(cellOf(i)).h).attr("fill", (b, i) => colourOf(cellOf(i).sector));
+      cells.attr("opacity", 0).transition("in").duration(240).delay(tM - 220).attr("opacity", 1);
+      later(() => gIn.selectAll("*").remove(), tM + 60);
+      T(gMw, 450, t0 + 200).attr("opacity", 1);
+    } else {
+      tM = 700;
+      cells.attr("opacity", 0).transition("in").duration(380).delay(r => 120 + idx[r.code] * 14).attr("opacity", 1);
+      T(gMw, 450, 0).attr("opacity", 1);
+    }
+    fade(gLabS.selectAll(".bm-lead--metro, .bm-geo--metro"), 300, tM - 300);
+    fade(gOver.selectAll(".bm-of-m"), 300, G ? tM - 100 : 420);
+    const tB = tM + HOLD, tOut = tB + 600, gapT = 28, out = 1000;
+    T(gCw, 300, tB).attr("opacity", 1);
+    fade(gLabS.selectAll(".bm-lead--city, .bm-geo--city"), 300, tB + 150);
+    later(() => { d3.select(titleEl).transition("in").duration(140).style("opacity", 0).on("end", function(){ this.innerHTML = titleOf(2);
+      d3.select(this).transition("in").duration(260).style("opacity", 1).on("end", function(){ this.style.opacity = ""; }); }); }, tB);
+    /* side by side: Boston's treemap in small in its outline. NEST: Boston's own treemap there, as the bars' move has
+       it, while the metro's blocks turn pale and give up their jobs' words for the share's */
+    const B = L.bB, into = NEST ? tiles(bS) : r => { const b = L.target(r); return { x: bS.x + (b.x - B.x) / B.w * bS.w, y: bS.y + (b.y - B.y) / B.h * bS.h, w: b.w / B.w * bS.w, h: b.h / B.h * bS.h }; };
+    if (NEST){ cells.transition("pale").delay(tB + 100).duration(450).ease(ease).attr("fill", r => pale(r.sector));
+      later(() => gOver.selectAll(".bm-of-m").transition("in").duration(300).attr("opacity", 0), tB + 100); }
+    blk.call(setBox, into).attr("opacity", 0);
+    later(() => { blk.attr("opacity", 1).transition("move").delay(r => L.rankB[r.code] * gapT).duration(out).ease(ease).call(setBox, L.target); }, tOut);
+    fade(gOver.selectAll(".bm-of-b"), 400, tOut + 1400);
+    later(() => keyOn(true), tOut + 1400);
+    later(() => { playing = false; playArg = null; if (shown && host.clientWidth && Math.round(host.clientWidth) !== L.w) draw(); }, tOut + out + L.n * gapT + 450);
+  }
   function play(from, hand){
     if (!data()) return;
     if (reduced() || !GEO){ draw(); return; }
+    if (TREE){ playTree(from, hand); return; }
     cut(); tipHide(); L = layout(); lw = L.w; build(); words(); playing = true; keyOn(false);
     if (!playArg || playArg.from !== from || playArg.hand !== hand){ playArg = { from, hand }; playAt = performance.now(); }
     let G = null;
@@ -27879,12 +28068,23 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     return '<div class="tip-target"><i style="background:' + c + '"></i><b>' + esc(r.sector) + '</b></div>' +
       '<div class="tip-head"><strong>' + esc(r.short) + ' <span class="tip-code">(2-digit)</span></strong></div>' +
       tGrid([tRow("Jobs in Boston Metro", fmt(r.msaJobs))]) +
-      tGrid([tRow("In Boston", fmt(r.jobs) + tSh(p + "%"), '<i class="tip-sw" style="background:' + c + '"></i>'),
-        tRow("Elsewhere in Boston Metro", fmt(Math.max(0, r.msaJobs - r.jobs)) + tSh((100 - p) + "%"), '<i class="tip-sw" style="background:' + pale(r.sector) + '"></i>')], true);
+      tGrid([tRow("In Boston", fmt(r.jobs) + tSh(p + "%"), TREE && !NEST ? "" : '<i class="tip-sw" style="background:' + c + '"></i>'),
+        tRow("Elsewhere in Boston Metro", fmt(Math.max(0, r.msaJobs - r.jobs)) + tSh((100 - p) + "%"), TREE && !NEST ? "" : '<i class="tip-sw" style="background:' + pale(r.sector) + '"></i>')], true);
   }
-  function tipHide(){ tip.hidden = true; if (hotCode != null){ hotCode = null; gHot.selectAll("*").remove(); gOver.selectAll(".bm-rlab").classed("is-hot", false); } }
+  function tipHide(){ tip.hidden = true; if (hotCode != null){ hotCode = null; gHot.selectAll("*").remove(); gHi.selectAll("*").remove(); gOver.selectAll(".bm-rlab").classed("is-hot", false); } }
+  /* the treemaps option: the sector whose block the pointer is on, in either treemap, ringed in both */
+  function tipTree(e){
+    const sr = svgEl.getBoundingClientRect(), sc = sr.width / L.w || 1, x = (e.clientX - sr.left) / sc, y = (e.clientY - sr.top) / sc;
+    const hit = b => b.w > 0 && b.h > 0 && x >= b.x - 1 && x <= b.x + b.w + 1 && y >= b.y - 1 && y <= b.y + b.h + 1;
+    const r = list.find(d => hit(L.track(d)) || hit(L.target(d)));
+    if (!r){ tipHide(); return; }
+    if (hotCode !== r.code){ hotCode = r.code; tip.innerHTML = cardHtml(r);
+      gHi.html((NEST ? [L.track(r)] : [L.track(r), L.target(r)]).filter(b => b.w > 1 && b.h > 1).map(b => '<rect class="bm-hi" x="' + (b.x + .5) + '" y="' + (b.y + .5) + '" width="' + Math.max(0, b.w - 1) + '" height="' + Math.max(0, b.h - 1) + '"/>').join("")); }
+    tip.hidden = false; if (CTP) CTP(e, host.querySelector(".mc-plot"), tip);
+  }
   function tipAt(e){
     if (!L || playing || !shown){ tipHide(); return; }
+    if (TREE){ tipTree(e); return; }
     const sr = svgEl.getBoundingClientRect(), sc = sr.width / L.w || 1, x = (e.clientX - sr.left) / sc, y = (e.clientY - sr.top) / sc, i = Math.floor((y - L.top) / L.rh), r = list[i];
     if (!r || y < L.top || x < L.rowX){ tipHide(); return; }
     if (hotCode !== r.code){ hotCode = r.code; tip.innerHTML = cardHtml(r);
@@ -27899,6 +28099,21 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
   document.addEventListener("keydown", e => { if (e.key === "Escape") tipHide(); });
   svgEl.addEventListener("pointerleave", tipHide);
 
+  /* the options' pill, made the first time the beat is shown (the section's bar is built by then): three choices, on
+     this beat alone */
+  let pill = null;
+  function mountPill(){
+    if (pill || !window.cornerPill) return;
+    const tool = document.getElementById("tool");
+    const navBtn = () => { let i = -1; try { i = sectionDefs.findIndex(sd => sd.pages.indexOf("page-export-basket") >= 0); } catch (e){} return i < 0 ? null : document.querySelectorAll(".secnav-btn")[i] || null; };
+    pill = window.cornerPill({ id: "bmOptPill", key: "opt", label: "Options",
+      choices: [["bars", "1. Bars", "The map and a bar for every sector"], ["side", "2. Two treemaps", "The map and two treemaps side by side: Boston Metro’s jobs and Boston’s, at one scale"],
+        ["in", "3. One treemap", "The map and one treemap of Boston Metro’s jobs, Boston’s part filled inside each block"]],
+      get: () => OPT || "bars", pick: v => window.BM.setOpt(v),
+      shown: () => { const b = navBtn(); return !!(shown && fig.dataset.step === "13" && (!tool || tool.classList.contains("active")) && (!b || b.classList.contains("is-active"))); },
+      watch: [fig, tool, navBtn()] });
+    new MutationObserver(() => pill.sync()).observe(fig, { attributes: true, attributeFilter: ["data-step"] });
+  }
   window.BM = {
     /* the ranking gives its bars (2026-12-10): give() puts them in their sectors' colours where they stand, over dur ms
        (they wear them already but under the peers order), and says whether there were bars to give; take() reads them off the screen, a box in client px and a colour
@@ -27925,7 +28140,7 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     frame(){
       /* (not in the presenter: it fits its frame to each beat's drawing as the beat arrives, and that redraw would cut the
          move a few frames in; beat 6 is put up whole there) */
-      if (!shown || playing || !L || !blk || reduced() || !data() || document.documentElement.classList.contains("is-presenting")) return null;
+      if (TREE || !shown || playing || !L || !blk || reduced() || !data() || document.documentElement.classList.contains("is-presenting")) return null;
       const sr = svgEl.getBoundingClientRect(); if (!sr.width || !sr.height) return null;
       const o = {}; let n = 0;
       blk.each(function(r){ const b = this.getBoundingClientRect(); if (b.height < 1) return; o[r.code] = { x: b.left, y: b.top, w: b.width, h: b.height, fill: colourOf(r.sector) }; n++; });
@@ -27940,13 +28155,26 @@ document.addEventListener("DOMContentLoaded", () => document.querySelectorAll(".
     /* from is the figure's state before: on the way in from the beats above the move plays, with the ranking's bars
        (hand, from take()) when they were in view; from the beat below its net bars (bars, read off the screen) run back
        to these; on a fresh load or with reduced motion the bars stand at once */
+    /* the option on ("bars", "side", "in") and the way to change it: the beat, if it is the one shown, is drawn again
+       at once in the option picked */
+    get opt(){ return OPT || "bars"; },
+    setOpt(v){
+      v = v === "side" || v === "in" ? v : "";
+      if (v === OPT) return;
+      cut(); tipHide(); gHi.selectAll("*").remove(); OPT = v; TREE = !!OPT; NEST = OPT === "in";
+      try { const u = new URL(location.href); if (OPT) u.searchParams.set("b4", NEST ? "nested" : "treemaps"); else u.searchParams.delete("b4");
+        history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (e){}
+      if (shown && data()) draw();
+      if (pill) pill.sync();
+    },
     show(from, bars, hand){
-      shown = true; cut(); host.style.visibility = "hidden";
+      mountPill();
+      shown = true; cut(); host.style.visibility = "hidden"; if (pill) setTimeout(() => pill.sync(), 0);
       requestAnimationFrame(() => { host.style.visibility = ""; if (!shown || !data()) return;
-        if (bars && from === 10 && !reduced()) back(bars);
+        if (bars && from === 10 && !reduced() && !TREE) back(bars);
         else if (!reduced() && from >= 0 && from <= 8) play(hand ? "hand" : "map", hand); else draw(); });
     },
-    hide(){ shown = false; cut(); playing = false; playArg = null; tipHide(); host.style.visibility = ""; },
+    hide(){ shown = false; cut(); playing = false; playArg = null; tipHide(); host.style.visibility = ""; if (pill) pill.sync(); },
     /* for the checks: whether the move is running */
     get playing(){ return playing; }
   };

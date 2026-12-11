@@ -5733,6 +5733,10 @@
       const handKind = moreKind();
       foldMore(false);
       step = i;
+      /* the first beat is coloured by its sectors alone (2026-12-11, Nil:
+         "Remove the color by complexity option"): a reader who left the
+         tradability beat in complexity's colours finds the sectors' here */
+      if (i === 0 && colorBy !== "sector") setColorBy("sector");
       if (R2.all && rebuildR2Ref) rebuildR2Ref(false);
       fig.dataset.step = String(i);
       /* the tradable beat reads at the industry level whatever the map
@@ -7382,11 +7386,18 @@
        puts the beat back. */
     const ASKS = {
       /* the first beat's two questions read the industries, so they set that
-         level; the beat's own view is the map at its default level */
-      b1q1: { step: 0, set: { view: "alt", barSort: "cx", level: 6 }, marks: "view barsort" },
-      b1q2: { step: 0, set: { colorBy: "complexity", level: 6 }, marks: "color" },
+         level; the beat's own view is the map at its default level. Since
+         2026-12-11 (Nil) neither mentions complexity: the largest industries
+         as a ranking by jobs, and the industries inside the two largest
+         sectors on the map; the tradability beat's two are both about
+         complexity, the three tiers and then the traded tier alone in its
+         colours. (They were: b1q1 the ranking in complexity's order, b1q2
+         the map in complexity's colours, b2q2 the traded tier alone in the
+         sectors' colours) */
+      b1q1: { step: 0, set: { view: "alt", level: 6 }, marks: "view" },
+      b1q2: { step: 0, set: { level: 6 }, marks: "level" },
       b2q1: { step: 4, set: { colorBy: "complexity" }, marks: "color" },
-      b2q2: { step: 4, set: { tiers: [true, false, false] }, marks: "" },
+      b2q2: { step: 4, set: { tiers: [true, false, false], colorBy: "complexity" }, marks: "color" },
       /* the third beat's two other orders (Nil, 2026-10-05): against the
          peer metros, and by jobs */
       b3q1: { step: 6, set: { sortKey: "gap" }, marks: "sort" },
@@ -7431,7 +7442,7 @@
     /* the tab on the frame while an answer stands (the "Answer shown"
        study's opt-2, shipped): what the figure is showing, and the way
        back, named for the view the beat goes back to */
-    const BACK_TO = { b1q1: "Back to the treemap", b1q2: "Back to sector colours", b2q1: "Back to sector colours",
+    const BACK_TO = { b1q1: "Back to the treemap", b1q2: "Back to the 2-digit level", b2q1: "Back to sector colours",
                       b2q2: "Back to all three tiers", b3q1: "Back to most specialized", b3q2: "Back to most specialized" };
     const askTab = document.createElement("div");
     askTab.className = "mi-asktab"; askTab.hidden = true;
