@@ -4189,7 +4189,11 @@
               op: 1, rx: 0, delay: arriving ? 300 : 0 }
           : { box: { x: R2.xr.range()[0], y: rowY(R2.pos.get(d.name), R2) - bhOf(R2) / 2,
                      w: Math.max(2, R2.xr(d.row2.rca) - R2.xr.range()[0]), h: bhOf(R2) },
-              fill: d.rank2 < 3 ? TEAL : MUTED, op: 1, rx: 0, delay: arriving ? 300 : 0 }
+              /* each bar in its sector's colour, as the cells it is made of wore in the beats before (2026-12-10, Nil:
+                 "make the specialization graph colored by industries as well"): the bars go on into the metro's shape
+                 in the next beat, whose bars wear the same colours. The three most specialized keep their bold
+                 names, numbers and line; they were the dark teal over a pale one until then */
+              fill: sectorColors[d.sector] || MUTED, op: 1, rx: 0, delay: arriving ? 300 : 0 }
     };
 
     /* ---- the marks ---- */
