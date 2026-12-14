@@ -4,7 +4,8 @@ import { Per100, thingName } from "./engines";
 import { Buyers, FAIR, FairShare, SPEC_EG, buyersName } from "./industries";
 import { ToasterDrawing } from "./complexity";
 import { Board, Crowd, InHand, OUTLOOKS, OUTLOOK_KEY, RACKS, WORD_ROWS, madeLook, reachLook } from "./letters";
-import { MetroDrawing } from "./places";
+import { METRO_KEY, MetroDrawing } from "./places";
+import { RH } from "./region";
 
 /* The "Scroll Explainer" kind of graphic (2026-12-10, the user's call:
    "add one more glossary variant that makes mini, scrolly-telling style
@@ -101,6 +102,7 @@ function Scale({ marks, shown, on, at, more, label }: { marks: readonly Mark[]; 
 const MetroStory = ({ step }: { step: number }) => (
   <div className="gf">
     <MetroDrawing outline={step >= 1} proper={step >= 2} />
+    <Key items={METRO_KEY} />
   </div>
 );
 
@@ -191,7 +193,7 @@ function ComplexityStory({ step }: { step: number }) {
   if (step <= 2)
     return (
       <Swap id="letters">
-        <Board label="Fifteen letters, each a kind of know-how, and nine products spelled with them: the more letters a place holds, the more it can spell" held={HELD[step]} look={(w) => madeLook(w, HELD[step])} over={OVER} />
+        <Board label="Fifteen letters, each a kind of know-how, and nine products spelled with them: the more letters a place holds, the more it can spell" held={HELD[step]} look={(w) => madeLook(w, HELD[step])} over={OVER} raised />
       </Swap>
     );
   return (
@@ -239,9 +241,9 @@ const FeasibilityStory = ({ step }: { step: number }) => (
 
 export const STORIES: Record<string, Story> = {
   msa: {
-    mid: [{ title: "One Line Around Them", text: "The line is drawn round the core and every place whose workers make the daily trip to it. A place too far to commute stays outside." }],
+    mid: [{ title: "One Line Around Them", text: "The line is drawn county by county: round the core’s county and every county that sends enough of its workers there each day. A county where few make the trip stays outside." }],
     Scene: MetroStory,
-    h: 184,
+    h: RH + 28,
   },
   specialization: {
     mid: [
@@ -274,7 +276,7 @@ export const STORIES: Record<string, Story> = {
       { title: "Few Places Can Do the Hardest Work", text: "Nobody can see the letters, but everybody can see the words. Count who makes what: simple things are made almost everywhere, and the ones that take the most know-how at once in few places." },
     ],
     Scene: ComplexityStory,
-    h: 202,
+    h: 212,
   },
   coi: {
     mid: [

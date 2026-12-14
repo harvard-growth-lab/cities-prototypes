@@ -1,9 +1,9 @@
 import type { ComponentType, CSSProperties, ReactNode } from "react";
-import { C, Head, People, Person, Sprite, spoke } from "./kit";
+import { C, People, Person, Sprite, spoke } from "./kit";
 import type { SpriteName } from "./sprites";
 import { thingName } from "./engines";
 import { FAIR, SPEC_EG } from "./industries";
-import { boundary } from "./places";
+import { RW, Region, ground, spot } from "./region";
 import { BY_MAKERS, LETTERS, OUTLOOKS, PLACES, RACKS, Tile, WORDS, cap, madeLook, reachLook, spells, wordOf, type Rack, type Word, type WordLook } from "./letters";
 
 /* The scroll explainers' wide stage (2026-12-10, the user's call: "review
@@ -374,71 +374,70 @@ function TradabilityWide({ step }: { step: number }) {
 
 /* ================= Metro area ================= */
 
-/* the same two lines as the side card's drawing, for the stage: a boundary as a map has it, corners and straight
-   runs, not a circle (the user's call, 2026-12-10) */
-const METRO_LINE = boundary([
-  [70, 150], [134, 150], [176, 84], [238, 84], [238, 52], [372, 52], [372, 70], [446, 70], [460, 96], [540, 84], [560, 84], [560, 150],
-  [636, 150], [636, 214], [650, 238], [642, 270], [656, 300], [640, 330], [648, 362], [630, 396], [630, 452], [612, 470], [604, 520],
-  [548, 548], [470, 560], [470, 588], [300, 588], [300, 566], [226, 566], [206, 548], [150, 548], [150, 500], [120, 500],
-  [104, 476], [62, 476], [62, 420], [40, 420], [40, 300], [56, 280], [48, 256], [66, 236],
-]);
-const CITY_LINE = boundary([
-  [250, 270], [250, 240], [296, 240], [308, 226], [368, 226], [384, 244], [410, 250], [410, 306], [400, 322], [418, 344], [410, 394], [372, 394],
-  [352, 412], [292, 412], [278, 392], [246, 384], [254, 336], [236, 318], [242, 286],
-]);
-const MX = 330;
-const MY = 330;
-const SUBURBS: [number, number][] = [[120, 200], [92, 366], [184, 506], [356, 534], [524, 474], [566, 286], [482, 134], [276, 106]];
-const FAR: [number, number] = [724, 320];
+/* the region of ./region.tsx at the stage's size: the scene is drawn in its own 340 by 244 frame, so it is
+   scaled up here and its words are written over it in the stage's own units */
+const MS = 2.3;
+const MX = (VW - RW * MS) / 2;
+const MY = 30;
+/** a point of the scene, on the stage */
+const onStage = (x: number, y: number) => [MX + x * MS, MY + y * MS] as const;
 
-/** a city and the places whose workers travel to it each day; the line drawn round them; the city proper as a
- *  small part of the whole */
+/** a city and the places whose workers travel to it each day; the line drawn round their counties; the city
+ *  proper as a small part of the whole */
 function MetroWide({ step }: { step: number }) {
   const outline = step >= 1;
   const proper = step >= 2;
+  const core = spot("core");
+  const far = spot("far");
+  const [cx, cy] = onStage(core.x + 4, core.top);
+  const [fx, fy] = onStage(far.x + 4, far.y + 14);
+  /* the eastern corner of the city's limits */
+  const [lx, ly] = onStage(...ground(5.2, -3.4));
   return (
-    <Stage label="A city with eight places round it whose workers commute in, all inside one irregular boundary, the metro area; a ninth place, too far to commute, is outside it">
-      <path d={METRO_LINE} fill={C.tint} stroke={C.edge} strokeWidth={2} strokeDasharray="8 7" strokeLinejoin="round" opacity={outline ? 1 : 0} />
-      {SUBURBS.map(([x, y], i) => {
-        const a = Math.atan2(MY - y, MX - x);
-        const [x1, y1] = [x + Math.cos(a) * 42, y + Math.sin(a) * 42];
-        const [x2, y2] = [MX - Math.cos(a) * 96, MY - Math.sin(a) * 96];
-        return (
-          <g key={i}>
-            <path className="gw-flow" d={`M${x1} ${y1}L${x2} ${y2}`} stroke={C.soft} strokeWidth={2} strokeDasharray="7 7" strokeLinecap="round" />
-            <Head x={x2} y={y2} deg={(a * 180) / Math.PI} size={7} color={C.soft} />
-            <Sprite name={i % 2 ? "cottage" : "house"} x={x} base={y + 22} h={50} w={58} />
-          </g>
-        );
-      })}
-      <path d={CITY_LINE} fill={C.white} stroke={C.teal} strokeWidth={1.5} strokeLinejoin="round" opacity={proper ? 1 : 0} />
-      <Sprite name="tower" x={MX - 36} base={MY + 26} h={104} />
-      <Sprite name="office" x={MX + 36} base={MY + 34} h={110} />
-      <Sprite name="office" x={MX - 2} base={MY + 62} h={136} />
-      <L x={MX} y={proper ? MY - 146 : MY - 122} a="middle" big halo>
-        {proper ? "The city proper" : "The city"}
+    <Stage label="A region seen from above: a city of towers on a river, six places round it and the roads between, with workers travelling in from each place. The counties whose workers make the trip are inside one stepped line, the metro area; a seventh place, which sends almost no one, is in a county outside it. The city's own limits are a small part of the whole">
+      <g transform={`translate(${MX} ${MY}) scale(${MS})`}>
+        <Region metro={outline ? 1 : 0} limits={proper ? 1 : 0} thin={0.62} />
+      </g>
+      <L x={cx} y={cy - 8} a="middle" big halo>
+        The core
       </L>
-      <L x={MX} y={MY - 124} a="middle" soft halo o={proper ? 1 : 0}>
-        a small part of the whole
-      </L>
-      <Sprite name="house" x={FAR[0]} base={FAR[1] + 22} h={50} w={58} />
+      {/* the city's own limits, named from the stage's open corner */}
+      <g opacity={proper ? 1 : 0}>
+        <L x={780} y={64} a="end" big>
+          The city proper
+        </L>
+        <L x={780} y={86} a="end" soft>
+          a small part of the whole
+        </L>
+        <path d={`M760 98L${lx} ${ly}`} stroke={C.teal} strokeWidth={1.25} />
+      </g>
       <g opacity={outline ? 1 : 0}>
-        <L x={790} y={FAR[1] + 52} a="end" soft>
-          Too far to commute:
-        </L>
-        <L x={790} y={FAR[1] + 72} a="end" soft>
-          not part of it
-        </L>
         <L x={20} y={40} big>
           The metro area
         </L>
-        <path d="M120 52L150 124" stroke={C.edge} strokeWidth={1.25} />
+        <path d={`M120 52L${onStage(58, 84).join(" ")}`} stroke={C.edge} strokeWidth={1.25} />
+        <path d={`M${fx} ${fy}L${fx + 12} 500`} stroke={C.edge} strokeWidth={1.25} />
+        <L x={780} y={524} a="end" soft>
+          Few of its workers make the trip:
+        </L>
+        <L x={780} y={544} a="end" soft>
+          its county is left outside
+        </L>
       </g>
       <g opacity={outline ? 0 : 1}>
         <L x={20} y={40} soft>
-          The arrows are the daily trip to work
+          Each figure on a road is a worker on the way in
         </L>
       </g>
+      {/* what the strip over each place says */}
+      <Person x={30} base={562} h={17} tone="teal" />
+      <L x={46} y={560} soft>
+        Travels to the core
+      </L>
+      <Person x={30} base={586} h={17} ghost ground={C.white} />
+      <L x={46} y={584} soft>
+        Works elsewhere from the core
+      </L>
     </Stage>
   );
 }

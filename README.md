@@ -130,6 +130,27 @@ rule each one borrows).
   `engines.tsx`, `letters.tsx`, `icons.tsx`) and 29 small pictures (`sprites/`, plain files
   listed in `sprites.ts`).
 
+  **Metro area and Admin area are drawn from one detailed scene** (`figures/region.tsx`, since
+  2026-12-11): a region seen from above and to one side, as a model on a table. Its ground is
+  vector on an isometric grid (nine counties as tiles, a river, roads, fields); on it stand
+  sixteen pictures of building clusters (`sprites/region/`: a downtown of towers, the city's
+  own neighbourhoods, six towns, a farther one, hamlets and woods), each rendered whole from
+  that same angle. Commuting is what moves in it: workers are the glossary's flat figures,
+  travelling the roads. In Metro area every place sends workers to the core, a strip over each
+  place shows how many of its workers make the trip against how many work elsewhere, and the
+  counties tied to the core are tinted and ringed by a line that steps along county lines; one
+  place sends almost no one and its county is left out. Admin area looks closer at the city's
+  own limits and at who crosses them each morning: people who live outside and come in, people
+  who live inside and leave, people who live and work inside. The scroll explainer's stage
+  uses the same scene, the line and the limits coming on step by step. The figures stand
+  still under prefers-reduced-motion.
+
+  **The Complexity term is drawn the same way** (since 2026-12-14): rendered models on a vector
+  ground, seen from that same angle (`figures/iso.tsx`, eight more pictures in `sprites/iso/`).
+  What It Takes is a large toaster on a stand with what building one takes round it, each with
+  the few people who hold it; in Letters And Words the tiles have a thickness and sit on a
+  tray; Few Places Can puts six places, from a downtown to a few homes, over its board.
+
   They were reviewed on 2026-12-10 for whether each example was too abstract to help, and the
   weakest redrawn. **Complexity, the Complexity Outlook Index and Feasibility share one
   picture**, taken from the Growth Lab's Complexity Ladder explainer

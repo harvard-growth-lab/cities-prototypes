@@ -23,6 +23,16 @@ import { AdminIdea, MetroIdea, PeerLineup, PeerNearest, ProfileBars } from "./pl
    containers are larger and fewer; the closest peers are the nearest
    buildings on a map instead of ranked bars.
 
+   On 2026-12-14 every term was redrawn as rendered models on a vector
+   ground, the way the Metro area scene is (the user's call: "do a similar
+   quality revision for all illustrations + sketches for the rest of the
+   terms"), and then all of it was undone but the Complexity term's (her
+   next two calls). So Complexity alone stands on that kit (./iso.tsx):
+   the toaster large among what it takes, letter tiles with a thickness on
+   a tray (the `raised` board; the outlook's and Feasibility's tiles are
+   flat), six places as models over who does what. What it says and its
+   controls did not change.
+
    Three lists, by what a graphic is drawn from (the user's calls of
    2026-12-10). Which of them a card shows is the kind of graphic chosen on
    the card (./look.ts):

@@ -1,127 +1,157 @@
-import { useState } from "react";
-import { C, Fig, Head, Key, Read, Seg, Sprite, Svg, T, W, hot } from "./kit";
+import { useId, useState } from "react";
+import { C, Fig, Key, Read, Seg, Sprite, Svg, T, W, hot } from "./kit";
+import { RH, Region, ground, spot, type RegionPart } from "./region";
 import { Icon, type IconName } from "./icons";
 
-/* Places and People: the metro area, the peers, net migration, GDP per
-   capita. Each term opens on a general diagram in made-up numbers (a city
-   and the places round it, a line-up of metros, people moving in and out),
-   drawn with rendered buildings and figures; the real figures (the metro's
-   outline, its places' commuting, every US metro, Boston's yearly
-   migration) are the tabs after it. */
+/* Places and People: the metro area, the admin area, the peers and the
+   closest peers. Each is a general illustration, drawn with rendered
+   buildings and flat figures and no number: the metro and the admin area
+   from one detailed scene of a region and its commuters (./region.tsx,
+   since 2026-12-11), the peers as a line-up of metros and as the nearest
+   few on a map. */
 
 /* ---------- Metro area ---------- */
 
-/* A boundary is drawn the way one looks on a map, not as a circle (the user's call, 2026-12-10: "use a more
-   natural looking jagged boundary shape instead of circles"): long straight runs, a few square steps and a
-   stretch that wanders, as county lines and city limits do. Not an even zig-zag, which reads as a cloud. Each
-   is a list of corners, written by hand round what it has to hold. */
-export const boundary = (corners: readonly (readonly [number, number])[]) => "M" + corners.map(([x, y]) => `${x} ${y}`).join("L") + "Z";
-/** the metro's line: round the city and the five places tied to it, and clear of the sixth */
-const METRO_LINE = boundary([
-  [40, 58], [40, 40], [70, 40], [70, 26], [118, 26], [126, 18], [168, 18], [176, 30], [206, 24], [222, 34], [258, 34], [258, 56],
-  [270, 62], [264, 84], [274, 100], [266, 118], [266, 150], [244, 150], [244, 172], [196, 172], [186, 182], [128, 182], [120, 174],
-  [92, 178], [80, 166], [50, 166], [50, 146], [32, 140], [36, 118], [24, 104], [30, 84], [26, 70],
-]);
-/** the city's own limits, round its buildings */
-const CITY_LINE = boundary([
-  [120, 80], [120, 66], [140, 66], [146, 60], [170, 60], [178, 70], [188, 74], [188, 96], [180, 104], [190, 112], [186, 130], [166, 130],
-  [160, 138], [134, 138], [128, 128], [112, 124], [116, 104], [108, 96], [112, 82],
-]);
-const CITY: [number, number] = [150, 98];
-const SUBURBS: [number, number][] = [[80, 62], [58, 118], [122, 158], [212, 150], [234, 74]];
-const FAR: [number, number] = [312, 100];
-type MetroPart = "city" | "suburb" | "far";
+/* Both terms are drawn from one scene (./region.tsx, 2026-12-11): a piece of country seen from above and to one
+   side, with its counties, a river, the roads, a city of towers and the places round it, and workers travelling
+   the roads. This file gives the scene its words. */
+
+type MetroPart = Extract<RegionPart, "core" | "a" | "b" | "c" | "d" | "e" | "f" | "far">;
+const MOST = "Most of its workers travel to the core each day: its county is part of the metro area.";
+const MANY = "Many of its workers travel to the core each day: its county is part of the metro area.";
+const SOME = "Fewer of its workers make the trip, but enough of them: its county is part of the metro area.";
 const METRO_SAYS: Record<MetroPart, string> = {
-  city: "The city at the core: where most of the area’s jobs are.",
-  suburb: "A place in the metro area: enough of its workers make the daily trip into the city.",
-  far: "Too few of its workers commute to the city: it is left outside the metro area.",
+  core: "The core: where most of the area’s jobs are, and where the roads lead each morning.",
+  a: SOME,
+  b: MANY,
+  c: MOST,
+  d: MANY,
+  e: MOST,
+  f: SOME,
+  far: "Nearly all of its workers work elsewhere, and few travel to the core: its county is left outside the metro area.",
 };
-/** The drawing: a city, the places whose workers commute to it, and the line drawn round them all. `at` and
- *  `setAt` make its parts say what they are under the pointer. `outline` draws the metro's line and names the
- *  place left outside it; `proper` rings the city itself, a small part of the whole (a scroll explainer turns
- *  the two on step by step). */
+export const METRO_KEY = [
+  [C.teal, "Travels to the core"],
+  [C.edge, "Works elsewhere from the core", "hollow"],
+] as const;
+
+/** The metro area's drawing. `at` and `setAt` make its places say what they are under the pointer. `outline`
+ *  draws the metro's tint and line and names the place left outside; `strips` shows, over each place, how many
+ *  of its workers make the trip; `proper` draws the city's own limits, a small part of the whole (a scroll
+ *  explainer turns the three on step by step). */
 export function MetroDrawing({
   at = null,
   setAt,
   outline = true,
+  strips = true,
   proper = false,
-  properName = "The city proper",
 }: {
   at?: MetroPart | null;
   setAt?: (v: MetroPart | null) => void;
   outline?: boolean;
+  strips?: boolean;
   proper?: boolean;
-  /** what the ringed city is called */
-  properName?: string;
 }) {
-  const say = (part: MetroPart) => (setAt ? { ...hot(setAt, part), "aria-label": METRO_SAYS[part] } : {});
+  const core = spot("core");
+  const far = spot("far");
   const o = outline ? 1 : 0;
   return (
-    <Svg h={184} label="A city with five places round it whose workers commute in, all inside one irregular boundary, the metro area; a sixth place, too far to commute, is outside it">
-      <path d={METRO_LINE} fill={C.tint} stroke={C.edge} strokeWidth={1.5} strokeDasharray="5 4" strokeLinejoin="round" opacity={o} />
-      {SUBURBS.map(([x, y], i) => {
-        const a = Math.atan2(CITY[1] - y, CITY[0] - x);
-        const [x1, y1] = [x + Math.cos(a) * 20, y + Math.sin(a) * 20];
-        const [x2, y2] = [CITY[0] - Math.cos(a) * 40, CITY[1] - Math.sin(a) * 40];
-        return (
-          <g key={i} {...say("suburb")}>
-            <path d={`M${x1} ${y1}L${x2} ${y2}`} stroke={at === "suburb" ? C.orange : C.soft} strokeWidth={1.5} strokeDasharray="4 4" strokeLinecap="round" />
-            <Head x={x2} y={y2} deg={(a * 180) / Math.PI} size={4.5} color={at === "suburb" ? C.orange : C.soft} />
-            <circle cx={x} cy={y} r={18} fill="transparent" />
-            <Sprite name={i % 2 ? "cottage" : "house"} x={x} base={y + 12} h={26} w={30} />
-          </g>
-        );
-      })}
-      <path d={CITY_LINE} fill={C.white} stroke={C.teal} strokeWidth={1.1} strokeLinejoin="round" opacity={proper ? 1 : 0} />
-      <g {...say("city")}>
-        <circle cx={CITY[0]} cy={CITY[1]} r={34} fill="transparent" />
-        <Sprite name="tower" x={CITY[0] - 19} base={CITY[1] + 9} h={38} />
-        <Sprite name="office" x={CITY[0] + 19} base={CITY[1] + 13} h={40} />
-        <Sprite name="office" x={CITY[0] - 2} base={CITY[1] + 29} h={50} />
-      </g>
-      <T x={CITY[0]} y={CITY[1] - 46} a="middle" b halo={outline ? C.tint : C.ground}>
-        {proper ? properName : "The city"}
+    <Svg h={RH} label="A region seen from above: a city of towers on a river, six places round it and the roads between, with workers travelling in from each place. The counties whose workers make the trip are inside one stepped line, the metro area; a seventh place, which sends almost no one, is in a county outside it">
+      <Region
+        metro={o}
+        strips={strips ? 1 : 0}
+        limits={proper ? 1 : 0}
+        at={at}
+        mark={setAt ? (part) => ({ ...hot(setAt, part as MetroPart), "aria-label": METRO_SAYS[part as MetroPart] }) : undefined}
+      />
+      <T x={core.x + 4} y={core.top - 3} a="middle" b halo={C.tintDeep}>
+        {proper ? "The city proper" : "The core"}
       </T>
-      <g {...say("far")}>
-        <circle cx={FAR[0]} cy={FAR[1]} r={18} fill="transparent" />
-        <Sprite name="house" x={FAR[0]} base={FAR[1] + 12} h={26} w={30} />
-      </g>
       <g opacity={o}>
-        <T x={W} y={FAR[1] + 32} a="end" soft>
-          Too far:
-        </T>
-        <T x={W} y={FAR[1] + 48} a="end" soft>
-          not in it
-        </T>
         <T x={0} y={13} b>
           The metro area
         </T>
-        <path d="M46 18L52 40" stroke={C.edge} strokeWidth={1} />
+        <path d="M40 18L58 84" stroke={C.edge} strokeWidth={1} />
+        <path d={`M${far.x + 4} ${far.y + 14}L${far.x + 10} 196`} stroke={C.edge} strokeWidth={1} />
+        <T x={W} y={209} a="end" soft>
+          Few of its workers
+        </T>
+        <T x={W} y={224} a="end" soft>
+          make the trip:
+        </T>
+        <T x={W} y={239} a="end" soft>
+          left outside
+        </T>
       </g>
     </Svg>
   );
 }
 
-/** the idea of it: a city, the places whose workers commute to it, and the line drawn round them all */
+/** the idea of it: a city, the places whose workers travel to it, and the line drawn round their counties */
 export function MetroIdea() {
   const [at, setAt] = useState<MetroPart | null>(null);
   return (
     <Fig>
       <MetroDrawing at={at} setAt={setAt} />
-      <Read>{at ? METRO_SAYS[at] : "A metro area is drawn round a city and every place tied to it by the daily trip to work. The arrows are commuters."}</Read>
+      <Key items={METRO_KEY} />
+      <Read>{at ? METRO_SAYS[at] : "Each morning workers travel to the core from the places round it. A metro area is the core’s county and every county tied to it by that trip."}</Read>
     </Fig>
   );
 }
 
 /* ---------- Admin area ---------- */
 
-/** the admin area is the city inside its own limits: the same drawing, with the city proper ringed */
+type AdminPart = Extract<RegionPart, "in" | "out" | "within">;
+const ADMIN_SAYS: Record<AdminPart, string> = {
+  in: "They live outside the city and come in to work: they hold jobs located in the admin area without living there.",
+  within: "They live and work inside the city’s limits: counted there both as residents and as workers.",
+  out: "They live in the city and leave it to work: its residents, employed somewhere else in the metro area.",
+};
+const ADMIN_KEY = [
+  [C.teal, "Lives in the city"],
+  [C.orange, "Lives outside it"],
+] as const;
+/** the admin drawing looks closer: this many times the scene's own size, about the city */
+const ZOOM = 1.72;
+const AH = 232;
+const LOOK_AT = [160, 131] as const;
+/** a point of the scene, where the admin drawing shows it */
+const near = (x: number, y: number) => [W / 2 + (x - LOOK_AT[0]) * ZOOM, AH / 2 + (y - LOOK_AT[1]) * ZOOM] as const;
+
+/** the admin area is the city inside its own limits: the same scene seen closer, the limits drawn, and on the
+ *  roads the people who cross that line each morning and the ones who stay inside it */
 export function AdminIdea() {
-  const [at, setAt] = useState<MetroPart | null>(null);
+  const [at, setAt] = useState<AdminPart | null>(null);
+  const soft = useId();
+  const [ox, oy] = near(0, 0);
+  const core = spot("core");
+  const top = near(core.x, core.top);
+  /* beside a road in from the west, and beside the road out to the south */
+  const into = near(...ground(-7.0, 2.6));
+  const out = near(...ground(6.4, 5.6));
   return (
     <Fig>
-      <MetroDrawing at={at} setAt={setAt} proper properName="The admin area" />
-      <Read>{at === "city" ? "The admin area: the city inside its own limits, under one local government." : at ? METRO_SAYS[at] : "The admin area is the city inside its own limits, ringed here. The metro area is drawn round it and every place tied to it by the daily trip to work."}</Read>
+      <Svg h={AH} label="The same region seen closer: the city’s own limits drawn round its towers and neighbourhoods, a small part of the metro area. On the roads, people who live outside travel in to work, people who live in the city travel out, and others travel inside the limits">
+        <mask id={soft}>
+          <rect x={12} y={12} width={W - 24} height={AH - 24} rx={18} fill="#fff" style={{ filter: "blur(9px)" }} />
+        </mask>
+        <g mask={`url(#${soft})`}>
+          <g transform={`translate(${ox} ${oy}) scale(${ZOOM})`}>
+            <Region limits={1} strips={0} roads="cross" at={at} thin={0.8} mark={(part) => ({ ...hot(setAt, part as AdminPart), "aria-label": ADMIN_SAYS[part as AdminPart] })} />
+          </g>
+        </g>
+        <T x={top[0] + 6} y={top[1] - 6} a="middle" b halo={C.tintDeep}>
+          The admin area
+        </T>
+        <T x={into[0]} y={into[1]} a="middle" halo={C.tintDeep}>
+          In to work
+        </T>
+        <T x={out[0]} y={out[1]} halo={C.white}>
+          Out to work
+        </T>
+      </Svg>
+      <Key items={ADMIN_KEY} />
+      <Read>{at ? ADMIN_SAYS[at] : "Each morning people cross the city’s limits both ways, and others live and work inside them. The admin area counts only what is inside the line."}</Read>
     </Fig>
   );
 }
@@ -190,18 +220,21 @@ export function PeerLineup() {
 
 /* ---------- Closest peers ---------- */
 
-const MATCH: Record<"admins" | "metros", { rows: [IconName, string][]; here: number[]; peer: number[]; other: number[] }> = {
+/* `close`: what the place that is not a peer is close on, as its bars have it */
+const MATCH: Record<"admins" | "metros", { rows: [IconName, string][]; here: number[]; peer: number[]; other: number[]; close: string }> = {
   admins: {
     rows: [["person", "Population"], ["skyline", "Density"], ["house", "Home value"], ["pie", "Share of the metro"], ["pin", "Distance to core"]],
     here: [0.55, 0.7, 0.8, 0.35, 0.3],
     peer: [0.5, 0.74, 0.76, 0.38, 0.33],
     other: [0.56, 0.3, 0.4, 0.36, 0.85],
+    close: "population and share of the metro",
   },
   metros: {
     rows: [["person", "Population"], ["skyline", "Density"], ["coin", "Pay"], ["house", "Home value"]],
     here: [0.6, 0.5, 0.75, 0.7],
     peer: [0.64, 0.47, 0.72, 0.74],
     other: [0.62, 0.52, 0.4, 0.3],
+    close: "population and density",
   },
 };
 /** what "matched" means: a close peer sits beside the place on every measure, not on one */
@@ -250,7 +283,7 @@ export function ProfileBars() {
           );
         })}
       </Svg>
-      <Read>The mark on each bar is this place’s own value. The peer is close to it on every measure; the other place matches on population alone.</Read>
+      <Read>The mark on each bar is this place’s own value. The peer is close to it on every measure; the other place is close only on {m.close}.</Read>
     </Fig>
   );
 }

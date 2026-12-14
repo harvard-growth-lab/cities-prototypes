@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { C, Fig, Key, Read, Seg, Sprite, Svg, T, W, stick } from "./kit";
+import { C, Fig, Key, People, Read, Seg, Svg, T, W, stick } from "./kit";
+import { Disc, Pic, type IsoName } from "./iso";
 import { Chip, NODES, Network, isComplex, listed, withinReach, type NodeLook } from "./engines";
 import { Crowd, InHand, RACKS, WORDS, cap, inHand, isLong, spells, type CrowdRow } from "./letters";
 
@@ -18,26 +19,53 @@ import { Crowd, InHand, RACKS, WORDS, cap, inHand, isLong, spells, type CrowdRow
 /** what building one toaster takes, as the explainer lists it */
 const TAKES = ["Sheet-metal stamping", "Resistance wire", "Heat-proof plastics", "Timers and thermostats", "Safety testing", "Global logistics"];
 
-/** one everyday product, and the kinds of know-how it takes */
+/* each kind of know-how as a thing that stands for it (a rendered object, or a drawn coil where there is none),
+   its words in two lines, and where it stands round the toaster: three to the left, three to the right */
+const KNOW: { pic?: IsoName; u?: number; at: [number, number]; left?: boolean }[] = [
+  { pic: "nut", u: 17, at: [112, 50], left: true },
+  { at: [88, 108], left: true },
+  { pic: "bucket", u: 17, at: [108, 166], left: true },
+  { pic: "alarm", u: 22, at: [228, 50] },
+  { pic: "multimeter", u: 21, at: [252, 108] },
+  { pic: "forklift", u: 17, at: [232, 166] },
+];
+const TAKES_2 = TAKES.map((t) => {
+  const cut = t.lastIndexOf(" ", t.indexOf(" and ") > 0 ? t.indexOf(" and ") + 4 : t.length);
+  return [t.slice(0, cut), t.slice(cut + 1)];
+});
+/** a heating coil, for the know-how that has no object: a wire wound in loops, its middle at (x, y) */
+const coil = (x: number, y: number) => Array.from({ length: 5 }, (_, i) => `M${x - 8.5 + i * 3.4} ${y + 5}a2.6 6 0 1 1 3.4 0`).join("") + `M${x - 12} ${y + 5}h3.5M${x + 8.5} ${y + 5}h3.5`;
+
+/** one everyday product, and the kinds of know-how it takes: the toaster large on a stand, and round it what
+ *  building one takes, each with the few people who hold it */
 export function ToasterDrawing() {
+  const [tx, ty] = [170, 122];
   return (
-    <Svg h={146} label={`A toaster, and what building one takes: ${TAKES.join(", ").toLowerCase()}`}>
-      <T x={0} y={13} b>
+    <Svg h={196} label={`A toaster, and what building one takes: ${TAKES.join(", ").toLowerCase()}; each is held by a team of people`}>
+      <T x={170} y={13} a="middle" b>
         One toaster takes all of this
       </T>
-      {TAKES.map((name, i) => {
-        const y = 36 + i * 20;
+      {KNOW.map((k, i) => (
+        <path key={i} d={`M${tx + (k.left ? -34 : 34)} ${ty - 14 + (k.at[1] - 108) * 0.22}L${k.at[0] + (k.left ? 13 : -13)} ${k.at[1] - 4}`} stroke={C.edge} strokeWidth={1} />
+      ))}
+      <Disc x={tx} y={ty + 4} r={62} t={4} top={C.tealSoft} side={C.teal} />
+      <Pic name="toaster" x={tx + 2} y={ty + 6} u={92} />
+      {KNOW.map((k, i) => {
+        const [x, y] = k.at;
+        const tx2 = x + (k.left ? -19 : 19);
         return (
-          <g key={name}>
-            <path d={`M100 ${84 + (y - 86) * 0.35}L141 ${y - 4}`} stroke={C.edge} strokeWidth={1} fill="none" />
-            <circle cx={143} cy={y - 4} r={2.5} fill={C.teal} />
-            <T x={151} y={y}>
-              {name}
-            </T>
+          <g key={i}>
+            <Disc x={x} y={y} r={14} t={2.5} top={C.white} side={C.mark} edge={C.mark} edgeW={1} />
+            {k.pic ? <Pic name={k.pic} x={x} y={y + 2} u={k.u!} /> : <path d={coil(x, y - 6)} fill="none" stroke={C.teal} strokeWidth={1.6} strokeLinecap="round" />}
+            {TAKES_2[i].map((line, n) => (
+              <T key={n} x={tx2} y={y - 12 + n * 15} a={k.left ? "end" : "start"}>
+                {line}
+              </T>
+            ))}
+            <People x={k.left ? tx2 - 22 : tx2 + 3.5} y={y + 20} n={3} dx={9.2} k={0.66} color={C.tealMid} />
           </g>
         );
       })}
-      <Sprite name="toaster" x={56} base={116} h={64} />
     </Svg>
   );
 }

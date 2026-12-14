@@ -3,6 +3,7 @@ import { C, Fig, Key, Read, Seg, Sprite, Svg, T, W, press, stick } from "./kit";
 import { Icon, type IconName } from "./icons";
 import type { SpriteName } from "./sprites";
 import { listed } from "./engines";
+import { FLAT, Lot, Pic, type IsoName } from "./iso";
 
 /* Know-how as letters, products as words (2026-12-10, the user's call on
    the complexity terms: "can directly pull from this page more", the
@@ -82,17 +83,27 @@ export const PLACES: readonly Rack[] = [RACKS.all, rack("CORNSAPFKLMBTE"), rack(
 
 /* ---------- a tile ---------- */
 
+/** how far a held tile's side shows under it, as a share of the tile; and the side of a solid tile */
+const TILE_SIDE = 0.13;
+const TEAL_DEEP = "color-mix(in srgb, var(--teal) 62%, black)";
+
 /** how a tile stands: held and in use (solid), held in a word not yet spelled (pale), missing (hollow), or the
  *  one letter a word still lacks (ringed in the accent) */
 export type TileLook = "on" | "part" | "miss" | "next";
 
 /** one letter tile, its corner at (x, y). `fs` sets the letter's size in the drawing's own units, for a scene
  *  whose tiles are drawn large; without it the letter is a word like any other, at the site's floor. */
-export function Tile({ x, y, s = 16, ch, look, fs }: { x: number; y: number; s?: number; ch: string; look: TileLook; fs?: number }) {
+export function Tile({ x, y, s = 16, ch, look, fs, raised }: { x: number; y: number; s?: number; ch: string; look: TileLook; fs?: number; raised?: boolean }) {
   const edge = look === "miss" ? { stroke: C.edge, strokeWidth: Math.max(1, s / 18), strokeDasharray: `${s / 6.4} ${s / 8}` } : look === "next" ? { stroke: C.orange, strokeWidth: Math.max(1.75, s / 10) } : {};
+  /* `raised`: a tile that is held is a thing with a thickness, its side showing under it a shade darker (the side
+     is the tile's own edge, not a shadow); a missing tile is an empty place and stays flat. The Complexity term's
+     own drawings only (2026-12-14): the outlook's and Feasibility's tiles, and the wide stage's, are flat. */
+  const held = raised && (look === "on" || look === "part");
+  const d = s * TILE_SIDE;
   /* data-solid: a held tile stays solid in the Sketch style, where a hatch would run through its letter */
   return (
     <g data-solid={look === "on" ? "" : undefined}>
+      {held && <rect x={x} y={y + d} width={s} height={s} rx={s * 0.17} fill={look === "on" ? TEAL_DEEP : C.tealMid} />}
       <rect x={x} y={y} width={s} height={s} rx={s * 0.17} fill={look === "on" ? C.teal : look === "part" ? C.tealSoft : C.white} {...edge} />
       <text x={x + s / 2} y={y + s / 2} dy="0.35em" textAnchor="middle" fontWeight={600} fontSize={fs} fill={look === "on" ? C.white : look === "miss" ? C.soft : C.ink}>
         {ch}
@@ -130,24 +141,42 @@ export const reachLook = (w: Word, held: Rack, near = true, count = true): WordL
 
 /* ---------- the board: a rack, and the nine words in two columns ---------- */
 
-const RACK_S = 18;
-/* fifteen tiles from edge to edge of the drawing */
-const RACK_P = (W - RACK_S) / (LETTERS.length - 1);
 const S = 16;
 const P = 18;
 const COL = [0, 128];
-const HEAD = 64;
-const ROW0 = 76;
-const ROWH = 26;
-export const BOARD_H = ROW0 + 4 * ROWH + S + 4;
+/* Two layouts. The plain one: fifteen rack tiles from edge to edge of the drawing. The raised one (the Complexity
+   term's, 2026-12-14): the tiles have a thickness and stand on a tray that reaches from edge to edge, and the
+   rows sit a little lower to make room. */
+interface BoardLayout {
+  /** a rack tile's size, and how far in from the tray's edge the first stands */
+  rs: number;
+  inset: number;
+  /** where the columns' heads and the first row of words stand, and the step between rows */
+  head: number;
+  row0: number;
+  rowh: number;
+}
+const PLAIN: BoardLayout = { rs: 18, inset: 0, head: 64, row0: 76, rowh: 26 };
+const RAISED: BoardLayout = { rs: 17.5, inset: 4.5, head: 68, row0: 80, rowh: 27 };
+const boardH = (L: BoardLayout) => L.row0 + 4 * L.rowh + S + 4;
+export const BOARD_H = boardH(PLAIN);
 
 /** a rack of the fifteen letters across the drawing: held ones solid. With `onToggle` each is pressed in or out. */
-function RackRow({ held, onToggle, y = 22 }: { held: Rack; onToggle?: (ch: string) => void; y?: number }) {
+function RackRow({ held, onToggle, y = 22, raised }: { held: Rack; onToggle?: (ch: string) => void; y?: number; raised?: boolean }) {
+  const L = raised ? RAISED : PLAIN;
+  const pitch = (W - 2 * L.inset - L.rs) / (LETTERS.length - 1);
   return (
     <>
+      {/* the tray the tiles stand in: a board with a lip along its foot */}
+      {raised && (
+        <>
+          <rect x={0} y={y - 4} width={W} height={L.rs + 12} rx={5} fill={C.mark} />
+          <rect x={0} y={y - 4} width={W} height={L.rs + 8.5} rx={5} fill={C.tintDeep} />
+        </>
+      )}
       {LETTERS.map((ch, i) => {
         const on = held.has(ch);
-        const tile = <Tile x={i * RACK_P} y={y} s={RACK_S} ch={ch} look={on ? "on" : "miss"} />;
+        const tile = <Tile x={L.inset + i * pitch} y={y} s={L.rs} ch={ch} look={on ? "on" : "miss"} raised={raised} />;
         return onToggle ? (
           <g key={ch} {...press(() => onToggle(ch))} aria-pressed={on} aria-label={`Letter ${ch}: ${on ? "held" : "not held"}`}>
             {tile}
@@ -160,13 +189,13 @@ function RackRow({ held, onToggle, y = 22 }: { held: Rack; onToggle?: (ch: strin
   );
 }
 
-function WordRow({ word, x, y, look }: { word: Word; x: number; y: number; look: WordLook }) {
+function WordRow({ word, x, y, look, raised }: { word: Word; x: number; y: number; look: WordLook; raised?: boolean }) {
   const n = word.w.length;
   return (
     <g opacity={look.dim ? 0.45 : 1}>
-      <Sprite name={word.key} x={x + 13} base={y + S + 2} h={S + 8} w={26} ghost={look.ghost} />
+      {raised ? <Sprite name={word.key} x={x + 13} base={y + S + 3} h={S + 10} w={27} ghost={look.ghost} /> : <Sprite name={word.key} x={x + 13} base={y + S + 2} h={S + 8} w={26} ghost={look.ghost} />}
       {[...word.w].map((ch, i) => (
-        <Tile key={i} x={x + 32 + i * P} y={y} s={S} ch={ch} look={look.tile(ch)} />
+        <Tile key={i} x={x + 32 + i * P} y={y} s={S} ch={ch} look={look.tile(ch)} raised={raised} />
       ))}
       <rect x={x + 28} y={y - 4} width={n * P - 2 + 8} height={S + 8} rx={5} fill="none" stroke={C.orange} strokeWidth={1.75} opacity={look.ring ? 1 : 0} />
     </g>
@@ -182,6 +211,7 @@ export function Board({
   over,
   note,
   heads = ["Short words: simple", "Long words: complex"],
+  raised,
 }: {
   label: string;
   held: Rack;
@@ -193,22 +223,25 @@ export function Board({
   /** a word or two at the rack's right: what the drawing comes to */
   note?: ReactNode;
   heads?: readonly [string, string];
+  /** tiles with a thickness on a tray: the Complexity term's own board */
+  raised?: boolean;
 }) {
   const cols = [WORDS.filter((w) => !isLong(w)), WORDS.filter(isLong)];
+  const L = raised ? RAISED : PLAIN;
   return (
-    <Svg h={BOARD_H} label={label}>
+    <Svg h={boardH(L)} label={label}>
       <T x={0} y={13} soft>
         {over}
       </T>
       {note}
-      <RackRow held={held} onToggle={onToggle} />
+      <RackRow held={held} onToggle={onToggle} raised={raised} />
       {cols.map((list, c) => (
         <g key={c}>
-          <T x={COL[c]} y={HEAD} soft>
+          <T x={COL[c]} y={L.head} soft>
             {heads[c]}
           </T>
           {list.map((w, r) => (
-            <WordRow key={w.w} word={w} x={COL[c]} y={ROW0 + r * ROWH} look={look(w)} />
+            <WordRow key={w.w} word={w} x={COL[c]} y={L.row0 + r * L.rowh} look={look(w)} raised={raised} />
           ))}
         </g>
       ))}
@@ -246,6 +279,7 @@ export function LetterGame() {
         onToggle={toggle}
         look={(w) => madeLook(w, held)}
         over="A place’s know-how, as letters: press one"
+        raised
       />
       <Read>
         {!made.length
@@ -262,7 +296,7 @@ export function LetterGame() {
 
 const CANDIDATES = ["ROBOT", "CLOCK", "FORKLIFT"].map(wordOf);
 const IN_PLACE = ["most of it in place", "about half", "little of it"];
-export const IN_HAND_H = ROW0 + 2 * 34 + 18 + 4;
+export const IN_HAND_H = PLAIN.row0 + 2 * 34 + 18 + 4;
 
 /** A place's rack and three products it could take up: the tiles of each that the place already holds are
  *  solid. `notes` are the words at each row's right. */
@@ -274,11 +308,11 @@ export function InHand({ notes = IN_PLACE, next }: { notes?: readonly (string | 
         What the place already knows how to do
       </T>
       <RackRow held={held} />
-      <T x={0} y={HEAD} soft>
+      <T x={0} y={PLAIN.head} soft>
         Three products it could take up
       </T>
       {CANDIDATES.map((word, i) => {
-        const y = ROW0 + i * 34;
+        const y = PLAIN.row0 + i * 34;
         return (
           <g key={word.w}>
             <Sprite name={word.key} x={14} base={y + 20} h={26} w={28} />
@@ -305,11 +339,19 @@ export interface CrowdRow {
   on: readonly boolean[];
 }
 const CROWD_X = 138;
-const CROWD_Y = 20;
+/** the room the places' models take over the board, and where its rows start */
+const CROWD_HEAD = 98;
+const CROWD_Y = CROWD_HEAD + 20;
 const CROWD_H = 22;
+/* six places from a downtown of towers to a few homes, as models on lots (./iso.tsx): the place that does
+   everything is the largest. Each is `a` across from its middle, in the models' units. */
+const CROWD_PLACES: readonly [IsoName, number][] = [["downtown", 4.4], ["city_l", 3.3], ["city_a", 2.6], ["blocks_a", 2.2], ["town_e", 2.3], ["hamlet_b", 1.8]];
+const CROWD_U = 6.5;
 
-/** Each row a thing (a kind of work, a product) and, across, the places that do it as buildings: a faint one is
- *  a place that does not. The rows run from what is done almost everywhere to what few places can do. */
+/** Each row a thing (a kind of work, a product) and, across, six places: a solid tile is a place that does it, an
+ *  empty one a place that does not. The rows run from what is done almost everywhere to what few places can do.
+ *  Over the board the places stand as models, and the ones that do the row being read stay lit (2026-12-14;
+ *  until then every cell was the same small tower, there or faint). */
 export function Crowd({
   label,
   what,
@@ -332,17 +374,29 @@ export function Crowd({
   const n = rows[0].on.length;
   const pitch = (W - CROWD_X) / n;
   const cx = (c: number) => CROWD_X + c * pitch + pitch / 2;
+  /* the lots step back and forth, as squares pack from this angle: the odd ones behind, so the largest place
+     stands at the front */
+  const cy = (c: number) => CROWD_HEAD - 7 - 2 * CROWD_PLACES[c][1] * 0.40825 * CROWD_U - (c % 2 ? pitch * FLAT * 0.9 : 0);
+  const does = (c: number) => (row == null ? col == null || col === c : rows[row].on[c]);
+  const order = [...CROWD_PLACES.keys()].sort((p, q) => cy(p) - cy(q));
+  const S = 15;
   return (
     <Svg h={CROWD_Y + rows.length * CROWD_H + 2} label={label}>
-      <T x={0} y={13} soft>
+      <rect x={col == null ? 0 : cx(col) - 13} y={CROWD_Y - 2} width={26} height={rows.length * CROWD_H + 4} rx={5} fill={C.tintDeep} opacity={col == null ? 0 : 1} />
+      {order.map((c) => (
+        <Lot key={c} x={cx(c)} y={cy(c)} u={CROWD_U} a={CROWD_PLACES[c][1]} t={2.5} top={does(c) ? C.tealSoft : C.tintDeep} side={does(c) ? C.teal : C.mark} />
+      ))}
+      {order.map((c) => (
+        <Pic key={c} name={CROWD_PLACES[c][0]} x={cx(c)} y={cy(c)} u={CROWD_U} opacity={does(c) ? 1 : 0.3} />
+      ))}
+      <T x={0} y={CROWD_HEAD + 13} soft>
         {what}
       </T>
-      <T x={CROWD_X - 4} y={13} a="end" soft>
+      <T x={CROWD_X - 4} y={CROWD_HEAD + 13} a="end" soft>
         {who}
       </T>
-      <rect x={col == null ? 0 : cx(col) - 13} y={CROWD_Y - 2} width={26} height={rows.length * CROWD_H + 4} rx={5} fill={C.tintDeep} opacity={col == null ? 0 : 1} />
       {rows[0].on.map((_, c) => (
-        <T key={c} x={cx(c)} y={13} a="middle" soft={col !== c} b={col === c}>
+        <T key={c} x={cx(c)} y={CROWD_HEAD + 13} a="middle" soft={col !== c} b={col === c}>
           {String.fromCharCode(65 + c)}
         </T>
       ))}
@@ -351,13 +405,22 @@ export function Crowd({
         return (
           <g key={r.name}>
             <rect x={0} y={y} width={W} height={CROWD_H} rx={4} fill={C.tint} opacity={row === i ? 1 : 0} />
-            {r.sprite ? <Sprite name={r.sprite} x={10} base={y + 18} h={15} w={18} /> : r.icon && <Icon name={r.icon} x={10} y={y + 11} size={14} color={C.soft} />}
-            <T x={24} y={y + 15.5} b={row === i}>
+            {r.sprite && <Sprite name={r.sprite} x={10} base={y + 18} h={15} w={18} />}
+            <T x={r.sprite ? 24 : 6} y={y + 15.5} b={row === i}>
               {r.name}
             </T>
-            {r.on.map((on, c) => (
-              <Sprite key={c} name="office" x={cx(c)} base={y + 20} h={18} ghost={!on} />
-            ))}
+            {r.on.map((on, c) =>
+              on ? (
+                /* data-solid: a solid tile stays solid in the Sketch style, where a hatch would run through its mark */
+                <g key={c} data-solid="">
+                  <rect x={cx(c) - S / 2} y={y + 5.5} width={S} height={S} rx={3} fill="color-mix(in srgb, var(--teal) 62%, black)" />
+                  <rect x={cx(c) - S / 2} y={y + 3.5} width={S} height={S} rx={3} fill={C.teal} />
+                  {r.icon && <Icon name={r.icon} x={cx(c)} y={y + 3.5 + S / 2} size={10.5} color={C.white} />}
+                </g>
+              ) : (
+                <rect key={c} x={cx(c) - S / 2} y={y + 4.5} width={S} height={S} rx={3} fill={C.white} stroke={C.edge} strokeWidth={1} strokeDasharray="2.4 2" opacity={0.75} />
+              ),
+            )}
             {onRow && <rect x={0} y={y} width={W} height={CROWD_H} fill="transparent" {...stick(onRow, i)} aria-label={`${r.name}: done in ${r.on.filter(Boolean).length} of ${n} places`} />}
           </g>
         );

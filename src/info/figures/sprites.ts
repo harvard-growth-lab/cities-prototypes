@@ -17,7 +17,16 @@
    The fork and the lamp are two of the pictures that script had rendered, taken back out of that ref as plain
    files on 2026-12-10 for the letter tiles' nine words (./letters.tsx).
 
-   The sizes are each picture's pixels, which a drawing needs to keep its proportions. */
+   The sizes are each picture's pixels, which a drawing needs to keep its proportions.
+
+   Sixteen more pictures are in ./sprites/region and are NOT listed here: the clusters of buildings and trees
+   the Metro area and Admin area scene stands on its ground (./region.tsx, 2026-12-11, which lists them with the
+   pixel each is placed by). They are the same Kenney kits, rendered a cluster at a time from an isometric angle.
+   Since that scene replaced the two terms' first drawings, no graphic places the house, the cottage or the tower
+   of this list; their files are still here.
+
+   Eight more are in ./sprites/iso and are listed in ./iso.tsx (2026-12-14): two cities and six objects the
+   Complexity term's illustrations stand on their ground, rendered from that same isometric angle. */
 
 const urls = import.meta.glob<string>("./sprites/*.webp", { eager: true, query: "?url", import: "default" });
 

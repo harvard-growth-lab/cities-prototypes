@@ -359,13 +359,16 @@ html[data-infopage] .cd-sv {
   display: none;
   width: 100%;
 }
+/* The wheel over the list scrolls the page (2026-12-14, the user's call: "allow user to scroll down on glossary
+   menu when their cursor is hovering over it"). A list taller than the window scrolls its own rows first and
+   then hands on to the page; it used to hold the wheel (overscroll-behavior: contain), so over a list that fit
+   the wheel did nothing. */
 .ip-term-list {
   display: flex;
   flex-direction: column;
   gap: 14px;
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
 }
 .ip-main .ip-term-list p {
   margin: 0 0 6px;
@@ -905,6 +908,39 @@ html[data-infopage] .cd-sv {
 .gf-sprite.is-pale.is-ghost image {
   opacity: 0.4;
   filter: grayscale(1) brightness(0.7) contrast(1.4);
+}
+/* a traveller on a road of the region (src/info/figures/region.tsx): a person carried along the road's own
+   path, a new one setting out as the last arrives. Where motion is off, or a browser cannot do it, each stands
+   at its own point of the road (--gr-at). */
+.gr-go {
+  offset-rotate: 0deg;
+  offset-distance: var(--gr-at, 50%);
+  animation: gr-go 10s linear infinite;
+}
+@keyframes gr-go {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  9%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gr-go {
+    animation: none;
+  }
+}
+/* a browser that cannot carry a mark along a path would stand every traveller on the scene's corner */
+@supports not (offset-path: path("M0 0L1 1")) {
+  .gr-go {
+    display: none;
+  }
 }
 /* a pictogram in a button or a list (src/info/figures/icons.tsx) */
 svg.gf-ic {
