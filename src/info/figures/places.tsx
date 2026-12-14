@@ -20,7 +20,7 @@ type MetroPart = Extract<RegionPart, "core" | "a" | "b" | "c" | "d" | "e" | "f" 
 const MOST = "Most of its workers travel to the core each day: its county is part of the metro area.";
 const MANY = "Many of its workers travel to the core each day: its county is part of the metro area.";
 const SOME = "Fewer of its workers make the trip, but enough of them: its county is part of the metro area.";
-const METRO_SAYS: Record<MetroPart, string> = {
+export const METRO_SAYS: Record<MetroPart, string> = {
   core: "The core: where most of the area’s jobs are, and where the roads lead each morning.",
   a: SOME,
   b: MANY,
@@ -102,12 +102,12 @@ export function MetroIdea() {
 /* ---------- Admin area ---------- */
 
 type AdminPart = Extract<RegionPart, "in" | "out" | "within">;
-const ADMIN_SAYS: Record<AdminPart, string> = {
+export const ADMIN_SAYS: Record<AdminPart, string> = {
   in: "They live outside the city and come in to work: they hold jobs located in the admin area without living there.",
   within: "They live and work inside the city’s limits: counted there both as residents and as workers.",
   out: "They live in the city and leave it to work: its residents, employed somewhere else in the metro area.",
 };
-const ADMIN_KEY = [
+export const ADMIN_KEY = [
   [C.teal, "Lives in the city"],
   [C.orange, "Lives outside it"],
 ] as const;
@@ -159,7 +159,7 @@ export function AdminIdea() {
 /* ---------- Peer metros ---------- */
 
 /* sizes and pay are only an order (small to large, lower to higher): the drawing names no figure */
-const LINEUP: { size: number; pay: 1 | 2 | 3; kind: "here" | "peer" | "other"; why: string }[] = [
+export const LINEUP: { size: number; pay: 1 | 2 | 3; kind: "here" | "peer" | "other"; why: string }[] = [
   { size: 0.04, pay: 1, kind: "other", why: "Far smaller, and lower paid: not a peer." },
   { size: 0.09, pay: 1, kind: "other", why: "Far smaller: not a peer." },
   { size: 0.23, pay: 1, kind: "other", why: "About the same size, but pay is far lower: not a peer." },
@@ -289,7 +289,7 @@ export function ProfileBars() {
 }
 
 /* how far each place stands from this one is only nearer or farther: the drawing names no figure */
-const NEAR: { at: [number, number]; peer?: boolean; why: string }[] = [
+export const NEAR: { at: [number, number]; peer?: boolean; why: string }[] = [
   { at: [-40, -16], peer: true, why: "Close on every measure at once: one of its closest peers." },
   { at: [40, -16], peer: true, why: "Close on every measure at once: one of its closest peers." },
   { at: [-28, 28], peer: true, why: "Close on every measure at once: one of its closest peers." },

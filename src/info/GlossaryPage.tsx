@@ -7,7 +7,7 @@ import { TermStory, hasStory } from "./TermStory";
 import { VariantPill } from "../components/VariantPill";
 import { KINDS, LAYOUTS, hasLogos, readKind, readLayout, writeKind, writeLayout, type Kind, type LayoutId } from "./figures/look";
 import { Sign } from "./figures/signs";
-import { CHART_FIGURES, CITY_FIGURES } from "./figures";
+import { CHART_FIGURES, CITY_FIGURES, PIXEL_FIGURES } from "./figures";
 import { IconSvg } from "./figures/icons";
 
 /* The Glossary as a page: a list of terms to filter, beside the one open
@@ -86,7 +86,7 @@ function Head() {
 /* ---------- the term browser ---------- */
 
 /** the kinds of graphic a term has: every term has its illustrations */
-const kindsOf = (t: Term) => KINDS.filter((k) => (k.id === "city" ? t.id in CITY_FIGURES : k.id === "chart" ? t.id in CHART_FIGURES : k.id === "story" ? hasStory(t) : true));
+const kindsOf = (t: Term) => KINDS.filter((k) => (k.id === "pixel" ? t.id in PIXEL_FIGURES : k.id === "city" ? t.id in CITY_FIGURES : k.id === "chart" ? t.id in CHART_FIGURES : k.id === "story" ? hasStory(t) : true));
 
 function Browser({
   here,

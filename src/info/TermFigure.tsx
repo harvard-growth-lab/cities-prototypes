@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { CHART_FIGURES, CITY_FIGURES, FIGURES, type FigureOption } from "./figures";
+import { CHART_FIGURES, CITY_FIGURES, FIGURES, PIXEL_FIGURES, type FigureOption } from "./figures";
 import { useFrameScale } from "./figures/kit";
 import type { Kind } from "./figures/look";
 
@@ -30,7 +30,7 @@ function Notes({ opt }: { opt: FigureOption }) {
 /** `kind`: which of the term's graphics the card shows (./figures/look.ts). A term has one graphic with a city
  *  menu and one chart, and one or two illustrations, which the frame's tabs switch between. */
 export function TermFigure({ termId, kind = "idea" }: { termId: string; kind?: Kind }) {
-  const own = kind === "city" ? CITY_FIGURES[termId] : kind === "chart" ? CHART_FIGURES[termId] : undefined;
+  const own = kind === "pixel" ? PIXEL_FIGURES[termId] : kind === "city" ? CITY_FIGURES[termId] : kind === "chart" ? CHART_FIGURES[termId] : undefined;
   const options = own ? [own] : FIGURES[termId];
   const [picked, setPicked] = useState<Record<string, string>>({});
   const frame = useRef<HTMLElement>(null);

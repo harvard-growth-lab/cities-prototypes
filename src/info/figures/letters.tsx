@@ -250,7 +250,7 @@ export function Board({
 
 /* ---------- Complexity: the rack to press ---------- */
 
-const PRESETS = [
+export const PRESETS = [
   ["few", "A Few Letters"],
   ["more", "More"],
   ["all", "Every Letter"],
@@ -293,8 +293,8 @@ export function LetterGame() {
 
 /* ---------- Feasibility: the letters already in hand ---------- */
 
-const CANDIDATES = ["ROBOT", "CLOCK", "FORKLIFT"].map(wordOf);
-const IN_PLACE = ["most of it in place", "about half", "little of it"];
+export const CANDIDATES = ["ROBOT", "CLOCK", "FORKLIFT"].map(wordOf);
+export const IN_PLACE = ["most of it in place", "about half", "little of it"];
 export const IN_HAND_H = PLAIN.row0 + 2 * 34 + 18 + 4;
 
 /** A place's rack and three products it could take up: the tiles of each that the place already holds are

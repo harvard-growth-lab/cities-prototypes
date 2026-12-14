@@ -942,6 +942,34 @@ html[data-infopage] .cd-sv {
     display: none;
   }
 }
+/* a pixel drawing (src/info/figures/pixel/PixelStage.tsx): a small grid of pixels as wide as the panel, with
+   the site's own type laid over it. The grid is enlarged by a whole number with hard edges before it gets
+   here, and eased down to the panel's width, so every pixel is one size. The words stay at 13px whatever the
+   grid's size: --gp-k is how many of the page's pixels one of the grid's takes. */
+.gp {
+  position: relative;
+  width: 100%;
+}
+.gp canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.gp-over {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  font-size: calc(13px / var(--gp-k, 1.5));
+}
+.gp-over [tabindex] {
+  outline: none;
+}
+.gp-over [tabindex]:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+}
 /* a pictogram in a button or a list (src/info/figures/icons.tsx) */
 svg.gf-ic {
   display: block;

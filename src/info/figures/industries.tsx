@@ -18,7 +18,7 @@ import { Icon, type IconName } from "./icons";
    NAICS's own (US Census Bureau), checked against main's industry table (industries-2024.js) and its list of
    2-digit sectors; a title loses its brackets ("Drinking Places (Alcoholic Beverages)") and nothing else.
    Sector 72 because its businesses need no explaining and its code is one number, not a range (31–33). */
-const SHOPS: { icon: IconName; name: string; code: string }[] = [
+export const SHOPS: { icon: IconName; name: string; code: string }[] = [
   { icon: "fork", name: "Restaurant", code: "722511" },
   { icon: "burger", name: "Fast food", code: "722513" },
   { icon: "cup", name: "Coffee shop", code: "722515" },
@@ -27,7 +27,7 @@ const SHOPS: { icon: IconName; name: string; code: string }[] = [
   { icon: "cross", name: "Hospital", code: "622110" },
 ];
 /* what NAICS calls each code's first two, four and six digits, cut into lines by hand */
-const TITLES: Record<string, string[]> = {
+export const TITLES: Record<string, string[]> = {
   "72": ["Accommodation and", "food services"],
   "62": ["Health care and", "social assistance"],
   "7225": ["Restaurants and", "other eating places"],
@@ -41,11 +41,11 @@ const TITLES: Record<string, string[]> = {
   "721110": ["Hotels and motels"],
   "622110": ["General medical and", "surgical hospitals"],
 };
-const DIGITS = [2, 4, 6] as const;
-type Digits = (typeof DIGITS)[number];
+export const DIGITS = [2, 4, 6] as const;
+export type Digits = (typeof DIGITS)[number];
 /* the counts are the classification's (20 sectors) and the reference tool's own words (about 1,000 industries);
    the middle level's count changes with the NAICS edition and is left out */
-const LEVELS: Record<Digits, { label: string; head: string; read: string }> = {
+export const LEVELS: Record<Digits, { label: string; head: string; read: string }> = {
   2: { label: "2 Digits", head: "Sector", read: "Two digits sort every employer into one of 20 broad sectors. A coffee shop and a hotel fall in the same one; a hospital in another." },
   4: { label: "4 Digits", head: "Industry group", read: "Four digits split each sector into industry groups. Places to eat are still together, now apart from bars and hotels." },
   6: { label: "6 Digits", head: "Industry", read: "All six digits name one of about 1,000 detailed industries, the finest level. A restaurant, a fast-food counter and a coffee shop are each their own." },
@@ -57,7 +57,7 @@ const CODE_X = 102;
 const DIGIT = 13;
 const NAME_X = 190;
 /** the neighbouring businesses whose codes agree in their first n digits, as one group each */
-const groupsAt = (n: number) => {
+export const groupsAt = (n: number) => {
   const out: { code: string; from: number; rows: number }[] = [];
   SHOPS.forEach((s, i) => {
     const code = s.code.slice(0, n);
@@ -172,7 +172,7 @@ export function SpecializationIdea() {
    The wide stage's scene (./storiesWide.tsx) is laid out the same way. */
 const INSIDE: [number, number][] = [[142, 115], [198, 45], [198, 115], [142, 45], [170, 37], [170, 123]];
 const OUTSIDE: [number, number][] = [[322, 62], [18, 62], [296, 134], [44, 134], [298, 28], [42, 28], [322, 100], [18, 100]];
-const BUYERS: { tier: string; inside: number; outside: number; eg: string; sprite: SpriteName; read: string }[] = [
+export const BUYERS: { tier: string; inside: number; outside: number; eg: string; sprite: SpriteName; read: string }[] = [
   { tier: "Local", inside: 6, outside: 0, eg: "A restaurant", sprite: "shop", read: "Every buyer is already here: the money changes hands inside the metro." },
   { tier: "Partly traded", inside: 4, outside: 3, eg: "A hospital", sprite: "hospital", read: "Some of its buyers come from outside the metro: what they pay is new income arriving here." },
   { tier: "Traded", inside: 1, outside: 8, eg: "A software firm", sprite: "office", read: "Nearly all its buyers are outside the metro: what they pay is new income arriving here." },

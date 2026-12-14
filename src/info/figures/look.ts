@@ -15,6 +15,11 @@
         ("create several more sets of variations for these graphics,
         experimenting with the graphic's layout, styling, complexity",
         2026-12-09; of the eight sets tried, the user kept three).
+      - Pixel Art: one drawing a term as a small, dense grid of pixels,
+        a map drawn from above and to one side (./pixel; "for all terms
+        in glossary, add a pixel art variant that uses high density,
+        small pixel art (isometric if relevant i.e. depicting a map)",
+        2026-12-14). Painted in code: no data, no picture files.
       - Pick A City: a graphic with a city menu, on the six terms the
         tool measures for a place and the admin area (./city.tsx; "limit
         to a small list of example cities").
@@ -57,13 +62,14 @@
    Local snapshots of what was tried and removed are under the git refs
    refs/snapshots/glossary-*. */
 
-export type Kind = "idea" | "sketch" | "city" | "chart" | "story";
+export type Kind = "idea" | "sketch" | "pixel" | "city" | "chart" | "story";
 
 /** the kinds of graphic, in the order a card offers them; `param` is the kind's name in the address (they are
  *  the ids the sets had, so an old link still opens what it did) */
 export const KINDS = [
   { id: "idea", label: "Illustration", param: "" },
   { id: "sketch", label: "Sketch", param: "sketch" },
+  { id: "pixel", label: "Pixel Art", param: "pixel-art" },
   { id: "city", label: "Pick A City", param: "pick-a-city" },
   { id: "chart", label: "Data Chart", param: "data-charts" },
   { id: "story", label: "Scroll Explainer", param: "scroll-explainers" },

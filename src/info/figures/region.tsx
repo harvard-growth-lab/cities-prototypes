@@ -265,6 +265,9 @@ const LANES: Pt[][] = [
 ];
 const RIVER: Pt[] = [[-14.6, 2.6], [-11.6, 4.0], [-8.6, 4.6], [-6.4, 6.4], [-3.4, 7.3], [0.4, 6.9], [3.2, 7.2], [5.0, 8.8], [5.6, 11.6], [7.2, 14.4]];
 const RIVER_D = curve(RIVER.map(([x, z]) => iso(x, z)));
+/** the river's own colours: a water of the pictures' family, bluer than the site's teals so it is not a road
+ *  or a tinted county, and a darker bank */
+const WATER = { water: "#a4ccd6", bank: "#86b5c1" };
 
 /** one traveller, as the glossary draws a person, standing on a point of the road */
 const WALKER = personPath(0, -3.6, 0.68);
@@ -422,9 +425,11 @@ export function Region({ metro = 1, limits = 0, strips = 1, roads = "core", at =
       <clipPath id={land}>
         <path d={LAND_D} />
       </clipPath>
+      {/* water between two banks, with no line down its middle: with one (white dashes) it read as a road
+          (2026-12-14, the user's call: keep "the river styling to not look like a road") */}
       <g clipPath={`url(#${land})`}>
-        <path d={RIVER_D} fill="none" stroke={C.tealSoft} strokeWidth={4.6} strokeLinejoin="round" />
-        <path d={RIVER_D} fill="none" stroke={C.white} strokeWidth={0.6} strokeLinecap="round" strokeDasharray="2.5 8" opacity={0.75} />
+        <path d={RIVER_D} fill="none" stroke={WATER.bank} strokeWidth={5.7} strokeLinejoin="round" />
+        <path d={RIVER_D} fill="none" stroke={WATER.water} strokeWidth={4.6} strokeLinejoin="round" />
       </g>
       {/* the city's own limits */}
       <path d={LIMITS_D} fill={C.white} stroke={C.teal} strokeWidth={w(1.1)} strokeLinejoin="round" opacity={limits} />

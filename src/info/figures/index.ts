@@ -7,6 +7,9 @@ import { AlreadyInPlace, FeasibilityAxis, FewPlacesCan, OutlookNet, ToasterTakes
 import { LetterGame, OutlookLetters } from "./letters";
 import { RcaCalc, RcaScale, SixDigits, SpecializationIdea, TwoDigits, WhereBuyersAre } from "./industries";
 import { AdminIdea, MetroIdea, PeerLineup, PeerNearest, ProfileBars } from "./places";
+import { PxFeasible, PxLetters, PxOutlook } from "./pixel/complexity";
+import { PxRca, PxSixDigits, PxSpecial, PxTrade, PxTwoDigits } from "./pixel/industries";
+import { PxAdmin, PxMetro, PxNearest, PxPeers } from "./pixel/places";
 
 /* Every term's small graphics (2026-12-08, the user's call: "iterate over
    each term and do substantial experimentation with adding very small
@@ -33,8 +36,8 @@ import { AdminIdea, MetroIdea, PeerLineup, PeerNearest, ProfileBars } from "./pl
    flat), six places as models over who does what. What it says and its
    controls did not change.
 
-   Three lists, by what a graphic is drawn from (the user's calls of
-   2026-12-10). Which of them a card shows is the kind of graphic chosen on
+   Four lists, by what a graphic is drawn from (the user's calls of
+   2026-12-10, and of 2026-12-14 for the fourth). Which of them a card shows is the kind of graphic chosen on
    the card (./look.ts):
 
    - FIGURES: ILLUSTRATIONS, the "Illustration" and "Sketch" kinds. Drawn
@@ -50,7 +53,12 @@ import { AdminIdea, MetroIdea, PeerLineup, PeerNearest, ProfileBars } from "./pl
      industry levels, a chart of real figures (./charts.tsx,
      ./chartData.ts).
 
-   A fourth kind is not listed here: the "Scroll Explainer" kind's stepped
+   - PIXEL_FIGURES: the "Pixel Art" kind, for every term: one drawing as
+     a small dense grid of pixels, painted in code (./pixel). An
+     illustration like the first list's: no city named, no made-up figure,
+     no data read; it says what the term's illustration says.
+
+   A fifth kind is not listed here: the "Scroll Explainer" kind's stepped
    drawings (./stories.tsx), which take the place of a card's text and
    graphic instead of standing in this frame.
 
@@ -107,6 +115,24 @@ export const FIGURES: Record<string, FigureOption[]> = {
     { id: "letters", label: "Already In Place", caption: "Feasibility is how much of what a product takes is in place.", Body: AlreadyInPlace },
     { id: "axes", label: "On The Chart", caption: "Feasibility is one of the chart’s two axes; complexity is the other.", Body: FeasibilityAxis },
   ],
+};
+
+/* the "Pixel Art" kind: one drawing a term, a small dense grid of pixels painted in code (./pixel). Each
+   carries the caption of the illustration it retells. */
+const PIXEL = "Pixel Art";
+export const PIXEL_FIGURES: Record<string, FigureOption> = {
+  msa: { id: "pixel", label: PIXEL, caption: "A metro area is a city and the places around it, taken as one.", Body: PxMetro },
+  admin: { id: "pixel", label: PIXEL, caption: "The admin area is the city inside its own limits, one part of its metro area.", Body: PxAdmin },
+  peers: { id: "pixel", label: PIXEL, caption: "Peers are the metros most like this one.", Body: PxPeers },
+  "who-peers-admin": { id: "pixel", label: PIXEL, caption: "Every place is set by how different it is, and the nearest few are kept.", Body: PxNearest },
+  naics2: { id: "pixel", label: PIXEL, caption: "Businesses whose codes start with the same two digits are in the same sector.", source: NAICS_SOURCE, Body: PxTwoDigits },
+  naics6: { id: "pixel", label: PIXEL, caption: "Only businesses that share all six digits are the same industry.", source: NAICS_SOURCE, Body: PxSixDigits },
+  specialization: { id: "pixel", label: PIXEL, caption: "Specialization is one share divided by another.", Body: PxSpecial },
+  tradability: { id: "pixel", label: PIXEL, caption: "The tier follows from where an industry’s buyers are.", Body: PxTrade },
+  rca: { id: "pixel", label: PIXEL, caption: "RCA sets a country’s share of one product’s trade against its share of all trade.", Body: PxRca },
+  complexity: { id: "pixel", label: PIXEL, caption: "Know-how as letters, products as words: a place can only make what it can spell.", Body: PxLetters },
+  coi: { id: "pixel", label: PIXEL, caption: "The outlook counts the complex products a place is one step from.", Body: PxOutlook },
+  feasibility: { id: "pixel", label: PIXEL, caption: "Feasibility is how much of what a product takes is in place.", Body: PxFeasible },
 };
 
 const PICK = "Pick A City";

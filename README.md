@@ -182,6 +182,20 @@ rule each one borrows).
 
   - **Illustration**: the term's one to three illustrations, switched from tabs in the frame.
   - **Sketch** (`?graphics=sketch`): the same graphics hatched and drawn by hand, on paper.
+  - **Pixel Art** (`?graphics=pixel-art`, since 2026-12-14): on every term, one drawing as a
+    small, dense grid of pixels (`src/info/figures/pixel/`). A map is drawn from above and to
+    one side, every edge a two-to-one stair: Metro area and Admin area as pixel maps with
+    workers walking the roads, Peer metros as nine small islands in order of size, Closest
+    peers as islands on water (the nearer, the more alike), Tradability as a metro inside its
+    line with what its outside buyers pay coming in. The rest are seen from the front: the
+    two industry levels as a street of six businesses over their codes, Specialization as two
+    crowds of a hundred, RCA as two container ships, and the three complexity terms as the
+    letters toy's tiles with the things they spell. Each says what the term's illustration
+    says and reads out the same lines. It is an illustration like the others (no data, no
+    city, no made-up figure) and **is painted in code**: a 288-pixel-wide grid a scene fills
+    one pixel at a time (`px.ts`, `art.ts`), put on the page by `PixelStage.tsx` with the
+    site's own type laid over it. No picture files, no script. A scene that moves stands
+    still under prefers-reduced-motion.
   - **Pick A City** (`?graphics=pick-a-city`): on the six terms part one measures for a
     place and on Admin area, a graphic with a **city menu** that draws the idea with that city's own figures
     (`src/info/figures/city.tsx`); the city chosen holds from term to term. The menu is a small list of example metros: Boston, Houston,
