@@ -89,21 +89,6 @@ const sideHeads = (forks2: boolean) => ({
   HH: forks2 ? 50 : 66,
 });
 
-/** the sideways tree's landmarks in stage coords — its columns and the
- *  spread of its rows — for anything that has to map the sideways stage
- *  onto another drawing (the minimap's schematic, which is not to scale) */
-export const sideGeometry = (sh: WalkShape, forks2: boolean) => {
-  const n = sh.branches.length;
-  const spacing = S_SPACING[n] ?? 155;
-  return {
-    rootX: S_ROOT.x,
-    headX: sideHeads(forks2).HX,
-    leafX: S_LEAF.x,
-    cy: S_CY,
-    half: ((n - 1) / 2) * spacing,
-  };
-};
-
 /** the row and (where there is one) leaf-y the city's route runs through */
 const sideRouteYs = (
   sh: WalkShape,

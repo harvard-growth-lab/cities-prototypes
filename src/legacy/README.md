@@ -114,4 +114,4 @@ React pieces into their slots, then runs `initLegacy()` once.
   width; the phone section menu and the chip fix this file carried until
   2026-10-23 went when main's bar learned to fold and its chip to keep to
   its box. The React section keeps its own two breakpoints (920 / 640) in
-  `src/styles/figures.css`.
+  `src/components/figures.css`.

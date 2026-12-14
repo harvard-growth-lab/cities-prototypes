@@ -11,7 +11,7 @@ export interface VariantOption<T extends string> {
  *  it belongs to the study, not the tool — naming what is being varied and
  *  the version on screen, and opening the list of versions above it. Drawn
  *  into the body, so it holds its corner whatever scrolls. Dressed by
- *  .cd-sv* (src/styles/open-diagnosis.css). */
+ *  .cd-sv* (src/components/open-diagnosis.css). */
 export function VariantPill<T extends string>({
   name,
   options,

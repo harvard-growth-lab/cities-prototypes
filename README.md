@@ -16,7 +16,6 @@ draws City Constraints and the Explainers content into slots in it.
 npm install
 npm run dev      # start the Vite dev server
 npm run build    # tsc -b + vite build
-node scripts/shots.mjs ./shots --widths 390,768,1440   # screenshot every view; flags sideways overflow
 ```
 
 ## Site layout
@@ -60,7 +59,7 @@ was removed.
 
 **About** and **Glossary** in the masthead open two pages of this app's own (`#about`,
 `#glossary`; `src/info/`). Neither brings styling of its own: each is a pattern another Growth
-Lab tool uses, set in this site's type, colours and controls (`src/styles/info.css` names the
+Lab tool uses, set in this site's type, colours and controls (`src/info/info.css` names the
 rule each one borrows).
 
 - **About** (after the Atlas's and Metroverse's About): a column of headings and placeholder
@@ -127,7 +126,7 @@ rule each one borrows).
   made-up figure (a drawing says "a larger share" or "$$", and bars and counts only show more
   or less). `src/info/figures/` lists them by term (`index.ts`), one file a topic
   (`places.tsx`, `industries.tsx`, `complexity.tsx`), with what they share (`kit.tsx`,
-  `engines.tsx`, `letters.tsx`, `icons.tsx`) and 29 small pictures (`sprites/`, plain files
+  `engines.tsx`, `letters.tsx`, `icons.tsx`, `iso.tsx`) and 25 small pictures (`sprites/`, plain files
   listed in `sprites.ts`).
 
   **Metro area and Admin area are drawn from one detailed scene** (`figures/region.tsx`, since
@@ -227,7 +226,7 @@ rule each one borrows).
   **How the card's space is used is the dropdown's**: a dark pill at the bottom left of the
   glossary, "Glossary Layout", kept in the address as `?card=`. The card is one grid of three
   parts (text, graphic, facts) and a layout places them, by the stylesheet alone (`data-card`
-  on the page's root; the block "The card's layouts" in `src/styles/info.css`). From 1200px up:
+  on the page's root; the block "The card's layouts" in `src/info/info.css`). From 1200px up:
 
   - **Graphic to Side** (the default): the graphic beside the text, taking over half the
     card and drawn larger (its words stay at 13px: only the drawing grows), and each term's
@@ -286,14 +285,12 @@ in main's two mastheads and folded menu is a port swap (`scripts/v3/port.mjs`).
 
 ## Small screens
 
-Two breakpoints, shared by `src/legacy/port.css` (the shell), `src/styles/figures.css`
+Two breakpoints, shared by `src/legacy/port.css` (the shell), `src/components/figures.css`
 (City Constraints) and the React section (`walkFit.tsx`, `useMediaQuery`): **920px**, below
 which every scrolly stacks — the stage pinned on top, the captions scrolling under it, the
 reading line in the band below the stage — and **640px**, below which everything is one
 column with 16px gutters, the tabs use short names and the walk's stage is a camera (each
-zoomed stop frames one card and its parent) rather than a map. `scripts/shots.mjs` drives
-the dev server through the local Chrome and reports any route whose content reaches past
-the viewport.
+zoomed stop frames one card and its parent) rather than a map.
 
 ## Project structure
 
@@ -301,9 +298,12 @@ the viewport.
 scripts/v3/port.mjs         regenerates src/legacy from a checkout of main's cities-v-5
 scripts/build-glossary-cities.mjs, build-glossary-charts.mjs
                             the figures of the glossary's two data-drawn sets of graphics
+scripts/build-driver-data.mjs, build-amenity-data.mjs, build-innovation-data.mjs
+                            the figures in src/data the constraints section draws
 public/legacy/              the logo and the all-metros page the Extras section frames (verbatim)
 src/
-  main.tsx                  entry point; v-3's stylesheet first, then this branch's
+  main.tsx                  entry point; imports the stylesheets in cascade order (v-3's
+                            first). Each feature folder holds its own sheet.
   App.tsx                   mounts v-3's body, portals the two React pieces in, boots v-3;
                             hash routing (deep links, Back) layered over v-3's navigation
   data/content.ts           the cities the prototype carries (Boston, plus three placeholder cities in data/placeholderCities.ts); data/figures.ts, data/metros.ts the tree and its data
@@ -311,24 +311,25 @@ src/
     README.md               what is generated, what the bridge does, what is not v-3's
     LegacyShell.tsx         mounts v-3's body; index.ts boots its scripts once
     bridge.ts               the seam: what v-3 tells React, what React drives
-  styles/figures.css        the constraints section; styles/explainers.css the gallery
   info/                     the About and Glossary pages: aboutContent.ts and glossaryContent.ts
                             what they say, AboutPage.tsx and GlossaryPage.tsx the drawings,
                             InfoShell.tsx the frame (main's masthead), InfoPages.tsx the
                             routing's end of it; TermFigure.tsx and figures/ the glossary's
                             small graphics (figures/sprites/ their pictures, figures/cities.ts
-                            and chartData.ts the figures two sets of them draw); styles/info.css
+                            and chartData.ts the figures two sets of them draw); info.css
   film/                     the Decision Tree page (film assets; README.md there is its guide):
                             tree.ts the two trees and their layout, beats.ts the film's cues and
                             timecodes, TreeStage.tsx the stage, usePlayback.ts the clock,
                             PlayerView.tsx the player, recorder.ts clip recording, ScrollView.tsx
-                            the manual view, DecisionTreePage.tsx the page; styles/film-tree.css
+                            the manual view, DecisionTreePage.tsx the page; film-tree.css
   components/
     ConstraintsSection.tsx  City Constraints: the zoomed walk + branch analysis
     VariantPill.tsx         the dark pill a study's versions are switched from
     ExplainersContent.tsx   the Explainers view: v-3's masthead, the gallery, one explainer
     pages/                  ConstraintNarrative, BranchAnalysisPage, the walk's layouts
-  explainers/               the Visual Explainers (diagnostic tree, read a city)
+    figures.css             the constraints section; open-diagnosis.css its variants pill
+  explainers/               the Visual Explainers (diagnostic tree, read a city); explainers.css
+                            the gallery
 ```
 
 The Growth Lab logo and the landing image are v-3's own, copied by the port script.

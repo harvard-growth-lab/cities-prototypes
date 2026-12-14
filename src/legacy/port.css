@@ -6,7 +6,7 @@
 /* a deep link enters the tool without the landing's slide */
 html[data-v3-instant] #landing{transition:none !important;}
 
-/* The constraints stage (src/styles/figures.css) used to sit under this
+/* The constraints stage (src/components/figures.css) used to sit under this
    app's 72px toolbar; in main's frame the masthead scrolls away and only the
    section bar stays put, inside the scroller — so the stage sticks under
    that bar, at the height main publishes as --chrome-h (67px on a desk,
@@ -33,7 +33,7 @@ html[data-v3-instant] #landing{transition:none !important;}
    the city chip overhanging the tabs, went on 2026-10-23: main's section
    bar now folds into its own menu, and its chip keeps to its box.) The
    React section keeps its own two breakpoints (920 / 640:
-   src/styles/figures.css, walkFit.tsx). */
+   src/components/figures.css, walkFit.tsx). */
 
 /* The landing in a short window (2026-12-08). Main's hero is a scroller only
    under 900px wide; wider, a window too short for it (under about 460px:

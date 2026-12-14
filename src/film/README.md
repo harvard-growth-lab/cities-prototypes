@@ -122,8 +122,8 @@ Things to know:
 | What a cue shows (camera, what is lit, greyed, in the corner) | `beats.ts`. Each stop's `state`; `StageState` at the top lists the options. |
 | A node's name, or the nodes under a branch | `tree.ts`, the `SPECS` block. Layout follows by itself. |
 | Sizes and spacing of the tree | `tree.ts`, the constants under `STAGE_W` (`BRANCH`, `MOD`, `MEAS`, `GROUP_GAP`). |
-| Colours | `../styles/film-tree.css`, the `--ft-*` variables at the top (`--ft-demand`, `--ft-supply`, `--ft-bind`, and the key backgrounds under `data-bg`). |
-| Animation speed and easing | `../styles/film-tree.css`: the camera is `.ft-tree` (0.95s), a node growing in is `.ft-card`, a connector drawing is `.ft-edge`, the 2 × 2's fold is `.ft-q`. |
+| Colours | `film-tree.css`, the `--ft-*` variables at the top (`--ft-demand`, `--ft-supply`, `--ft-bind`, and the key backgrounds under `data-bg`). |
+| Animation speed and easing | `film-tree.css`: the camera is `.ft-tree` (0.95s), a node growing in is `.ft-card`, a connector drawing is `.ft-edge`, the 2 × 2's fold is `.ft-q`. |
 | Camera framings | `TreeStage.tsx`, `makeCams`. |
 | Skip-waits timing (hold 3s, land 1s early) | `usePlayback.ts`, `HOLD` and `LEAD`. |
 | Where a recorded clip starts and ends (at its first cue and its out time, no handles) | `PlayerView.tsx`, `record`. |

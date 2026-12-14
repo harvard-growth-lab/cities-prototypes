@@ -73,7 +73,6 @@ const SAMPLE_METROS_ALL: Record<string, MetroRow> = {
   ...SAMPLE_METROS,
   ...PLACEHOLDER_METROS,
 };
-export const US_SAMPLE_CITIES: readonly string[] = Object.keys(SAMPLE_PLACES_ALL);
 
 /* ---------- home values (Zillow ZHVI), for the supply sub-fork ----------
  *  The place figure is what the Housing-vs-Amenities fork tests; the metro
@@ -114,9 +113,6 @@ export const METRO_HOUSING: Record<string, HousingDatum> = housing({
  *  in metrosData.ts; the two sit 0.03 apart on this window and no sample
  *  city falls between them.) */
 export const METRO_MEDIAN_ZHVI = METRO_MEDIAN_HOME;
-
-export const placeHousing = (city: string): HousingDatum | null =>
-  PLACE_HOUSING[city] ?? null;
 
 /* ---------- country scoping ----------
  *  The forks compare a place to the median metro IN ITS OWN COUNTRY, and the
@@ -179,12 +175,6 @@ export const homeMsa = (city: string): MetroDatum | null =>
   SAMPLE_METROS_ALL[city] ?? null;
 export const homePlace = (city: string): MetroDatum | null =>
   SAMPLE_PLACES_ALL[city] ?? null;
-
-/** the walk's other US cities, as labeled peer dots — unused since Boston
- *  became the only real city (kept: it is how a second real city would show
- *  up). NB it would list the placeholder cities too, whose dots are made up. */
-export const peerMetros = (city: string): MetroDatum[] =>
-  US_SAMPLE_CITIES.filter((n) => n !== city).map((n) => SAMPLE_METROS_ALL[n]);
 
 const median = (vs: number[]) => {
   const s = [...vs].sort((a, b) => a - b);

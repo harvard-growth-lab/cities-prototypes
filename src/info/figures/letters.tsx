@@ -159,7 +159,6 @@ interface BoardLayout {
 const PLAIN: BoardLayout = { rs: 18, inset: 0, head: 64, row0: 76, rowh: 26 };
 const RAISED: BoardLayout = { rs: 17.5, inset: 4.5, head: 68, row0: 80, rowh: 27 };
 const boardH = (L: BoardLayout) => L.row0 + 4 * L.rowh + S + 4;
-export const BOARD_H = boardH(PLAIN);
 
 /** a rack of the fifteen letters across the drawing: held ones solid. With `onToggle` each is pressed in or out. */
 function RackRow({ held, onToggle, y = 22, raised }: { held: Rack; onToggle?: (ch: string) => void; y?: number; raised?: boolean }) {

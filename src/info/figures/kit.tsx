@@ -6,7 +6,7 @@ import { SPRITES, spriteUrl, type SpriteName } from "./sprites";
    graphics"). This file is what they are all drawn with: the site's colours
    by the job each does, a fixed-size SVG whose words stay at the site's 13px
    floor, and the three controls a graphic may carry (a toggle, a slider, a
-   menu). The stylesheet is the gf-* block at the foot of src/styles/info.css.
+   menu). The stylesheet is the gf-* block at the foot of src/info/info.css.
 
    Since 2026-12-09 (the user's call: the made-up examples "less abstract",
    the Boston ones "more generalized" by default) the graphics share one

@@ -1,5 +1,5 @@
 /** Copy with its placeholders marked: every [bracketed] run takes the
- *  prototype's placeholder dress (.ph, src/styles/figures.css), as the
+ *  prototype's placeholder dress (.ph, src/components/figures.css), as the
  *  walk's captions and the analysis's lead rows do. */
 export function Ph({ children }: { children: string }) {
   return (

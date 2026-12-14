@@ -18,7 +18,7 @@ import type { CamId, StageState } from "./beats";
 /* The stage: one 1280 × 720 frame (16:9, the film's), scaled to the room it
    is given. Everything inside is positioned once (tree.ts) and never moves
    on its own account: a stop changes classes and the camera's transform,
-   and CSS transitions play the move (src/styles/film-tree.css). */
+   and CSS transitions play the move (src/film/film-tree.css). */
 
 type Cams = Record<Exclude<CamId, "mini">, Cam>;
 

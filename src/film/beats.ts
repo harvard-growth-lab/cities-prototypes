@@ -22,7 +22,7 @@
 
    Playing a video runs its clock; a stop takes the stage when the clock
    reaches its time, and CSS plays the move from the state before
-   (src/styles/film-tree.css). Before a video's first stop the stage shows
+   (src/film/film-tree.css). Before a video's first stop the stage shows
    that video's `initial` state.
 
    There are two sets, one per tree (tree.ts). "film" is the default: the

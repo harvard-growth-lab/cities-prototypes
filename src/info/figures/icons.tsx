@@ -115,7 +115,7 @@ function Parts({ name, color }: { name: IconName; color: string }) {
 }
 
 /** a pictogram inside a graphic's drawing, its middle at (x, y). Marked data-solid and .gf-ic: the Sketch
- *  style neither hatches nor wobbles something this small (src/styles/info.css). */
+ *  style neither hatches nor wobbles something this small (src/info/info.css). */
 export function Icon({ name, x, y, size = 16, color = "var(--ink)", opacity }: { name: IconName; x: number; y: number; size?: number; color?: string; opacity?: number }) {
   return (
     <g className="gf-ic" data-solid="" transform={`translate(${x - size / 2} ${y - size / 2}) scale(${size / 24})`} opacity={opacity} aria-hidden="true">

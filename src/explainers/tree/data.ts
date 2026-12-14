@@ -63,7 +63,6 @@ export const HOME_GATE = PLACE_HOME_MED;
 export const METRO_POP_MAX = Math.max(...METRO_DOTS.map((d) => d.pop));
 
 export const sPct = (v: number, d = 1) => `${v >= 0 ? "+" : ""}${v.toFixed(d)}%`;
-export const sPp = (v: number, d = 1) => `${v >= 0 ? "+" : ""}${v.toFixed(d)} pp`;
 
 /** One city (admin place) on the plane. `x` is population growth — the
  *  shared x-axis of both planes; `pop` is the population LEVEL. `msaPop` is

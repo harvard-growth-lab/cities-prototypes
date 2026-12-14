@@ -31,7 +31,6 @@ const NAMES: Partial<Record<SpriteName, readonly [string, string]>> = {
   lamp: ["Table lamps", "table lamps"],
   xray: ["X-ray tables", "X-ray tables"],
   compressor: ["Air compressors", "air compressors"],
-  medicine: ["Packaged medicine", "packaged medicine"],
   forklift: ["Forklifts", "forklifts"],
   glucose: ["Glucose meters", "glucose meters"],
   corn: ["Corn", "corn"],

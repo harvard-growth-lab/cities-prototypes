@@ -882,7 +882,7 @@ export function ConstraintNarrative({
   );
   const stageHeadroom = useStageHeadroom(svgRef);
   const stageWidthroom = useStageWidthroom(svgRef);
-  /* the phone tier (src/styles/figures.css): the camera's frames and the
+  /* the phone tier (src/components/figures.css): the camera's frames and the
      hand-off follow it. A ref too, for the ride loop, which runs outside
      React's render */
   const phone = useMediaQuery(PHONE_QUERY);

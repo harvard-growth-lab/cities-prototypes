@@ -33,36 +33,6 @@
   top: 0;
   height: 40vh;
 }
-.jz-anchor-bottom {
-  top: 130vh;
-  height: 40vh;
-}
-
-.jz-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px 28px;
-}
-.jz-titles .eyebrow {
-  display: block;
-  margin-bottom: 3px;
-}
-.jz-h2s {
-  display: grid;
-}
-.jz-h2s h2 {
-  grid-area: 1/1;
-  font-size: 25px;
-  font-weight: 600;
-  letter-spacing: -0.3px;
-  opacity: 0;
-  transition: opacity 0.35s ease;
-  white-space: nowrap;
-}
-.jz-h2s h2.on {
-  opacity: 1;
-}
 
 .jz-body {
   flex: 1;
@@ -88,52 +58,6 @@
   overflow: hidden;
 }
 
-/* ============ scene A: the population vs wages chart ============ */
-.jz-quad rect {
-  fill-opacity: 0.06;
-  stroke-opacity: 0;
-  stroke-width: 1.5;
-  transition:
-    fill-opacity 0.3s ease,
-    stroke-opacity 0.3s ease;
-}
-.jz-quad.sel rect {
-  fill-opacity: 0.15;
-  stroke-opacity: 0.45;
-}
-.jz-shock {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-.jz-sub {
-  font-size: 13.5px;
-  font-weight: 600;
-  fill: var(--ink-soft);
-}
-.jz-tag {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  text-transform: none;
-}
-.jz-axis {
-  stroke: var(--teal);
-  stroke-width: 1.8;
-}
-.jz-axis-title {
-  font-size: 15px;
-  font-weight: 700;
-  fill: var(--ink);
-}
-
-/* the MSA ring + the place dot */
-.jz-msadot .ring {
-  fill: #fff;
-  stroke: #5b686d;
-  stroke-width: 2.5;
-}
-.jz-msadot text,
 .jz-placedot text {
   font-size: 17.5px;
   font-weight: 700;
@@ -142,7 +66,6 @@
   stroke: #fff;
   stroke-width: 4px;
 }
-.jz-msadot text.stats,
 .jz-placedot text.stats {
   font-size: 14px;
   font-weight: 600;
@@ -211,9 +134,7 @@
   font-style: italic;
   fill: var(--ink-soft);
 }
-.jz-ms-typical-mark {
-  fill: var(--ink-soft);
-}
+
 /* the metro field: every metro as a small grey dot, sized by population */
 .jz-ms-dot {
   fill: #c8cdd0;
@@ -251,192 +172,9 @@
   fill: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
-/* the labeled sample peers (v1 peer treatment): above the field, neutral */
-.jz-peerdot circle {
-  fill: #9ea2a3;
-  opacity: 0.95;
-}
-.jz-peerdot text {
-  font-size: 14px;
-  font-weight: 600;
-  fill: #7c8285;
-  paint-order: stroke;
-  stroke: #fff;
-  stroke-width: 4px;
-}
-/* corner-anchored quadrant labels (v1's quadrant buttons): smaller and
-   edge-hugging, so the quadrant interiors stay clear for the dots */
-.jz-chart.lab-side .jz-shock {
-  font-size: 16px;
-}
-.jz-chart.lab-side .jz-sub {
-  font-size: 13.5px;
-}
-.jz-chart.lab-side .jz-tag {
-  font-size: 11.5px;
-  letter-spacing: 0.6px;
-}
-/* the translucent white card behind a corner block (v1 .q-btn) */
-.jz-qcard {
-  fill: rgba(255, 255, 255, 0.92);
-  stroke: var(--border-strong);
-  stroke-width: 1;
-}
-/* ============ scene B: the tree ============ */
-.tree-link,
-.tree-stem {
-  fill: none;
-  stroke-width: 1.7;
-  opacity: 0.55;
-  transition: opacity 0.25s ease;
-}
-.tree-link.lit,
-.tree-stem.lit {
-  opacity: 1;
-  stroke-width: 2.6;
-}
-.tree-link.dim,
-.tree-stem.dim {
-  opacity: 0.3;
-}
-
-/* the area-linked hover capture surface: the whole stage maps the pointer to
-   the nearest node, so individual shapes never take pointer events. The
-   pointer cursor is set inline, ONLY while a selectable end leaf is hovered */
-.jz-capture {
-  fill: transparent;
-  pointer-events: all;
-}
-.jz-chart {
-  pointer-events: none;
-}
 
 .tree-node {
   outline: none;
-}
-.tree-hit {
-  fill: transparent;
-}
-.tree-node.hovered .tree-hit {
-  fill: rgba(37, 88, 98, 0.06);
-}
-.tree-label {
-  font-size: 20.5px;
-  line-height: 1.25;
-  fill-opacity: 0.92;
-  pointer-events: none;
-  transition: fill-opacity 0.25s ease;
-}
-.tree-node.lead .tree-label {
-  font-size: 23px;
-  font-weight: 700;
-}
-.tree-node .tree-label {
-  font-weight: 600;
-}
-.tree-node.lit .tree-label {
-  fill-opacity: 1;
-}
-.tree-node.dim .tree-label {
-  fill-opacity: 0.55;
-}
-
-/* ----- the styling experiments (stage toggles) ----- */
-/* node icons: side-coloured pictograms riding above the labels */
-.tree-ico {
-  opacity: 0.9;
-  pointer-events: none;
-  transition: opacity 0.25s ease;
-}
-.tree-node.dim .tree-ico {
-  opacity: 0.4;
-}
-/* chip cards: a tinted rounded card enclosing icon + label */
-.tree-chip {
-  fill-opacity: 0.05;
-  stroke-opacity: 0.3;
-  stroke-width: 1.2;
-  pointer-events: none;
-  transition:
-    fill-opacity 0.25s ease,
-    stroke-opacity 0.25s ease;
-}
-.tree-node.lit .tree-chip {
-  fill-opacity: 0.1;
-  stroke-opacity: 0.6;
-}
-.tree-node.dim .tree-chip {
-  fill-opacity: 0.03;
-  stroke-opacity: 0.12;
-}
-/* the root's chip is inked (its side colour is near-black), so the same
-   opacities read far heavier there — keep the growth question much lighter */
-.tree-node.side-root .tree-chip {
-  fill-opacity: 0.015;
-  stroke-opacity: 0.2;
-}
-.tree-node.side-root.lit .tree-chip {
-  fill-opacity: 0.03;
-  stroke-opacity: 0.35;
-}
-/* ----- the themes layer: module chips under the alt tree's leaves -----
-   Flatter and quieter than the tree above them, and with no arrows at all:
-   a theme is not another step of the diagnostic, it is the data behind the
-   leaf it hangs off. Every chip is styled identically — two leaves resting
-   on the same data is handled by NAMING each theme for its own question,
-   never by marking one of them as a repeat. */
-.jz-chip {
-  cursor: pointer;
-}
-.jz-chip-box {
-  fill-opacity: 0.07;
-  stroke-opacity: 0.34;
-  stroke-width: 1.1;
-  transition:
-    fill-opacity 0.2s ease,
-    stroke-opacity 0.2s ease;
-}
-.jz-chip-lab {
-  font-size: 14.5px;
-  font-weight: 600;
-  fill-opacity: 0.9;
-  pointer-events: none;
-  transition: fill-opacity 0.2s ease;
-}
-.jz-chip-ico {
-  opacity: 0.85;
-  pointer-events: none;
-  overflow: visible;
-  transition: opacity 0.2s ease;
-}
-.jz-chip.lit .jz-chip-ico,
-.jz-chip.hovered .jz-chip-ico {
-  opacity: 1;
-}
-.jz-chip.dim .jz-chip-ico {
-  opacity: 0.4;
-}
-.jz-chip.lit .jz-chip-box {
-  fill-opacity: 0.13;
-  stroke-opacity: 0.68;
-}
-.jz-chip.lit .jz-chip-lab {
-  fill-opacity: 1;
-}
-.jz-chip.dim .jz-chip-box {
-  fill-opacity: 0.03;
-  stroke-opacity: 0.13;
-}
-.jz-chip.dim .jz-chip-lab {
-  fill-opacity: 0.5;
-}
-.jz-chip.hovered .jz-chip-box {
-  fill-opacity: 0.2;
-  stroke-opacity: 1;
-  stroke-width: 1.7;
-}
-.jz-chip.hovered .jz-chip-lab {
-  fill-opacity: 1;
 }
 
 /* ----- the structure control: the section's top-level choice -----
@@ -457,17 +195,7 @@
   opacity: 1;
   pointer-events: auto;
 }
-/* on the header row the tabs pack right (toward the style pills, when the
-   compact flow shows them); in the reading column they keep their old seat
-   under the heading, left-aligned with breathing room */
-.jz-head > .jz-modes {
-  margin-left: auto;
-  flex-shrink: 0;
-}
-.jz-titles .jz-modes {
-  margin-top: 11px;
-  justify-content: flex-start;
-}
+
 /* the guided walks carry TWO switches — the tree shape and the user flow.
    They pack right together as one cluster: given a margin-left:auto each
    they would split the free space between them and drift apart. */
@@ -551,79 +279,6 @@
   cursor: pointer;
 }
 
-/* the styling-experiment toggles, top-right in the section header. Both
-   phase clusters share one grid cell, so they cross-fade in place */
-.jz-varsbox {
-  display: grid;
-  justify-items: end;
-  align-content: start;
-  padding-top: 30px; /* down past the eyebrow, level with the h2 line */
-  min-width: 0;
-}
-.jz-vars {
-  grid-area: 1 / 1;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s ease;
-}
-.jz-vars.show {
-  opacity: 1;
-  pointer-events: auto;
-}
-.jz-vars-k {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  text-transform: none;
-  color: var(--ink-soft);
-  margin-right: 3px;
-}
-.jz-var {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.3px;
-  padding: 5px 13px;
-  border-radius: 999px;
-  border: 1px solid var(--border-strong);
-  background: #fff;
-  color: var(--ink-soft);
-  box-shadow: 0 1px 2px rgba(37, 88, 98, 0.06);
-  transition: all 0.15s ease;
-}
-.jz-var:hover {
-  border-color: var(--teal);
-  color: var(--teal);
-}
-.jz-var.on {
-  background: var(--teal);
-  border-color: var(--teal);
-  color: #fff;
-}
-
-/* the picked node — the descent the next section analyses (click to set) */
-.tree-node.picked .tree-hit {
-  stroke-width: 1.5;
-  stroke-dasharray: 4 3;
-}
-.tree-node.side-demand.picked .tree-hit {
-  stroke: #1d4b54;
-  fill: rgba(29, 75, 84, 0.05);
-}
-.tree-node.side-supply.picked .tree-hit {
-  stroke: #b8431f;
-  fill: rgba(184, 67, 31, 0.05);
-}
-/* the third-branch layout study's placeholder hue (TREE_SIDE_COLOR.third) */
-.tree-node.side-third.picked .tree-hit {
-  stroke: #5f4a86;
-  fill: rgba(95, 74, 134, 0.05);
-}
-
 /* the path the user is on: highlighter underlay + badge. Wide enough that the
    glow reads around the 2.6px lit link drawn over its centre; one continuous
    stroke per level with round caps/joins, ending at the padded label bounds
@@ -643,137 +298,6 @@
   fill: #fff;
 }
 
-/* the leaf-hover tip: rides the cursor over a selectable end leaf, so it
-   must never catch the pointer itself */
-.jz-seltip {
-  pointer-events: none;
-  transition: opacity 0.15s ease;
-}
-.jz-seltip text {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  text-transform: none;
-  fill: #fff;
-}
-
-/* ============ the rail minimap (always expanded) ============ */
-.jz-mini {
-  /* narrower than the rail: the rail's height is a fixed budget (sticky
-     stage), and every px of chart height comes out of the caption below */
-  width: min(100%, 260px);
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 8px;
-  box-shadow: var(--shadow-sm);
-  opacity: 0;
-  transition: opacity 0.35s ease;
-  pointer-events: none; /* hidden minimap must not catch quadrant hovers */
-}
-.jz-mini.show {
-  opacity: 1;
-  pointer-events: auto;
-}
-/* only the quadrant rects are hover targets — labels, axes and dots must not
-   swallow the pointer */
-.jz-mini svg text,
-.jz-mini svg line,
-.jz-mini svg circle {
-  pointer-events: none;
-}
-.jz-mini svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-.jz-mini-quad {
-  fill-opacity: 0.05;
-  stroke-opacity: 0;
-  stroke-width: 2;
-  transition:
-    fill-opacity 0.2s ease,
-    stroke-opacity 0.2s ease;
-}
-.jz-mini-quad.place {
-  stroke-opacity: 0.4;
-  fill-opacity: 0.13;
-}
-.jz-mini-quad.hl {
-  fill-opacity: 0.3;
-  stroke-opacity: 0.85;
-}
-.jz-mini-axis {
-  stroke: var(--teal);
-  stroke-width: 1.5;
-}
-.jz-mini-shock {
-  font-size: 13px;
-  font-weight: 700;
-}
-.jz-mini-sub {
-  font-size: 11px;
-  fill: var(--ink-soft);
-}
-.jz-mini-msa {
-  fill: #fff;
-  stroke: #5b686d;
-  stroke-width: 2.5;
-}
-.jz-mini-place {
-  fill: #1a2226;
-  stroke: #fff;
-  stroke-width: 2;
-}
-.jz-mini-dotlabel {
-  font-size: 13.5px;
-  font-weight: 700;
-  fill: #1a2226;
-  paint-order: stroke;
-  stroke: #fff;
-  stroke-width: 3px;
-}
-
-/* ============ rail captions ============ */
-.jz-rail {
-  width: 248px;
-  flex: 0 0 248px;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding-top: 6px;
-  overflow: hidden;
-}
-.jz-railtext {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  /* natural height, so "up next" follows the caption instead of pinning to
-     the rail's bottom; on viewports too short for the whole rail, the
-     caption shrinks and scrolls instead of clipping */
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-.jz-railchart {
-  width: 100%;
-  padding: 0;
-  opacity: 0;
-  transform: none;
-  pointer-events: none;
-  transition: opacity 0.3s ease;
-}
-.jz-railchart.show {
-  opacity: 1;
-  pointer-events: auto;
-}
-.jz-railchart svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
 /* ============ narrow stages (≤920px) ============
    The sticky panel is exactly one viewport tall, and the tree is the thing
    in it — so everything else is pressed to its minimum: a tighter head, the
@@ -787,21 +311,6 @@
     padding: 10px 20px 10px;
   }
 
-  .jz-head {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-    /* the chart-phase zoom is a transform on the stage svg, whose box then
-       reaches up under this row — the switches must stay on top of it */
-    position: relative;
-    z-index: 3;
-  }
-  .jz-titles .eyebrow {
-    margin-bottom: 0;
-  }
-  .jz-h2s h2 {
-    font-size: 20px;
-  }
   /* the prototype's own controls shrink with the stage — they are settings,
      not the thing being read. (Scoped under .jz-sticky: the base rules
      are declared later in the file and would win on order.) */
@@ -876,235 +385,8 @@
        its content box — no padding between, so the two bottoms agree */
     padding-bottom: 0;
   }
-  /* The caption band holds a FIXED minimum height rather than the caption's
-     own: the stage takes whatever is left, so a band that grew and shrank
-     with each beat's caption would resize the stage — and the stage's
-     viewBox with it — at every stop, which read as the whole tree jumping.
-     The minimum fits the longest caption on most stages; on the narrowest
-     one a caption that wraps past it pushes the band up instead of
-     scrolling inside it (a rare, one-beat shift beats a scrollbar). */
-  .jz-rail {
-    --jz-band: clamp(140px, 25vh, 210px);
-    width: 100%;
-    flex: 0 0 auto;
-    min-height: clamp(84px, 13vh, 100px);
-    display: flex;
-    flex-direction: row;
-    align-items: flex-end;
-    padding-top: 0;
-    max-width: 100%;
-    overflow: visible;
-  }
-
-  .jz-railtext {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    flex: 1 1 auto;
-    min-width: 0;
-    max-height: var(--jz-band);
-    overflow-y: auto;
-    scrollbar-width: none;
-  }
-  .jz-rail.with-inset .jz-railtext {
-    margin-left: calc(var(--jz-band) * var(--inset-ratio, 0.96) + 16px);
-  }
-
-  .jz-railtext > * {
-    margin-top: 0;
-    margin-bottom: 0;
-  }
-
-  /* the chart box is the inset PANEL at the band's height (--inset-ratio
-     comes from the component, since the hero and standard panels differ);
-     the svg's viewBox also carries some breathing room under the panel,
-     so the svg runs taller than the box by that much (--inset-slack) and
-     the slack hangs below, empty — the panel's bottom is then the box's,
-     flush with the caption beside it. Before the inset is on the box is
-     gone altogether — that is the chart phase, where the chart wants every
-     pixel of stage. */
-  .jz-railchart {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    z-index: 2;
-    width: auto;
-    height: var(--jz-band);
-    max-width: 46%;
-    aspect-ratio: var(--inset-ratio, 0.96);
-    margin: 0;
-    overflow: visible;
-  }
-  .jz-railchart:not(.show) {
-    display: none;
-  }
-
-  .jz-railchart svg {
-    width: 100%;
-    height: calc(100% * var(--inset-slack, 1));
-  }
-
-  .jz-rail .jz-next,
-  .jz-rail .jz-next.show {
-    display: none;
-  }
-
-  /* the floating minimap shares the stage with the tree; at this width it
-     shrinks and moves to the top-left — the bottom-left is the instrument's,
-     and the framed tree sits right of both. (Scoped, because the base
-     .nv-mini rule is declared later in this file and would win on order.) */
-  .nv-scrolly .nv-mini {
-    width: 100px;
-    left: 8px;
-    top: 6px;
-    bottom: auto;
-    padding: 4px 3px 3px;
-  }
 }
 
-/* short laptops: shrink the chart further before the caption has to scroll */
-@media (max-height: 760px) {
-  .jz-mini {
-    width: min(100%, 216px);
-  }
-}
-.jz-cap-kickrow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.fig-kicker {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  text-transform: none;
-  color: var(--teal);
-}
-.jz-kick-ico {
-  display: inline-block;
-  margin-right: 6px;
-  vertical-align: -2.5px;
-}
-.jz-kick-ico svg {
-  display: block;
-  width: 13px;
-  height: 13px;
-}
-.jz-dots {
-  display: inline-flex;
-  gap: 5px;
-}
-.jz-dots i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  border: 1.5px solid var(--border-strong);
-  background: #fff;
-}
-.jz-dots i.done {
-  background: var(--border-strong);
-}
-.jz-dots i.on {
-  background: var(--orange);
-  border-color: var(--orange);
-}
-.jz-cap-title {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 19px;
-  font-weight: 700;
-  color: var(--ink);
-  margin-top: 2px;
-}
-/* the node's pictogram, side-coloured; lives only in the rail caption */
-.jz-node-ico {
-  flex: 0 0 auto;
-  margin-top: 4px;
-}
-.jz-node-ico svg {
-  display: block;
-  width: 15px;
-  height: 15px;
-}
-.jz-cap-body {
-  font-size: 13.5px;
-  line-height: 20px;
-  color: #000;
-}
-.jz-cap-tests {
-  font-style: italic;
-  color: var(--ink-soft);
-  font-size: 14.5px;
-}
-/* the data views behind a hovered theme chip */
-.jz-cap-inds {
-  list-style: none;
-  margin: 10px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.jz-cap-inds li {
-  position: relative;
-  padding-left: 15px;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--ink-soft);
-}
-.jz-cap-inds li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 8px;
-  width: 6px;
-  height: 6px;
-  border-radius: 2px;
-  background: currentColor;
-  opacity: 0.45;
-}
-/* the fork-by-fork reasoning behind the suggested path */
-.jz-forks {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-.jz-forks li {
-  display: flex;
-  gap: 9px;
-  font-size: 13.5px;
-  line-height: 20px;
-  color: var(--ink-soft);
-}
-.jz-fork-n {
-  flex: 0 0 auto;
-  width: 17px;
-  height: 17px;
-  margin-top: 1px;
-  border-radius: 50%;
-  border: 1px solid var(--border-strong);
-  font-size: 10px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.jz-cap-also {
-  margin-top: 10px;
-  font-size: 13px;
-  line-height: 19px;
-  font-style: italic;
-  color: var(--ink-soft);
-}
-.jz-cap-also strong {
-  font-style: normal;
-  font-weight: 700;
-}
 .fig-trail {
   display: flex;
   flex-wrap: wrap;
@@ -1417,7 +699,6 @@
   opacity: 1;
 }
 
-
 /* ----- the tree options disclosure -----
    Two switches folded behind one control, so the header row carries a single
    visible choice again. The button shows what is currently set, and marks
@@ -1506,26 +787,6 @@
   margin-top: 4px;
 }
 
-/* the panel's one link out: the study the small-stage switch was cut from,
-   holding the directions that did not (yet) make the switch */
-.jz-opts-study {
-  margin-top: -4px;
-  padding-top: 11px;
-  border-top: 1px solid var(--border);
-  font-size: 11px;
-  line-height: 1.45;
-  color: var(--ink-soft);
-  text-decoration: none;
-}
-.jz-opts-study b {
-  font-weight: 700;
-  color: var(--teal);
-  white-space: nowrap;
-}
-.jz-opts-study:hover b {
-  text-decoration: underline;
-}
-
 /* ============ meeting a stage smaller than the tree ============ */
 
 /* "follow the path" frames the tree itself, so its transform must be
@@ -1536,65 +797,6 @@
   transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* the whole tree at a glance, so zooming never costs the reader the map */
-.nv-mini {
-  position: absolute;
-  left: 14px;
-  bottom: 12px;
-  width: 176px;
-  padding: 7px 4px 4px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: var(--shadow-sm);
-  opacity: 0;
-  transform: translateY(6px);
-  pointer-events: none;
-  transition:
-    opacity 0.4s ease,
-    transform 0.4s ease;
-}
-.nv-mini.show {
-  opacity: 1;
-  transform: translateY(0);
-}
-.nv-mini svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.nv-mini-you {
-  stroke-width: 2;
-}
-.nv-mini-frame {
-  fill: rgba(37, 88, 98, 0.07);
-  stroke: var(--teal);
-  stroke-width: 1.2;
-  stroke-dasharray: 3 2.5;
-}
-
-/* what the stage is doing to the smallest type on the tree. Quiet until it
-   matters, then it says so and offers the mode that fixes it. */
-.nv-fitread {
-  position: absolute;
-  right: 14px;
-  bottom: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  pointer-events: none;
-}
-.nv-fitread.tight {
-  pointer-events: auto;
-}
-.nv-fitread-go {
-  border: none;
-  background: transparent;
-  color: var(--ink-soft);
-  padding: 0;
-  font-size: 11px;
-  font-weight: 600;
-}
 /* corner readings + dot-adjacent labels ride above the field on white halos */
 .nv-lab {
   font-size: 15px;
@@ -1755,18 +957,7 @@
   stroke: var(--border-strong);
   stroke-width: 1;
 }
-/* nine rail dots have to share the kicker row */
-.nv-scrolly .jz-dots {
-  gap: 3px;
-}
-.nv-scrolly .jz-dots i {
-  width: 5px;
-  height: 5px;
-  border-width: 1.2px;
-}
-.nv-scrolly .jz-cap-kickrow {
-  flex-wrap: wrap;
-}
+
 /* the screenshot harness lands on final states — no transitions */
 html[data-jz-instant="1"] .nv-svg *,
 html[data-jz-instant="1"] .nv-svg {
@@ -2123,16 +1314,6 @@ html[data-jz-instant="1"] .nv-svg {
   .ba-context.open .ba-note {
     display: block;
   }
-}
-/* the quiet fork-in-the-road at the very end of the analysis — the shortened
-   walk's only invitation to leave the diagnosed path */
-.ba-endprompt {
-  margin-top: 36px;
-  padding-top: 18px;
-  border-top: 1px solid var(--border);
-  max-width: 560px;
-  font-size: 14.5px;
-  line-height: 22px;
 }
 
 /* ============ the four analysis layouts ============
@@ -2499,12 +1680,7 @@ html[data-jz-instant="1"] .nv-svg {
   font-style: italic;
   font-weight: 500;
 }
-.dc-big {
-  font-family: inherit;
-  font-size: 26px;
-  font-weight: 700;
-  fill: var(--ink);
-}
+
 .dc-grid {
   stroke: var(--border);
   stroke-width: 1;
@@ -2530,15 +1706,7 @@ html[data-jz-instant="1"] .nv-svg {
   stroke: #fcfdfd;
   stroke-width: 3;
 }
-.dc-stub {
-  fill: var(--border-strong);
-  opacity: 0.7;
-}
-.dc-burst {
-  stroke: var(--border-strong);
-  stroke-width: 0.8;
-  opacity: 0.7;
-}
+
 .dc-window {
   fill: var(--teal-tint, #eef3f4);
 }
@@ -2609,18 +1777,7 @@ html[data-jz-instant="1"] .nv-svg {
   color: var(--ink);
   line-height: 18px;
 }
-/* the signal to read off a data point, and — where it differs from the
-   module's — the level its data is read at */
-.ba-view-meta {
-  margin-top: 2px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  font-size: 12px;
-  line-height: 17px;
-  color: var(--ink-soft);
-}
+
 .ba-view-signal b {
   font-size: 10px;
   font-weight: 700;
@@ -2679,13 +1836,8 @@ html[data-jz-instant="1"] .nv-svg {
 .mod-chip > a:hover {
   opacity: 1;
 }
-/* the compact flow's caption: the signal after each data point */
-.jz-cap-signal {
-  font-style: italic;
-}
 
-/* ============ the study's stage modes (nine-more-trees.html) ============
-   07 sideways and the camera rides live as FIT_MODES entries. */
+/* ============ the walk's stage modes ============ */
 
 /* the small-stage row wraps if a narrow panel runs out of room */
 .jz-opts-panel .jz-seg {
@@ -2702,8 +1854,7 @@ html[data-jz-instant="1"] .nv-svg {
     .nv-elab,
     .nv-captitle,
     .tree-home,
-    .jz-youare,
-    .nv-fold
+    .jz-youare
   ) {
   display: none;
 }
@@ -2749,7 +1900,6 @@ html[data-jz-instant="1"] .nv-svg {
 .nv-edge.neg.on.nv-dim {
   opacity: 0.25;
 }
-
 
 /* ----- the hand-off: how the chart becomes the tree -----
    The quadrant pour (revised Sept 2026). It has one job — to say that the
@@ -3347,20 +2497,7 @@ html[data-jz-instant="1"] .nv-pour {
   text-transform: none;
   color: var(--ink-soft);
 }
-.ts-fork {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 18px;
-  color: var(--ink-soft);
-}
-.ts-fork b {
-  display: block;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  text-transform: none;
-  margin-bottom: 2px;
-}
+
 /* no rule of its own: the read carries ONE hairline, under its head (the
    way a step's Viewing badge is closed in the walk and the figure
    sections) — a second one here, a line of prose later, read as clutter */
@@ -3373,76 +2510,7 @@ html[data-jz-instant="1"] .nv-pour {
   max-height: 340px;
   overflow: auto;
 }
-.ts-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-bottom: 6px;
-}
-.ts-groupname {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 700;
-  text-align: left;
-  background: none;
-  border: 0;
-  padding: 2px 0;
-  cursor: pointer;
-}
-.ts-groupname:hover {
-  text-decoration: underline;
-}
-.ts-groupshock {
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--ink-soft);
-}
-/* one ending: a row that opens it */
-.ts-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  font: inherit;
-  font-size: 13px;
-  text-align: left;
-  color: var(--ink);
-  background: none;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  padding: 6px 8px;
-  cursor: pointer;
-}
-.ts-row:hover {
-  background: rgba(26, 34, 38, 0.04);
-  border-color: var(--border);
-}
-.ts-rowdot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-.ts-rowname {
-  font-weight: 600;
-}
-.ts-rowchip {
-  font-size: 8.5px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  text-transform: none;
-  color: #fff;
-  border-radius: 8px;
-  padding: 2px 7px;
-}
-.ts-rowcount {
-  font-size: 11px;
-  color: var(--ink-soft);
-  white-space: nowrap;
-}
+
 .ts-open {
   margin-top: auto;
   font-size: 12.5px;
@@ -3916,11 +2984,7 @@ html[data-jz-instant="1"] .nv-pour {
   .nv-grid .nv-step .nv-trail {
     margin: -2px 0 8px;
   }
-  /* the compact flow's title is set nowrap for its cross-fade */
-  .jz-h2s h2 {
-    white-space: normal;
-    font-size: 18px;
-  }
+
   .jz-sticky {
     padding: 8px 12px;
   }
@@ -3998,11 +3062,7 @@ html[data-jz-instant="1"] .nv-pour {
   .ts-read {
     flex: none;
   }
-  .ts-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-  }
+
   .ts-analysis {
     padding: 14px 12px 18px;
   }

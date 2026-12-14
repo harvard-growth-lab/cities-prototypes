@@ -657,13 +657,6 @@ export const walkShape = (id: WalkShapeId): WalkShape =>
 export const shapeLeaves = (s: WalkShape): WalkLeafDef[] =>
   s.branches.flatMap((b) => b.leaves);
 
-/** ending id → its branch: the branch a leaf hangs off, or — where a branch
- *  ends at its head — that head's own id */
-export const leafSide = (s: WalkShape, leaf: string): BranchSide =>
-  s.branches.find((b) => b.leaves.some((l) => l.id === leaf))?.id ??
-  s.branches.find((b) => b.id === leaf)?.id ??
-  "supply";
-
 /** does this structure fork twice, or stop at the branch heads? */
 export const hasLeaves = (s: WalkShape): boolean =>
   s.branches.some((b) => b.leaves.length > 0);
@@ -686,10 +679,6 @@ export const DOT_BELOW_HEAD = 18;
 
 export const landingY = (s: WalkShape): number =>
   hasLeaves(s) ? DOT_LEAF_Y : headRowY(s) + headRowH(s) / 2 + DOT_BELOW_HEAD;
-export const landingX = (s: WalkShape, route: string[]): number =>
-  hasLeaves(s)
-    ? leafX(s, route[route.length - 1])
-    : headX(s, route[0] as BranchSide);
 /** where one ending sits across — a leaf's centre, or the head's where its
  *  branch stops there — so a badge centres under whichever a route reached
  *  (badges share one row, landingY, whatever they point at) */
@@ -814,35 +803,6 @@ export const sectorAt = (
  *            frame is smaller; the map you lose comes back as a minimap.
  */
 export type FitMode = "fit" | "focus" | "side" | "ride" | "sideride";
-
-export const FIT_MODES: {
-  id: FitMode;
-  label: string;
-  hint: string;
-  about: string;
-}[] = [
-  {
-    id: "fit",
-    label: "Fit whole",
-    hint: "The whole tree, scaled to the stage",
-    about:
-      "Today's behaviour: the entire tree scaled down to whatever the stage gives it",
-  },
-  {
-    id: "ride",
-    label: "Zoom",
-    hint: "Scroll steps between stops; the frame rides the route between them",
-    about:
-      "A stepped immersive pass: each gesture lands on the next stop, and the frame (with the dot) rides the route there at reading zoom — the branch not taken slides off the edge — while the schematic keeps the whole tree",
-  },
-  {
-    id: "sideride",
-    label: "Zoom (horizontal)",
-    hint: "The same stepped ride, along the sideways tree",
-    about:
-      "The camera ride over the sideways layout: stop by stop, left to right along the route, with the rows not taken sliding off the frame's edge",
-  },
-];
 
 /** the rows a shape occupies, top to bottom, in tree coords */
 export const shapeExtent = (s: WalkShape): [number, number] => [
