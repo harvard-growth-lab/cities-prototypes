@@ -31,29 +31,67 @@ branch's copy was retired on 2026-10-23.
 
 ## Constraints Diagnosis variants (a study)
 
-The section as built walks one tree to one ending, and the ending decides which data modules
-the analysis reads. `?constraints=` swaps the whole section for an open-ended take: several
-**tests** (population vs wages, metro population growth, home value growth, local share of job
-growth, and economic complexity as a placeholder) each point to modules; the modules most
-tests point to are suggested, and any module can still be read. A dark pill, **Constraints
-Diagnosis**, at the bottom-left while the section is on screen, switches between them.
+The section as first built walks one tree to one ending, and the ending decides which data
+modules the analysis reads. In December 2026 the team took a new framework, after part 4
+("Diagnosis") of the reference tool, <https://cities.taimur.sh/usa/place/boston-ma>: the reader
+is no longer led down one path but given an **overview of the tree**, with a flag on each test
+that reads as a possible constraint. The modules themselves are read in depth in a separate
+tool, so this section only introduces each one.
+
+The tree is the reference's: one first question (is growth constrained by labor demand or labor
+supply?), two branches, and the modules on each: Shocks and Dynamism under Labor Demand,
+Housing and Amenities under Labor Supply (the reference's Input Intensity, kept under "Other
+Tests" there, shows only in the last two tellings below). Each module is read from a few tests.
+A test gives a signal, not a verdict.
+
+`?constraints=` swaps the whole section. A dark pill, **Constraints Diagnosis**, at the
+bottom-left while the section is on screen, switches between them.
 
 | `?constraints=` | what it tries |
 | --- | --- |
-| *(none)* | **Diagnostic Pathway** — the section as it is: the walk, the analysis, the sandbox |
-| `guided` | **Guided Tests** — a scrolly, one test a stop; the nine modules gather a pip per test, then rank; then the board and the reading list |
-| `bench` | **Test Bench** — every test at once as cards, then the module board (suggested first, any can be added), then the reading list |
-| `explorer` | **Module Explorer** — the tests as a strip of chips, the modules as a ranked list beside the one open module |
+| *(none)* | **Guided Tests**, the team's script of 2026-12-17 and the default since: a scrolly whose stage is the tree. Twenty steps for Boston: how the constraint is found (the tree's first layer); then for each branch a step that grows its modules and closes the view in on them, for each module a step that grows its tests, and for each test a step with its chart under the words and a green, gray or red flag set on its leaf; last, the view opens to the whole tree, each side's flags are counted, and every leaf opens its module |
+| `pathway` | **Original Tree Framework**: the section as first built, unchanged: the walk, the analysis, the sandbox. It was the default until 2026-12-17 |
+| `unfold` | **Unfolding Tree**: the whole tree is the page from the start, closed; it opens a question at a time, in place, and what has been read folds to its summary |
+| `briefs` | **Module Briefs**: a brief on each module beside the list of them, the ones the tests flag first; then the whole tree |
 
-The tests and the ranking are in `src/data/diagTests.ts`. Where a test's pointer is a reading of
-the tree rather than something the team has specified, its comment says so.
+- The tree, its figures and the link out are in `src/data/diagTree.ts`; the tellings in
+  `src/components/pages/OpenDiagnosis.tsx`; the charts in `src/components/pages/diagCharts.tsx`.
+- **When a test is flagged** is the reference tool's own rule, ported into
+  `src/data/diagSignals.ts` from `~/Desktop/cities-tool` (origin/main `1516384`, 2026-12-15:
+  `DiagnosisHub.tsx`, `lib/demandSignals.ts`, `lib/amenityVerdicts.ts`). Red: the test reads as
+  a possible constraint. Green: it does not. Gray: no clear signal, or no reading. For example,
+  crime is worse or better than national on the mean of its yearly values, and a trend is named
+  only when |t| > 2 and the fitted change is at least 15 points over six or more years; home
+  values within a quarter of a point a year of what their starting level predicts are gray.
+- **Figures**: for Boston, what this repo already holds wherever a test can be read from it (the
+  metro's shift-share and home values by year in `driverData.ts`; crime, school achievement, air
+  quality and job access in `amenityData.ts`), and the reference's page, read by hand on
+  2026-12-16, for the rest. No new pull was made. City A, City B and City C are made up, one
+  pattern each, and say so on the stage and on each chart.
+- **The charts** under each test are small forms of what the module tool draws for it (bars, a
+  waterfall, a rank, slopes, yearly lines), not the tool's own charts. Spatial Structure and
+  Density has no signal and no chart yet.
+- **The link out** (`MODULE_TOOL`) is a stand-in: the reference tool's own module pages,
+  Boston's whichever city is picked, each test at its own page (`?view=…&focus=…`).
+- The copy is bracketed placeholder, the guided telling's taken from the team's script; the
+  tree's own words (its questions, the tests' names, the form of each reading) are the
+  reference's.
+- To confirm with the team: the guided telling as the default (one constant,
+  `DEFAULT_CD_VARIANT`); its last step's header, "The Likely Constraint"; that the reference's
+  own amenities test (the premium of home values over pay) is not one of the five tests the
+  script lists, so it is not a step; and, in the last two tellings, which modules count as
+  "Worth a Look" and the order they are suggested in (`suggest` in `diagTree.ts`).
+- Two earlier tellings, "Test Bench" and "Module Explorer" (October 2026), went with the new
+  framework; they are in git history, last in commit `334f13d`.
 
 ## Part 2 opening
 
 Part two opens on main's teal band (`#seam`, built by main's script) with its title and text only:
 the cards main draws there (part one's three sections, part two's two, each with a small chart)
 are cut by a port patch (2026-12-08). A `?part2=` study of other openings ran on 2026-12-07 and
-was removed.
+was removed. Its line is the team's intro text (a second port patch, 2026-12-17): "Now that
+we’ve taken a look at who you and your metro are, we can move onto finding the most likely
+constraints to growth here." Main's own line named Boston and its quadrant.
 
 ## About and Glossary
 
@@ -67,8 +105,9 @@ rule each one borrows).
   (`#about/team`). Its copy is not written: every sentence is a bracketed placeholder naming
   what goes there (`src/info/aboutContent.ts`).
 - **Glossary** (after this site's Module Explorer and the Atlas's per-term addresses): a list
-  of terms to filter beside the one open term: its definition, a small section on why it
-  matters to a city, a small graphic, how it is measured and its related terms. Every term has
+  of terms to filter beside the one open term: a small graphic, its definition and why it
+  matters to a city (each under a heading with its pictogram), how it is measured and its
+  related terms. Every term has
   an address (`#glossary/complexity`), and every way into the glossary opens this page, a term
   card's "More in the glossary" included; main's own glossary window is never shown.
 
@@ -86,13 +125,15 @@ rule each one borrows).
   of main's glossary window and the rest copied word for word). Each term is written in three
   short parts, of a city or a metro in general, with nothing that names Boston:
 
-  - the **definition**, a sentence or two, in the source's own words where they were already
-    short (Tradability keeps main's key of its three tiers);
+  - the **Definition**, a sentence or two, in the source's own words where they were already
+    short (Tradability keeps main's key of its three tiers). The sheet's three terms were the
+    Atlas's, about countries and products; since 2026-12-16 they are written for a city and
+    its industries: RCA is a city's share of the country's jobs in an industry against its
+    share of all the country's jobs (the number Specialization gives, read the other way
+    round), and the outlook index and Feasibility are about a city's industries;
   - **Why It Matters to a City**, on the terms that are a concept (not on Closest peers,
     which is a note on method, or the two industry levels). Complexity's is main's own
-    paragraph; the others are drafts to check with the team. The sheet's three terms are
-    still defined for countries and products, as the Atlas has them, and this section is where
-    each is tied to a city;
+    paragraph; the others are drafts to check with the team;
   - **How It's Measured** and **In the Data** (the dataset and its years), a line each, taken
     from main's entries, the notes at the head of main's data files (`src/legacy/*.js`) and
     the reference tool itself: its catalogue of indicators
@@ -102,7 +143,8 @@ rule each one borrows).
   - under How It's Measured, on six terms, **Show the Formula**: a toggle, closed until
     asked for, over the equations (`src/info/formulas.ts`, `src/info/TermFormula.tsx`). RCA,
     Complexity (the two complexity indices) and the Complexity Outlook Index are the Atlas of
-    Economic Complexity's glossary, equation for equation; Specialization and Peer metros are
+    Economic Complexity's glossary, equation for equation, written for metros and industries
+    (metro m and industry i, jobs in place of exports); Specialization and Peer metros are
     this tool's own ratio in symbols; Feasibility is the Atlas's Distance turned round, marked
     to confirm. They are MathML, drawn by the browser: no library.
 
@@ -110,10 +152,10 @@ rule each one borrows).
   shown); the three topics and the related terms are this branch's.
 
   The page's own marks follow part one's (since 2026-12-10): the term list is part one's list
-  of statements (rows on hairlines, the chosen row on the deeper tint), and Why It Matters to a
-  City is set off as part one sets off what kind of place the city is (between two rules, a
-  pictogram and its heading in the teal). Nothing in the glossary is marked by a rule at its
-  left, and no icon follows a name in the term list.
+  of statements (rows on hairlines, the chosen row on the deeper tint), and the Definition and
+  Why It Matters to a City are set off as part one sets off what kind of place the city is
+  (between two rules, a pictogram and its heading in the teal). Nothing in the glossary is
+  marked by a rule at its left, and no icon follows a name in the term list.
 
   Four terms also carry **Explore Further**, a link to the page of the Atlas of Economic
   Complexity (atlas.hks.harvard.edu) that draws the same idea for countries: RCA to the
@@ -126,7 +168,7 @@ rule each one borrows).
   made-up figure (a drawing says "a larger share" or "$$", and bars and counts only show more
   or less). `src/info/figures/` lists them by term (`index.ts`), one file a topic
   (`places.tsx`, `industries.tsx`, `complexity.tsx`), with what they share (`kit.tsx`,
-  `engines.tsx`, `letters.tsx`, `icons.tsx`, `iso.tsx`) and 25 small pictures (`sprites/`, plain files
+  `engines.tsx`, `letters.tsx`, `icons.tsx`, `iso.tsx`) and 24 small pictures (`sprites/`, plain files
   listed in `sprites.ts`).
 
   **Metro area and Admin area are drawn from one detailed scene** (`figures/region.tsx`, since
@@ -140,9 +182,8 @@ rule each one borrows).
   counties tied to the core are tinted and ringed by a line that steps along county lines; one
   place sends almost no one and its county is left out. Admin area looks closer at the city's
   own limits and at who crosses them each morning: people who live outside and come in, people
-  who live inside and leave, people who live and work inside. The scroll explainer's stage
-  uses the same scene, the line and the limits coming on step by step. The figures stand
-  still under prefers-reduced-motion.
+  who live inside and leave, people who live and work inside. The figures stand still under
+  prefers-reduced-motion.
 
   **The Complexity term is drawn the same way** (since 2026-12-14): rendered models on a vector
   ground, seen from that same angle (`figures/iso.tsx`, eight more pictures in `sprites/iso/`).
@@ -158,8 +199,9 @@ rule each one borrows).
   (`letters.tsx`). Complexity is a rack to press letters into (a place can only make what it
   can spell), beside the explainer's toaster and the know-how one takes, and a table of which
   metros do which work; Feasibility is how many of a word's letters are already in hand; the
-  outlook is how many long words are one letter away. RCA's containers are fewer and larger
-  under plainer labels, the closest peers are the nearest buildings on a map in place of
+  outlook is how many long words are one letter away. RCA counts a city's workers in an
+  industry against its fair share of all the country's workers (since 2026-12-16; it counted a
+  country's containers of world trade), the closest peers are the nearest buildings on a map in place of
   ranked bars, and the two industry levels show six everyday businesses under their real
   NAICS codes, boxed together by the first two, four or six digits (the three levels the
   tool draws). In Specialization, Tradability and RCA the graphic's own examples play by
@@ -168,96 +210,82 @@ rule each one borrows).
   The pictures are rendered objects and buildings, drawn the way the Growth Lab's Malawi and
   Complexity Ladder prototypes draw theirs, with no shadows; a person is a flat silhouette, and
   a flat pictogram stands in where a thing has no object. They are NVIDIA SimReady assets
-  (CC BY 4.0, via codepawl/simready-glb, as simplified for the Complexity Ladder explainer),
-  one container from the Malawi prototype (a Poly Haven prop, CC0) and buildings from Kenney's
-  City Kits (kenney.nl, CC0). Under the glossary's browser, only the credit the SimReady assets' CC BY licence requires
+  (CC BY 4.0, via codepawl/simready-glb, as simplified for the Complexity Ladder explainer)
+  and buildings from Kenney's City Kits (kenney.nl, CC0). Under the glossary's browser, only the credit the SimReady assets' CC BY licence requires
   (the fuller line was removed on 2026-12-10).
 
   The graphics are a **study** (since 2026-12-09), in two parts since 2026-12-10
   (`src/info/figures/look.ts`):
 
-  **Which graphic a card shows is chosen on the card**, in its head beside the term's name,
-  from the kinds that term has. One choice holds from term to term and `?graphics=` remembers
-  it; a term that lacks the kind chosen shows its illustration.
+  **Which graphic a card shows is chosen on the card**, in its head beside the term's name.
+  Every term has all three kinds; one choice holds from term to term and `?graphics=`
+  remembers it.
 
-  - **Illustration**: the term's one to three illustrations, switched from tabs in the frame.
-  - **Sketch** (`?graphics=sketch`): the same graphics hatched and drawn by hand, on paper.
-  - **Pixel Art** (`?graphics=pixel-art`, since 2026-12-14): on every term, one drawing as a
-    small, dense grid of pixels (`src/info/figures/pixel/`). A map is drawn from above and to
-    one side, every edge a two-to-one stair: Metro area and Admin area as pixel maps with
-    workers walking the roads, Peer metros as nine small islands in order of size, Closest
-    peers as islands on water (the nearer, the more alike), Tradability as a metro inside its
-    line with what its outside buyers pay coming in. The rest are seen from the front: the
-    two industry levels as a street of six businesses over their codes, Specialization as two
-    crowds of a hundred, RCA as two container ships, and the three complexity terms as the
-    letters toy's tiles with the things they spell. Each says what the term's illustration
-    says and reads out the same lines. It is an illustration like the others (no data, no
-    city, no made-up figure) and **is painted in code**: a 288-pixel-wide grid a scene fills
-    one pixel at a time (`px.ts`, `art.ts`), put on the page by `PixelStage.tsx` with the
-    site's own type laid over it. No picture files, no script. A scene that moves stands
-    still under prefers-reduced-motion.
-  - **Pick A City** (`?graphics=pick-a-city`): on the six terms part one measures for a
-    place and on Admin area, a graphic with a **city menu** that draws the idea with that city's own figures
-    (`src/info/figures/city.tsx`); the city chosen holds from term to term. The menu is a small list of example metros: Boston, Houston,
-    Detroit and Las Vegas. Their figures are a snapshot, `src/info/figures/cities.ts`, pulled
-    from the reference tool's own files (cities.taimur.sh) by
-    `scripts/build-glossary-cities.mjs`: the city inside its metro,
-    the metro's most specialized industries, its jobs by tradability tier, its complexity rank.
-  - **Data Chart** (`?graphics=data-charts`): on every term but the two industry levels, a **chart of real figures**
-    (`src/info/figures/charts.tsx`): US metros by how much of each its largest city is; every
-    US metro, and every US city, as a dot to point at, with the few most like it lit; one
-    industry's specialization across the four example metros; the nation's jobs by
-    tradability; industries from the least
-    complex to the most; and, from the Atlas of Economic Complexity, a country's products by
-    RCA, every country by complexity and outlook, and the products a country does not yet
-    export by feasibility (three example countries: Germany, Vietnam, Chile). The figures are
-    a snapshot, `src/info/figures/chartData.ts`, pulled from the reference tool's files and
-    the Atlas's public API by `scripts/build-glossary-charts.mjs`; the two scatters of places
-    read what main's page has loaded (`src/info/figures/data.ts`). Every chart carries a
-    short title over it, and the words under it are kept to a line: what to take from the
-    chart or what the pointer is on, then the source.
-  - **Scroll Explainer** (`?graphics=scroll-explainers`): on seven terms (Metro area,
-    Specialization, Tradability, RCA, Complexity, Complexity Outlook Index, Feasibility), the
-    card is a **scrolly** (`src/info/TermStory.tsx`): three to five steps of a sentence or
-    two. The first step is the term's definition and the last is why it matters to a city,
-    both the card's own words; the steps between are in `src/info/figures/stories.tsx`. It has
-    two shapes:
-    - from 1200px up, a **stage pinned across the whole card**, nearly the window's height,
-      holding one large scene (`src/info/figures/storiesWide.tsx`); each step's words are a
-      card that scrolls up over the stage's left side, and the scene changes as a card comes
-      to the middle. A scene is one picture that changes: its objects stay and move, grow or
-      light up (the toaster shrinks into a floor of nine products spelled in letter tiles,
-      which then line up on a shelf under the places that make each; commuters and payments
-      run along their lines). While this kind is chosen the term list folds into its menu, so
-      the card has the page's width, and the Glossary Layout pill does not apply to it;
-    - under 1200px, the compact scrolly as first built: the steps scroll like the page under
-      a small drawing that holds the top of the card, the illustrations' own parts driven by
-      the step.
-    Both keep the illustrations' rules (no data, no city, no made-up figure). The step on
-    screen is read off the page's scroll; the dots under the scene are the same steps as
-    buttons.
+  - **Pixel Art** (the default since 2026-12-16): every term drawn as a grid of pixels, in two
+    versions switched from the frame's tabs (the one picked holds from term to term, to
+    compare them):
+    - **Dense** (`src/info/figures/pixel/`): **a dense made-up city seen from above and to
+      one side, with what the term says written over it.** The city is grown by rule from a
+      few numbers (`city.ts`: a grid of streets where the ground is built-up, each block cut
+      into lots and built on, towers at the centre thinning to houses and then farmland) and
+      painted building by building on a grid 864 pixels wide, about one pixel of a dense
+      screen each (`px.ts`); no real place, no data, no picture files, no script. What a
+      drawing says is not painted: its lines, labels and marks are the site's own type and
+      colours in an SVG over the grid (`note.tsx`, `PixelStage.tsx`). One region serves Metro
+      area (its counties, the workers' ties, the line round them), Admin area (its city
+      nearer, the limits along its streets, who crosses them) and Tradability (a firm and
+      where its buyers are); Peer metros and Closest peers are small cities side by side; the
+      two industry levels pick six businesses out of a district and stand a sign on each, its
+      group's pictogram on its group's colour by the digits read (the key under the drawing
+      lists the groups by sign); Specialization marks an industry's workplaces in a city and
+      across the country; RCA marks a dozen of the country's workers twice over, in one
+      industry and in all of them, and fills the ones in the city; and the three complexity
+      terms set the letters toy in a district of nine works. Each says what the term's
+      illustration says and reads out the same lines. Nothing see-through lies over a
+      building: a limit is its line and a thing picked out is under a sign and inside a white
+      rim. A line that lies on the ground (a metro's line, a city's limits, the edge of the
+      table a small city stands on) runs behind the buildings in front of it: the stage draws
+      the buildings again over such lines (`under` in `PixelStage.tsx`), so the city's limits
+      are laid on streets where most of the line is still in sight. In Metro area and Admin
+      area what stands outside the line is stepped back a little, in the painting itself
+      (`back` in `city.ts`, `painted` in `land.ts`).
+    - **Rough Draft** (`src/info/figures/pixel-draft/`): the first round, as committed in
+      `334f13d`: chunkier pixels on a grid 288 wide, a handful of buildings a scene, bitmap
+      letters and people. Kept as it was, so its RCA is still two container ships, a
+      country's share of world trade.
+  - **Illustration** (`?graphics=illustration`): the term's one to three illustrations,
+    switched from tabs in the frame.
+  - **Sketch** (`?graphics=sketch`): the same illustrations hatched and drawn by hand, on
+    paper.
+
+  Taken out on 2026-12-16: **Data Chart** (a chart of real figures on every term but the two
+  industry levels) and **Scroll Explainer** (the card as a short scrolly on seven terms, a
+  stage pinned across the card from 1200px up); both are in commit `334f13d`. **Pick A
+  City** (a graphic with a menu of four example metros, Boston, Houston, Detroit and Las
+  Vegas, on seven terms) is kept in the code but offered nowhere: `src/info/figures/city.tsx`
+  (its head says how to bring it back), its snapshot `src/info/figures/cities.ts`, pulled from
+  the reference tool's files (cities.taimur.sh) by `scripts/build-glossary-cities.mjs`, and
+  `src/info/figures/data.ts`, which reads every US metro from main's page. Nothing imports
+  them, so the build leaves them out. The script needs the `duckdb` CLI. Where its figures
+  differ from part one: industries are NAICS 4-digit groups where part one's are 6-digit, and
+  the complexity rank is that source's (Boston 7th of 387; part one says 8th of 382, from
+  another build). Peers are main's own for Boston; for any other place they are the nearest
+  on a few of the tool's measures, a simpler match marked to confirm on the page.
 
   **How the card's space is used is the dropdown's**: a dark pill at the bottom left of the
   glossary, "Glossary Layout", kept in the address as `?card=`. The card is one grid of three
   parts (text, graphic, facts) and a layout places them, by the stylesheet alone (`data-card`
   on the page's root; the block "The card's layouts" in `src/info/info.css`). From 1200px up:
 
-  - **Graphic to Side** (the default): the graphic beside the text, taking over half the
-    card and drawn larger (its words stay at 13px: only the drawing grows), and each term's
-    wordless sign by its name in the term list (`src/info/figures/signs.tsx`).
-  - **No Menu Logos + Narrow Graphics** (`?card=narrow`): the page as first built, a narrower
-    panel beside the text and no signs in the list.
-  - **Graphic First** (`?card=top`): the graphic across the top, the text in two columns
-    under it (the signs stay in the list).
+  - **Graphic First** (the default since 2026-12-16): the graphic across the top, the
+    Definition and Why It Matters to a City in two columns under it.
+  - **Graphic to Side** (`?card=side`): the graphic beside the text, taking over half the
+    card and drawn larger (its words stay at 13px: only the drawing grows).
 
-  Under 1200px every layout is one column (Graphic First leads with the graphic). Four more were tried and taken out or folded in the
-  same day (Graphic Left, Compact, Text First; Wide Graphic became the default's own).
-
-  Both scripts need the `duckdb` CLI. Where the city figures differ from part one: industries
-  are NAICS 4-digit groups where part one's are 6-digit, and the complexity rank is that
-  source's (Boston 7th of 387; part one says 8th of 382, from another build). Peers are main's
-  own for Boston; for any other place they are the nearest on a few of the tool's measures, a
-  simpler match marked to confirm on the page.
+  Each term's wordless sign stands by its name in the term list (`src/info/figures/signs.tsx`).
+  Under 1200px every layout is one column (Graphic First leads with the graphic). Five more
+  were tried and taken out: Graphic Left, Compact, Text First and Wide Graphic on 2026-12-10,
+  and No Menu Logos + Narrow Graphics (the page as first built) on 2026-12-16.
 
   What was tried and taken out is kept in local git refs, on no branch and not pushed:
   `refs/snapshots/glossary-graphics-eight-sets` (the eight sets of 2026-12-09),
@@ -310,8 +338,8 @@ zoomed stop frames one card and its parent) rather than a map.
 
 ```
 scripts/v3/port.mjs         regenerates src/legacy from a checkout of main's cities-v-5
-scripts/build-glossary-cities.mjs, build-glossary-charts.mjs
-                            the figures of the glossary's two data-drawn sets of graphics
+scripts/build-glossary-cities.mjs
+                            the figures of the glossary's Pick A City graphics (kept, not shown)
 scripts/build-driver-data.mjs, build-amenity-data.mjs, build-innovation-data.mjs
                             the figures in src/data the constraints section draws
 public/legacy/              the logo and the all-metros page the Extras section frames (verbatim)
@@ -329,8 +357,9 @@ src/
                             what they say, AboutPage.tsx and GlossaryPage.tsx the drawings,
                             InfoShell.tsx the frame (main's masthead), InfoPages.tsx the
                             routing's end of it; TermFigure.tsx and figures/ the glossary's
-                            small graphics (figures/sprites/ their pictures, figures/cities.ts
-                            and chartData.ts the figures two sets of them draw); info.css
+                            small graphics (figures/sprites/ their pictures, figures/pixel/ and
+                            figures/pixel-draft/ the two pixel versions, figures/cities.ts the
+                            figures of the Pick A City set, kept but not shown); info.css
   film/                     the Decision Tree page (film assets; README.md there is its guide):
                             tree.ts the two trees and their layout, beats.ts the film's cues and
                             timecodes, TreeStage.tsx the stage, usePlayback.ts the clock,

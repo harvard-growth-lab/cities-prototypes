@@ -1,20 +1,19 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { GROUPS, LEDE, PLACEHOLDER, TERMS, TIERS, WHY, byName, type Term } from "./glossaryContent";
+import { DEF, GROUPS, PLACEHOLDER, TERMS, TIERS, WHY, byName, type Term } from "./glossaryContent";
 import { Ph } from "./Ph";
 import { FigureDefs, TermFigure } from "./TermFigure";
 import { TermFormula } from "./TermFormula";
-import { TermStory, hasStory } from "./TermStory";
 import { VariantPill } from "../components/VariantPill";
-import { KINDS, LAYOUTS, hasLogos, readKind, readLayout, writeKind, writeLayout, type Kind, type LayoutId } from "./figures/look";
+import { KINDS, LAYOUTS, readKind, readLayout, writeKind, writeLayout, type Kind, type LayoutId } from "./figures/look";
 import { Sign } from "./figures/signs";
-import { CHART_FIGURES, CITY_FIGURES, PIXEL_FIGURES } from "./figures";
 import { IconSvg } from "./figures/icons";
 
 /* The Glossary as a page: a list of terms to filter, beside the one open
-   term and the terms it relates to. A term's card is its definition and,
-   for a concept, a small section on why it matters to a city, with its
-   graphic beside them; then how it is measured, what it is read from and
-   its related terms. The words are this branch's (./glossaryContent.ts
+   term and the terms it relates to. A term's card is its graphic, its
+   definition and, for a concept, why it matters to a city (the two set off
+   alike, each under a heading with its pictogram: the user's call,
+   2026-12-16, "add definition header to match why it matters to a city");
+   then how it is measured, what it is read from and its related terms. The words are this branch's (./glossaryContent.ts
    says where each came from). A term has an address
    ("#glossary/complexity"), which is where a term card's "More in the
    glossary" lands. (Until 2026-12-08 a term also listed the sections it
@@ -34,13 +33,11 @@ import { IconSvg } from "./figures/icons";
 
    A term's small graphic is a study of its own since 2026-12-09
    (./figures/look.ts), in two parts since 2026-12-10 (the user's call):
-   which kind of graphic a card shows is chosen on the card, from the kinds
-   that term has (an illustration, the same sketched, a city to pick, a
-   chart of data, or the card as a short scrolly, ./TermStory.tsx); how the
-   card's space is used (where the graphic sits, how much of the card it
-   takes, where the facts go, signs in the term list) is the pill's at the
-   bottom left, written on the page's root as data-card for the
-   stylesheet. */
+   which kind of graphic a card shows is chosen on the card (pixel art, an
+   illustration, the same sketched); where the graphic sits and how much of
+   the card it takes is the pill's at the bottom left, written on the
+   page's root as data-card for the stylesheet. Every term's sign stands by
+   its name in the list. */
 
 interface GlossaryPageProps {
   scroller: RefObject<HTMLDivElement | null>;
@@ -75,34 +72,22 @@ function EntryBody({ term }: { term: Term }) {
 }
 
 function Head() {
-  return (
-    <>
-      <h1 className="ip-h1">Glossary</h1>
-      <p className="ip-lede">{LEDE}</p>
-    </>
-  );
+  return <h1 className="ip-h1">Glossary</h1>;
 }
 
 /* ---------- the term browser ---------- */
-
-/** the kinds of graphic a term has: every term has its illustrations */
-const kindsOf = (t: Term) => KINDS.filter((k) => (k.id === "pixel" ? t.id in PIXEL_FIGURES : k.id === "city" ? t.id in CITY_FIGURES : k.id === "chart" ? t.id in CHART_FIGURES : k.id === "story" ? hasStory(t) : true));
 
 function Browser({
   here,
   onPick,
   kind,
   onKind,
-  layout,
-  scroller,
 }: {
   here: string | null;
   onPick: (id: string | null) => void;
-  /** the kind of graphic chosen (it holds from term to term) and the layout of the card */
+  /** the kind of graphic chosen: it holds from term to term, and every term has every kind */
   kind: Kind;
   onKind: (k: Kind) => void;
-  layout: LayoutId;
-  scroller: RefObject<HTMLDivElement | null>;
 }) {
   const [q, setQ] = useState("");
   const term = termOf(here) ?? SORTED[0];
@@ -114,9 +99,6 @@ function Browser({
   const shown = (t: Term) => !needle || [t.name, t.alt ?? ""].some((n) => n.toLowerCase().includes(needle));
   const any = TERMS.some(shown);
   const group = GROUPS.find((g) => g.id === term.group)!;
-  /* what this card shows: the kind chosen where the term has it, else its illustration */
-  const kinds = kindsOf(term);
-  const showing: Kind = kinds.some((k) => k.id === kind) ? kind : "idea";
   const facts = (
     <dl className="ip-facts">
       <div>
@@ -173,9 +155,7 @@ function Browser({
       <div className="ip-col ip-col--full">
         <Head />
       </div>
-      {/* while the scroll explainer is the kind chosen the card takes the page's width (the stylesheet folds the
-          list into its menu), whether or not this term has one: the page does not jump from term to term */}
-      <div className={"ip-browser" + (kind === "story" ? " ip-browser--story" : "")}>
+      <div className="ip-browser">
         <aside className="ip-terms" aria-label="Terms">
           <div className="ip-find">
             <input
@@ -214,7 +194,7 @@ function Browser({
                           aria-current={t.id === term.id ? "true" : undefined}
                           onClick={() => onPick(t.id)}
                         >
-                          {hasLogos(layout) && <Sign id={t.id} size={22} />}
+                          <Sign id={t.id} size={22} />
                           {t.name}
                         </button>
                       </li>
@@ -232,42 +212,40 @@ function Browser({
               <p className="ip-term-group">{group.name}</p>
               <h2 id="glossary-term-h">{term.name}</h2>
             </div>
-            {/* which graphic this card shows, of the kinds the term has */}
+            {/* which graphic this card shows */}
             <div className="gf-seg ip-kind" role="group" aria-label="Graphic">
               <span aria-hidden="true">Graphic</span>
-              {kinds.map((k) => (
-                <button key={k.id} type="button" aria-pressed={k.id === showing} onClick={() => onKind(k.id)}>
+              {KINDS.map((k) => (
+                <button key={k.id} type="button" aria-pressed={k.id === kind} onClick={() => onKind(k.id)}>
                   {k.label}
                 </button>
               ))}
             </div>
           </header>
-          {showing === "story" ? (
-            /* keyed: each term's explainer starts from its first step */
-            <>
-              <TermStory key={term.id} term={term} scroller={scroller} />
-              {facts}
-            </>
-          ) : (
-            /* one grid of three parts, which the layout places: the definition and why it matters, the term's
-               graphic, and the facts */
-            <div className="ip-term-body">
-              <div className="ip-term-text">
+          {/* one grid of three parts, which the layout places: the definition and why it matters, the term's
+              graphic, and the facts */}
+          <div className="ip-term-body">
+            <div className="ip-term-text">
+              <section className="ip-say" aria-labelledby="glossary-def-h">
+                <h3 id="glossary-def-h">
+                  <IconSvg name="book" size={22} />
+                  {DEF}
+                </h3>
                 <EntryBody term={term} />
-                {term.why && (
-                  <section className="ip-why" aria-labelledby="glossary-why-h">
-                    <h3 id="glossary-why-h">
-                      <IconSvg name="skyline" size={22} />
-                      {WHY}
-                    </h3>
-                    <p>{term.why}</p>
-                  </section>
-                )}
-              </div>
-              <TermFigure termId={term.id} kind={showing} />
-              {facts}
+              </section>
+              {term.why && (
+                <section className="ip-say" aria-labelledby="glossary-why-h">
+                  <h3 id="glossary-why-h">
+                    <IconSvg name="skyline" size={22} />
+                    {WHY}
+                  </h3>
+                  <p>{term.why}</p>
+                </section>
+              )}
             </div>
-          )}
+            <TermFigure termId={term.id} kind={kind} />
+            {facts}
+          </div>
           <div className="ip-prevnext">
             {prev ? (
               <button type="button" className="ip-btn" onClick={() => onPick(prev.id)}>
@@ -284,7 +262,7 @@ function Browser({
           </div>
         </article>
       </div>
-      {/* the one credit a licence requires: the SimReady objects are CC BY 4.0 (the container and the buildings are
+      {/* the one credit a licence requires: the SimReady objects are CC BY 4.0 (the buildings are
           CC0 and need none). The fuller line was removed on 2026-12-10 (the user's call), then this put back. */}
       <div className="ip-col ip-col--full">
         <p className="ip-credit">
@@ -336,9 +314,9 @@ export function GlossaryPage({ scroller, target, onAnchor }: GlossaryPageProps) 
   };
 
   return (
-    <main className="ip-main ip-glossary ip-glossary--browser" data-fig-style={kind === "sketch" ? "sketch" : "panel"} data-fig-list={hasLogos(layout) ? "" : undefined} data-card={layout}>
+    <main className="ip-main ip-glossary ip-glossary--browser" data-fig-style={kind === "sketch" ? "sketch" : "panel"} data-card={layout}>
       <FigureDefs />
-      <Browser here={here} onPick={pick} kind={kind} onKind={setKind} layout={layout} scroller={scroller} />
+      <Browser here={here} onPick={pick} kind={kind} onKind={setKind} />
       <VariantPill name="Glossary Layout" className="gs" options={LAYOUTS.map((l, i) => ({ id: l.id, label: `${i + 1}. ${l.label}`, note: l.note }))} value={layout} onChange={setLayout} />
     </main>
   );

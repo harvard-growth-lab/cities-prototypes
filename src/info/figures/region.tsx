@@ -43,9 +43,9 @@ import { C, personPath } from "./kit";
    files: nothing in the repo builds them.
 
    The scene is drawn in its own 340 by 244 frame and takes no words:
-   the three places it is used (./places.tsx twice, ./storiesWide.tsx)
-   scale it and write their own labels over it, with spot() to find a
-   place in it. */
+   the two places it is used (./places.tsx) scale it and write their own
+   labels over it, with spot() to find a place in it. (A third, the
+   Scroll Explainer's wide stage, was taken out on 2026-12-16.) */
 
 const urls = import.meta.glob<string>("./sprites/region/*.webp", { eager: true, query: "?url", import: "default" });
 
@@ -74,8 +74,7 @@ type Pic = keyof typeof PICS;
 export const REGION_PICS = PICS;
 export const regionPicUrl = (name: Pic) => urls[`./sprites/region/${name}.webp`];
 
-/** the scene's own frame */
-export const RW = 340;
+/** the scene's own height; it is as wide as the kit's W (340) */
 export const RH = 244;
 
 /* ---------- the ground's grid ---------- */
@@ -328,7 +327,7 @@ function Strip({ place, o = 1, lit }: { place: Place; o?: number; lit?: boolean 
 export type RegionPart = PlaceId | "in" | "out" | "within";
 
 export interface RegionProps {
-  /** the metro area's tint and line: 0 to 1, so a scroll explainer can bring them on */
+  /** the metro area's tint and line: 0 to 1 */
   metro?: number;
   /** the city's own limits */
   limits?: number;
@@ -366,7 +365,7 @@ const WITHIN: Pt[][] = [
 const CROSS_OUT: Pt[][] = [back(ROADS.b), back(ROADS.f)];
 const toD = (pts: Pt[]) => curve(pts.map(([x, z]) => iso(x, z)));
 
-/** The scene, in its own frame (RW by RH), as SVG parts for a caller's own svg: no words. */
+/** The scene, in its own frame (340 by RH), as SVG parts for a caller's own svg: no words. */
 export function Region({ metro = 1, limits = 0, strips = 1, roads = "core", at = null, mark, thin = 1 }: RegionProps) {
   const w = (n: number) => n * thin;
   const land = useId();

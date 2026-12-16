@@ -5206,7 +5206,7 @@ whenLoaded(() => document.querySelectorAll(".mi-s-place[data-place]").forEach(e 
     seam.className = "seam"; seam.id = "seam"; seam.setAttribute("aria-labelledby", "seam-title");
     seam.innerHTML = '<div class="seam-in">' +
       '<header class="seam-head"><p class="seam-eyebrow">Part 2 of 2</p><h2 id="seam-title">Diagnose &amp; Act</h2>' +
-        '<p class="seam-diag">Boston’s data lands on <b>' + wall + 'Negative supply shock</b>. Part 2 reads what sits behind it, and what to do about it.</p></header>' +
+        '<p class="seam-diag">Now that we’ve taken a look at who you and your metro are, we can move onto finding the most likely constraints to growth here.</p></header>' +   /* [port] the intro line */
       /* [port] the cards are cut: the band keeps its title and text */
       '<footer class="seam-foot"><p class="seam-cue">keep scrolling to begin' + ARROW(90) + '</p></footer></div>';
     anchor.after(seam);

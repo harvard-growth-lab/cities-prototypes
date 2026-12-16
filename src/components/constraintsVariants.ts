@@ -1,34 +1,51 @@
-/* Section-level variants of Constraints Diagnosis (Oct 2026) — a STUDY,
-   chosen with ?constraints=.
+/* Section-level variants of Constraints Diagnosis: a STUDY, chosen with
+   ?constraints=.
 
-   The section as built is the pathway: a walk down one tree to one ending,
-   whose ending decides the modules the analysis reads. The team is looking
-   at an open-ended approach instead — several tests, the quadrant test
-   among them, suggesting the most relevant modules while the reader can
-   open any of them (src/data/diagTests.ts). Each variant below is one way
-   of telling that, swapped in for the WHOLE section:
+   The section as first built is the original tree framework: a walk down
+   one tree to one ending, whose ending decides the modules the analysis
+   reads. In Dec 2026 the team took a new framework, after part 4 of the
+   reference tool (cities.taimur.sh/usa/place/boston-ma): the reader is not
+   led down one path any more but given an overview of the tree, with a
+   flag on each test that reads as a possible constraint; the modules
+   themselves are read in a separate tool. Three tellings of that
+   (src/data/diagTree.ts, src/components/pages/OpenDiagnosis.tsx):
 
-     pathway   the section as it is: the walk, the analysis, the sandbox
-     guided    a scrolly, one test a stop; the modules' relevance adds up
-               on the stage, then the reader picks what to read
-     bench     every test at once as cards, then the module board
-     explorer  module-first: the tests are a strip, the modules a ranked
-               list, one module open at a time
+     guided    the team's own script (2026-12-17), and the DEFAULT since it
+               was written: a scrolly whose stage is the tree. It grows a
+               layer at a time and the view closes in on the part being
+               read; each test is a step, with its chart under the words
+               and a flag set on its leaf; the view opens to the whole
+               tree at the end, where every leaf opens its module
+     pathway   the original tree framework, kept as it was: the walk, the
+               analysis, the sandbox
+     unfold    the whole tree is the page; it opens a question at a time,
+               in place, and what has been read folds to its summary
+     briefs    a brief on each module beside the list of them, the ones
+               the tests flag first
+
+   Making `guided` the default is my reading of the script, which runs from
+   part two's opening card straight into its first step; the original was
+   the default until then. One constant, below, to put it back.
+
+   Two earlier tellings of an open-ended approach (Oct 2026: "Test Bench"
+   and "Module Explorer", five tests pointing at nine modules read in full
+   on the page) went with the new framework; they were added in 9b7012b
+   and are last in 334f13d. A link that still names one opens the default.
 
    Unlike the site layout (a navigation, since v-3 reads it at boot), the
    section variant is plain React state; the URL only remembers it, so a
    link or a reload opens on the same variant. */
 
-export type CdVariant = "pathway" | "guided" | "bench" | "explorer";
+export type CdVariant = "pathway" | "guided" | "unfold" | "briefs";
 export type OpenVariant = Exclude<CdVariant, "pathway">;
 
-export const DEFAULT_CD_VARIANT: CdVariant = "pathway";
+export const DEFAULT_CD_VARIANT: CdVariant = "guided";
 
 export const CD_VARIANTS: { id: CdVariant; label: string; note: string }[] = [
-  { id: "pathway", label: "Diagnostic Pathway", note: "the current walk: the tree leads to one ending" },
-  { id: "guided", label: "Guided Tests", note: "one test a step; the modules' relevance adds up" },
-  { id: "bench", label: "Test Bench", note: "every test at once, then choose the modules" },
-  { id: "explorer", label: "Module Explorer", note: "browse any module, ranked by the tests" },
+  { id: "guided", label: "Guided Tests", note: "the tree grows and zooms; each test sets a flag on it" },
+  { id: "pathway", label: "Original Tree Framework", note: "the walk: the tree leads to one ending" },
+  { id: "unfold", label: "Unfolding Tree", note: "the whole tree opens question by question, in place" },
+  { id: "briefs", label: "Module Briefs", note: "a brief on each module, the flagged ones first" },
 ];
 
 const PARAM = "constraints";

@@ -10,13 +10,18 @@
      from the Atlas app's source, src/pages/glossary/Content.tsx, on
      2026-12-10). Note the Atlas's presence index: since 2026 it is
      RCA / (1 + RCA), in place of the earlier 1 where RCA is at least 1.
+     Since 2026-12-16 they are written for this tool's context (the
+     user's call): metro m and industry i in place of the Atlas's country
+     c and product p, jobs E in place of exports X. The equations are
+     otherwise the Atlas's.
    - Specialization and Peer metros: this tool's own ratio as its entries
-     state it (How It's Measured), put in symbols. It is RCA taken on jobs.
+     state it (How It's Measured), put in symbols. It is RCA read the
+     other way round.
    - Feasibility: the Atlas glossary defines Distance, not feasibility.
      The reference tool's "relatedness density" (the share of an
      industry's neighbours that a metro already has) is 1 less that
-     distance, and the glossary's data chart draws it so; that reading is
-     NOT confirmed by the team, and the entry says so.
+     distance; that reading is NOT confirmed by the team, and the entry
+     says so.
    Tradability, the metro area and the closest peers have no equation
    here: none is given in those sources.
 
@@ -38,22 +43,21 @@ const sum = (over: string) => `<msub><mo>∑</mo>${over}</msub>`;
 const paren = (...xs: string[]) => row(mo("("), ...xs, mo(")"));
 const tilde = (s: string) => `<mover accent="true">${s}<mo>~</mo></mover>`;
 
-const c = mi("c");
-const p = mi("p");
 const m = mi("m");
 const i = mi("i");
-const cp = row(c, p);
-const X = sub(mi("X"), cp);
-const M = (a: string, b: string) => sub(mi("M"), row(a, b));
-const RCA = sub(word("RCA"), cp);
-const k0 = (a: string) => sub(mi("k"), row(a, mo(","), mn("0")));
+/** "mi" at a symbol's foot: metro m, industry i */
+const mi_ = row(m, i);
+/** jobs: E with what is counted at its foot */
 const E = (s: string) => sub(mi("E"), s);
-const phi = sub(mi("Φ"), row(p, mo(","), prime("p")));
-/** the Atlas's distance of product p from what country c makes */
+const M = (a: string, b: string) => sub(mi("M"), row(a, b));
+const RCA = sub(word("RCA"), mi_);
+const k0 = (a: string) => sub(mi("k"), row(a, mo(","), mn("0")));
+const phi = sub(mi("φ"), row(i, mo(","), prime("i")));
+/** the Atlas's distance, written for industry i and what metro m already does */
 const distance = row(
-  sub(mi("d"), cp),
+  sub(mi("d"), mi_),
   mo("="),
-  frac(row(sum(prime("p")), paren(mn("1"), mo("−"), M(c, prime("p"))), phi), row(sum(prime("p")), phi)),
+  frac(row(sum(prime("i")), paren(mn("1"), mo("−"), M(m, prime("i"))), phi), row(sum(prime("i")), phi)),
 );
 
 export interface FormulaLine {
@@ -76,30 +80,35 @@ export interface TermFormula {
 const ATLAS = "Atlas of Economic Complexity, glossary";
 const inline = (s: string) => `<math>${s}</math>`;
 
+/* how the Atlas's equations are written here: metros and industries in place of its countries and products, jobs
+   in place of exports (the user's call, 2026-12-16: "express RCA in terms of city and industry, and revise any
+   other terms" taken from the Atlas without being adapted) */
+const AS_HERE = "written for metros and industries, with jobs in place of exports";
+
 export const FORMULAS: Record<string, TermFormula> = {
   rca: {
-    lines: [{ math: row(RCA, mo("="), frac(row(X, mo("/"), sum(c), X), row(sum(p), X, mo("/"), sum(c), sum(p), X))) }],
+    lines: [{ math: row(RCA, mo("="), frac(row(E(mi_), mo("/"), sum(m), E(mi_)), row(sum(i), E(mi_), mo("/"), sum(m), sum(i), E(mi_)))) }],
     where: [
-      [X, "exports of product p by country c"],
-      [row(sum(c), mo(","), sum(p)), "sums over every country, and over every product"],
+      [E(mi_), "jobs in industry i in metro m"],
+      [row(sum(m), mo(","), sum(i)), "sums over every metro, and over every industry"],
     ],
-    note: "The top is the country’s share of world exports of the product; the bottom is its share of all world exports. It is the same number as the ratio in words above, taken the other way round. Above 1, the country exports more than its fair share.",
-    source: `${ATLAS} (Revealed Comparative Advantage), after Balassa.`,
+    note: "The top is the metro’s share of the country’s jobs in the industry; the bottom is its share of all the country’s jobs, its fair share. It is the same number as Specialization, read the other way round. Above 1, the metro has more than its fair share of the industry.",
+    source: `${ATLAS} (Revealed Comparative Advantage), after Balassa, ${AS_HERE}.`,
   },
   specialization: {
-    lines: [{ math: row(sub(mi("S"), row(m, i)), mo("="), frac(row(E(row(m, i)), mo("/"), E(m)), row(E(i), mo("/"), mi("E")))) }],
+    lines: [{ math: row(sub(mi("S"), mi_), mo("="), frac(row(E(mi_), mo("/"), E(m)), row(E(i), mo("/"), mi("E")))) }],
     where: [
-      [E(row(m, i)), "jobs in industry i in metro m"],
+      [E(mi_), "jobs in industry i in metro m"],
       [E(m), "all jobs in metro m"],
       [row(E(i), mo(","), mi("E")), "jobs in industry i, and all jobs, in the nation"],
     ],
-    note: "The RCA ratio, taken on jobs instead of exports. At 1 the metro does as much of the industry as the country does.",
+    note: "The RCA ratio, read the other way round. At 1 the metro does as much of the industry as the country does.",
     source: "RCA as the Atlas of Economic Complexity defines it, applied to jobs.",
   },
   peers: {
-    lines: [{ math: row(frac(row(E(row(m, i)), mo("/"), E(m)), row(E(row(mi("P"), i)), mo("/"), E(mi("P"))))) }],
+    lines: [{ math: row(frac(row(E(mi_), mo("/"), E(m)), row(E(row(mi("P"), i)), mo("/"), E(mi("P"))))) }],
     where: [
-      [row(E(row(m, i)), mo(","), E(m)), "jobs in industry i, and all jobs, in metro m"],
+      [row(E(mi_), mo(","), E(m)), "jobs in industry i, and all jobs, in metro m"],
       [row(E(row(mi("P"), i)), mo(","), E(mi("P"))), "the same in the metro’s peers, taken together"],
     ],
     note: "The specialization ratio with the peers as the yardstick in place of the nation.",
@@ -107,58 +116,57 @@ export const FORMULAS: Record<string, TermFormula> = {
   },
   complexity: {
     lines: [
-      { says: "How strongly country c is present in product p:", math: row(M(c, p), mo("="), frac(RCA, row(mn("1"), mo("+"), RCA))) },
+      { says: "How strongly metro m is present in industry i:", math: row(M(m, i), mo("="), frac(RCA, row(mn("1"), mo("+"), RCA))) },
       {
-        says: "A country’s diversity and a product’s ubiquity:",
-        math: row(k0(c), mo("="), sum(p), M(c, p), `<mspace width="2em"/>`, k0(p), mo("="), sum(c), M(c, p)),
+        says: "A metro’s diversity and an industry’s ubiquity:",
+        math: row(k0(m), mo("="), sum(i), M(m, i), `<mspace width="2em"/>`, k0(i), mo("="), sum(m), M(m, i)),
       },
       {
-        says: "Countries, linked through the products they share:",
+        says: "Metros, linked through the industries they share:",
         math: row(
-          `<msubsup>${tilde(mi("M"))}${row(c, mo(","), prime("c"))}${mi("C")}</msubsup>`,
+          `<msubsup>${tilde(mi("M"))}${row(m, mo(","), prime("m"))}${mi("M")}</msubsup>`,
           mo("≡"),
-          sum(p),
-          frac(row(M(c, p), M(prime("c"), p)), row(k0(c), k0(p))),
+          sum(i),
+          frac(row(M(m, i), M(prime("m"), i)), row(k0(m), k0(i))),
         ),
       },
       {
-        says: `The Economic Complexity Index is the eigenvector of ${inline(`<msup>${tilde(mi("M"))}${mi("C")}</msup>`)} with the second-largest eigenvalue. The Product Complexity Index is the same for products, from:`,
+        says: `The Economic Complexity Index is the eigenvector of ${inline(`<msup>${tilde(mi("M"))}${mi("M")}</msup>`)} with the second-largest eigenvalue. The Product Complexity Index is the same for industries, from:`,
         math: row(
-          `<msubsup>${tilde(mi("M"))}${row(p, mo(","), prime("p"))}${mi("P")}</msubsup>`,
+          `<msubsup>${tilde(mi("M"))}${row(i, mo(","), prime("i"))}${mi("I")}</msubsup>`,
           mo("≡"),
-          sum(c),
-          frac(row(M(c, p), M(c, prime("p"))), row(k0(c), k0(p))),
+          sum(m),
+          frac(row(M(m, i), M(m, prime("i"))), row(k0(m), k0(i))),
         ),
       },
     ],
-    note: "In this tool metros take the place of countries, industries of products and jobs of exports, all within the US.",
-    source: `${ATLAS} (Economic Complexity Index, Product Complexity Index).`,
+    note: "Computed among US metros, on jobs by industry.",
+    source: `${ATLAS} (Economic Complexity Index, Product Complexity Index), ${AS_HERE}.`,
   },
   coi: {
     lines: [
       {
-        math: row(sub(word("COI"), c), mo("="), sum(p), paren(mn("1"), mo("−"), sub(mi("d"), cp)), paren(mn("1"), mo("−"), M(c, p)), sub(word("PCI"), p)),
+        math: row(sub(word("COI"), m), mo("="), sum(i), paren(mn("1"), mo("−"), sub(mi("d"), mi_)), paren(mn("1"), mo("−"), M(m, i)), sub(word("PCI"), i)),
       },
-      { says: "The distance of product p from what country c already makes, from 0 to 1:", math: distance },
+      { says: "The distance of industry i from what metro m already does, from 0 to 1:", math: distance },
     ],
     where: [
-      [phi, "the proximity of products p and p′: how likely a country that exports one also exports the other"],
-      [M(c, p), "how strongly country c is present in product p (see Complexity); 1 − M keeps the sum to what it does not yet make"],
-      [sub(word("PCI"), p), "the Product Complexity Index of product p"],
+      [phi, "the proximity of industries i and i′: how likely a metro strong in one is also strong in the other"],
+      [M(m, i), "how strongly metro m is present in industry i (see Complexity); 1 − M keeps the sum to the industries it does not yet have"],
+      [sub(word("PCI"), i), "the complexity of industry i"],
     ],
-    note: "For a metro, the same sum is taken over the industries it does not yet have.",
-    source: `${ATLAS} (Complexity Outlook Index, Distance).`,
+    source: `${ATLAS} (Complexity Outlook Index, Distance), ${AS_HERE}.`,
   },
   feasibility: {
     lines: [
       { says: "The Atlas measures the same idea turned round, as a distance from 0 (all of it in place) to 1:", math: distance },
-      { says: "Feasibility is then the share that is in place:", math: row(mn("1"), mo("−"), sub(mi("d"), cp), mo("="), frac(row(sum(prime("p")), M(c, prime("p")), phi), row(sum(prime("p")), phi))) },
+      { says: "Feasibility is then the share that is in place:", math: row(mn("1"), mo("−"), sub(mi("d"), mi_), mo("="), frac(row(sum(prime("i")), M(m, prime("i")), phi), row(sum(prime("i")), phi))) },
     ],
     where: [
-      [phi, "the proximity of products p and p′: how likely a country that exports one also exports the other"],
-      [M(c, prime("p")), "how strongly country c is present in product p′"],
+      [phi, "the proximity of industries i and i′: how likely a metro strong in one is also strong in the other"],
+      [M(m, prime("i")), "how strongly metro m is present in industry i′"],
     ],
     unsure: "[to confirm: feasibility taken as 1 less the Atlas’s distance, the reference tool’s “relatedness density”]",
-    source: `${ATLAS} (Distance).`,
+    source: `${ATLAS} (Distance), ${AS_HERE}.`,
   },
 };

@@ -1,149 +1,154 @@
-import { useMemo, useState } from "react";
-import { C, Fig, Key, Read, Seg, T, hot, useAutoAdvance } from "../kit";
-import { thingName } from "../engines";
-import { BUYERS, DIGITS, FAIR, LEVELS, SHOPS, SPEC_EG, TITLES, groupsAt, type Digits } from "../industries";
-import { PixelStage } from "./PixelStage";
-import { COIN, P, THINGS, block, hash, house, tower, tree, walker } from "./art";
-import { Iso, PX_W, Px, Stack, mix, sprite, type Col, type Sprite } from "./px";
+import { useState } from "react";
+import { IconSvg, type IconName } from "../icons";
+import { C, Fig, Key, Read, Seg, Sprite, T, hot, useAutoAdvance } from "../kit";
+import { BUYERS, DIGITS, FAIR, FAIR_KEY, LEVELS, SHOPS, SPEC_EG, TITLES, groupsAt, type Digits } from "../industries";
+import { NOTE, PixelStage } from "./PixelStage";
+import { dyed, growCity, hash, paintCity, paintRim, paintTile, shows, standsAt, type Build, type City } from "./city";
+import { COUNTY, LAND_H, METRO, MID, WIDE, off, painted } from "./land";
+import { Cased, Flow, Leader, Pin, Plate, Sign, Tag, shape, spot, type XY } from "./note";
+import { Iso, PX_W, Px, col } from "./px";
 
-/* Industries, as pixel scenes: the two levels of detail as a street of six
-   businesses under their codes, specialization as two crowds of a hundred,
-   tradability as an island and where its buyers stand, RCA as two
-   container ships.
+/* Industries, as pixel maps: the two levels of detail as six businesses
+   picked out of a city district under the signs of their groups, specialization as the same industry's
+   workplaces in a city and across the country, tradability as where a
+   firm's buyers are on the region's map, RCA as the city's share of the
+   country's workers in an industry against its share of all of them.
 
-   They say what the illustrations say (../industries.tsx) and read out the
-   same lines, with the same examples and the same toggles (the three that
-   play by themselves there play here too). Nothing is counted out in
-   figures: a crowd or a deck of containers only shows more, the same or
-   fewer. */
+   Each is a dense made-up city (./city.ts) with what the term says written
+   over it (./note.tsx). They say what the illustrations say
+   (../industries.tsx) and read out the same lines, with the same examples
+   and the same toggles (the three that play by themselves there play here
+   too). Nothing is counted out in figures: marks only show more, the same
+   or fewer. */
 
 /* ---------- 2-digit and 6-digit industries ---------- */
 
-const SIGN = { e: P.slate, d: P.slate, t: P.teal, o: P.orange, n: P.wood, c: P.woodPale, l: P.leaf, L: P.leafDeep, N: P.brown, g: P.gold, w: P.white, b: P.glassDeep, s: P.soft };
-/** the sign over each business, in the order of SHOPS: a fork and knife, a burger, a cup, a glass, a bed, a cross */
-const SIGNS: Sprite[] = [
-  sprite(["e.e.e..ee", "e.e.e..ee", "e.e.e..ee", ".eee...ee", "..e....ee", "..e.....e", "..e.....e", "..e.....e", "..e.....e"], SIGN),
-  sprite(["..nnnnn..", ".nncnncn.", "nnnnnnnnn", "lLlLlLlLl", "NNNNNNNNN", "ggggggggg", "nnnnnnnnn", ".nnnnnnn."], SIGN),
-  sprite(["...s.s...", "..s.s....", ".........", "ttttttt..", "tttttttdd", "ttttttt.d", "tttttttdd", ".ttttt...", "ddddddd.."], SIGN),
-  sprite(["t.......t", ".t.....t.", ".tooooot.", "..tooot..", "...tot...", "....t....", "....t....", "....t....", "..ttttt.."], SIGN),
-  sprite(["d........", "d........", "dww......", "dwwbbbbbb", "ddddddddd", "ddddddddd", "d.......d", "d.......d"], SIGN),
-  sprite(["...ooo...", "...ooo...", "...ooo...", "ooooooooo", "ooooooooo", "ooooooooo", "...ooo...", "...ooo...", "...ooo..."], SIGN),
-];
-/** how each business is built: its height, its walls, the floors over its shop, its awning's two colours */
-const FRONTS: { h: number; wall: Col; trim: Col; floors: number; awning?: [Col, Col]; lit?: boolean; wide?: boolean }[] = [
-  { h: 31, wall: P.wall, trim: P.roof, floors: 1, awning: [P.orange, P.white] },
-  { h: 21, wall: P.orangePale, trim: P.orangeDeep, floors: 0, awning: [P.gold, P.orange] },
-  { h: 31, wall: P.woodPale, trim: P.brown, floors: 1, awning: [P.mid, P.tint] },
-  { h: 31, wall: P.mid, trim: P.deep, floors: 1, lit: true },
-  { h: 51, wall: P.wall, trim: P.roof, floors: 3, awning: [P.teal, P.teal] },
-  { h: 41, wall: P.white, trim: P.edge, floors: 2, wide: true },
-];
-const SLOT = 46;
-const STREET = 86;
-const slotX = (k: number) => 6 + k * SLOT;
-/** one business seen from the street: its walls, the floors over its shop, its door and window, its awning, and
- *  its sign on the roof */
-function front(px: Px, x: number, k: number) {
-  const f = FRONTS[k];
-  const w = 40;
-  const top = STREET - f.h;
-  px.rect(x, top, w, f.h, f.wall);
-  px.rect(x + w - 2, top, 2, f.h, mix(f.wall, P.slate, 0.22));
-  px.rect(x - 1, top - 2, w + 2, 2, f.trim);
-  const glass = f.lit ? P.lamp : P.glass;
-  const frame = f.lit ? P.goldDeep : P.glassDeep;
-  for (let n = 0; n < f.floors; n++) {
-    const y = top + 3 + n * 10;
-    for (let i = 0; i < (f.wide ? 5 : 4); i++) {
-      const wx = x + 3 + i * (f.wide ? 7.5 : 9.4);
-      px.rect(Math.round(wx), y, 5, 6, glass);
-      px.rect(Math.round(wx), y + 5, 5, 1, frame);
-    }
-  }
-  /* the shop: a door, a window, an awning over both */
-  const gy = STREET - 12;
-  px.rect(x + 4, gy + 2, 6, 10, f.trim);
-  px.rect(x + 5, gy + 3, 4, 3, glass);
-  px.rect(x + 14, gy + 3, 22, 7, glass);
-  px.rect(x + 14, gy + 9, 22, 1, frame);
-  px.rect(x + 24, gy + 3, 1, 7, frame);
-  if (f.awning) for (let i = 0; i < w; i++) px.rect(x + i, gy - 1, 1, 3, f.awning[Math.floor(i / 3) % 2]);
-  if (k === 5) {
-    /* the hospital's way in: wider doors under a canopy */
-    px.rect(x + 2, gy, 12, 2, P.orange);
-  }
-  /* its sign, standing on the roof */
-  const s = SIGNS[k];
-  const sx = x + (w >> 1) - 6;
-  px.rect(sx + 2, top - 5, 1, 3, P.slate);
-  px.rect(sx + 10, top - 5, 1, 3, P.slate);
-  px.pill(sx, top - 17, 13, 13, P.white, P.slate);
-  px.blit(s, sx + 2, top - 15 + ((9 - s.h) >> 1));
-}
-const CAR = sprite(["...tttt....", "..tbbtbbt..", ".ttttttttt.", "ttttttttttt", ".kk.....kk."], { t: P.orange, b: P.glass, k: P.ink });
-const STROLL = [walker(P.teal), walker(P.slate), walker(P.orangeDeep)];
-/** a business's six digits on six plates: the ones read solid */
-function plates(px: Px, x: number, y: number, code: string, n: number) {
-  [...code].forEach((ch, i) => {
-    px.pill(x + i * 7, y, 6, 9, i < n ? P.teal : P.tintDeep);
-    px.text(ch, x + i * 7 + 1, y + 2, i < n ? P.white : P.edge);
-  });
-}
-const NAICS_H = 128;
+/* A district of a city in full colour, and six businesses in it picked out, each named with its six-digit code.
+   The ones whose codes agree in the digits read are one group, and a group is shown three ways at once (the
+   user's call, 2026-12-14: "add some icons or some other styling to make the categories in 2 and 6 digit
+   industries more clear"):
 
-/** six businesses on a street, each under its six-digit code; the ones whose codes agree in the digits read
- *  are bracketed together. The term's own level is the one it opens on. */
+   - a SIGN stands on each business, the group's pictogram on the group's colour. Read two digits and five of
+     the six are under one sign; read four and the places to eat keep a sign between them while the bar and
+     the hotel get their own; read six and no two share one;
+   - the building is the group's colour too, inside a white rim, so it is found in a city that is no longer
+     stepped back round it;
+   - the key under the drawing lists each group by its sign and NAICS's name for it.
+
+   A group keeps the colour of the first business in it, so when reading more digits splits a group the first
+   part stays as it was and only what left it changes. The term's own level is the one it opens on. */
+let district: City | null = null;
+const DISTRICT = () => (district ??= growCity({ size: 124, seed: 31, centres: [{ at: [62, 62], w: 0.52, r: 46 }] }));
+const BLOCKS = new Iso(PX_W / 2, LAND_H / 2 + 34 - 62 * 8, 8);
+/** Where the six are looked for: how far across the picture each stands (in steps of the ground, from the
+ *  district's middle), so their names have room side by side, and the least each is drawn tall (a hotel and a
+ *  hospital are large). */
+const SOUGHT: { across: number; tall: number }[] = [
+  { across: -35, tall: 2.4 },
+  { across: -22, tall: 2 },
+  { across: -6, tall: 2.4 },
+  { across: 8, tall: 2.6 },
+  { across: 23, tall: 6 },
+  { across: 35, tall: 4.4 },
+];
+/** The district as painted without the six, and the six picked out of it. Each is the building in its part of
+ *  the picture that is most in sight (on a corner, behind a park or a yard), a little way under the names, so
+ *  none has to tower over its neighbours to be seen. */
+const scene = (() => {
+  let found: { base: Px; six: Build[] } | null = null;
+  return () => {
+    if (!found) {
+      const whole = new Px(PX_W, LAND_H);
+      paintCity(whole, BLOCKS, DISTRICT());
+      const lone = DISTRICT().builds.filter((b) => b.parts.length === 1 && !b.parts[0].gable);
+      /* how far across and how far down the picture a building stands, in steps from the district's middle */
+      const [x, y] = [(b: Build) => standsAt(b).u - standsAt(b).v, (b: Build) => standsAt(b).u + standsAt(b).v - 124];
+      const six = SOUGHT.map(({ across }, k) => {
+        /* most in sight first; then the larger, and the nearer its row (the six stand in two staggered rows) */
+        const score = (b: Build) =>
+          (Math.abs(x(b) - across) < 1.3 && y(b) > -4 && y(b) < 26 ? shows(whole, BLOCKS, b) : -Math.abs(x(b) - across)) + Math.min(6, (b.parts[0].u1 - b.parts[0].u0) * (b.parts[0].v1 - b.parts[0].v0)) * 0.03 - Math.abs(y(b) - (k % 2 ? 14 : 4)) * 0.004;
+        return lone.reduce((best, b) => (score(b) > score(best) ? b : best));
+      });
+      const base = new Px(PX_W, LAND_H);
+      paintCity(base, BLOCKS, DISTRICT(), { build: (b) => (six.includes(b) ? null : b) });
+      found = { base, six: six.map((b, k) => ({ ...b, parts: b.parts.map((p) => ({ ...p, h: Math.max(p.h, SOUGHT[k].tall), plant: 0, mast: false })) })) };
+    }
+    return found;
+  };
+})();
+/** each business's own colour, in the order of SHOPS; a group wears its first business's. The first is the
+ *  teal and the last the accent, so two digits read as the site's own pair. */
+const SHOP_COLOR = ["#255862", "#6b5b95", "#7d4e00", "#a97c1e", "#3f6f9a", "#e76565"];
+/** the pictogram of each group that holds more than one kind of business; a six-digit industry's is its business's own */
+const GROUP_ICON: Record<string, IconName> = { "72": "bell", "62": "cross", "7225": "fork", "7224": "glass", "7211": "bed", "6221": "cross" };
+const WHITE = col("#ffffff");
+
 function PxNaics({ digits }: { digits: Digits }) {
   const [n, setN] = useState<Digits>(digits);
   const [at, setAt] = useState<number | null>(null);
-  const groups = groupsAt(n);
-  const mine = at == null ? null : groups.find((g) => at >= g.from && at < g.from + g.rows)!;
-  const paint = (px: Px, t: number) => {
-    /* the street: a pavement, a road, a car and a few people passing */
-    px.rect(0, STREET, PX_W, 3, P.track);
-    px.rect(0, STREET + 3, PX_W, 1, P.mark);
-    px.rect(0, STREET + 4, PX_W, 9, P.soft);
-    for (let x = 4; x < PX_W; x += 12) px.rect(x, STREET + 8, 6, 1, P.tint);
-    SHOPS.forEach((_, k) => front(px, slotX(k) + 3, k));
-    [0, 1, 2].forEach((k) => {
-      const x = Math.round(((t * (5 + k * 1.7) + k * 110) % (PX_W + 20)) - 10);
-      px.stand(STROLL[k][Math.floor(t * 4 + k) % 2], k % 2 ? PX_W - x : x, STREET + 1);
-    });
-    px.blit(CAR, Math.round(((t * 22 + 150) % (PX_W + 60)) - 30), STREET + 6);
-    SHOPS.forEach((s, k) => plates(px, slotX(k) + 2, STREET + 17, s.code, n));
-    /* the groups: a bracket under the businesses whose codes agree, and the digits they share */
-    groups.forEach((g) => {
-      const x0 = slotX(g.from) + 2;
-      const x1 = slotX(g.from + g.rows - 1) + 43;
-      const lit = mine?.code === g.code;
-      const c = lit ? P.ink : P.teal;
-      px.rect(x0, STREET + 29, x1 - x0, lit ? 2 : 1, c);
-      px.rect(x0, STREET + 27, 1, 3, c);
-      px.rect(x1 - 1, STREET + 27, 1, 3, c);
-      px.text(g.code, Math.round((x0 + x1) / 2 - g.code.length * 2), STREET + 33, c);
-    });
+  const groups = groupsAt(n).map((g) => ({ ...g, color: SHOP_COLOR[g.from], icon: GROUP_ICON[g.code] ?? SHOPS[g.from].icon }));
+  const groupOf = (k: number) => groups.find((g) => k >= g.from && k < g.from + g.rows)!;
+  const { base, six } = scene();
+  /* the district, then the six in their groups' colours, each inside a white rim */
+  const paint = (px: Px) => {
+    px.d.set(base.d);
+    px.near.set(base.near);
+    const mine = six.map((b, k) => dyed(b, col(groupOf(k).color)));
+    paintCity(px, BLOCKS, { ...DISTRICT(), builds: mine, trees: [], cars: [] }, { ground: false });
+    paintRim(px, BLOCKS, mine, WHITE);
   };
   const level = LEVELS[n];
   const names = (g: { from: number; rows: number }) => SHOPS.slice(g.from, g.from + g.rows).map((s) => s.name.toLowerCase());
+  const mine = at == null ? null : groupOf(at);
+  /* the top of each business, in the notes' units */
+  const tops = six.map((b) => spot(BLOCKS, standsAt(b).u, standsAt(b).v, standsAt(b).h * BLOCKS.tw));
   return (
     <Fig>
       <Seg label="Digits read" value={String(n)} options={DIGITS.map((d) => [String(d), LEVELS[d].label] as const)} onChange={(v) => setN(+v as Digits)} />
       <PixelStage
-        h={NAICS_H}
-        play
+        h={LAND_H}
+        stamp={n}
         paint={paint}
-        label={`A street of six businesses and their six-digit NAICS codes, grouped by the first ${n} digits: ${groups.map((g) => `${g.code}, ${TITLES[g.code].join(" ")}: ${names(g).join(", ")}`).join("; ")}`}
+        label={`A city district with six businesses picked out, each under its six-digit NAICS code and the sign of its group by the first ${n} digits: ${groups.map((g) => `${g.code}, ${TITLES[g.code].join(" ")}: ${names(g).join(", ")}`).join("; ")}`}
       >
+        {/* a line down to each business and the sign on it; then the names over the lines, in two rows from the
+            head of the district so none lies on another */}
         {SHOPS.map((s, k) => (
-          <g key={s.code}>
-            <T x={slotX(k) + 23} y={9} a="middle" soft={at !== k} b={at === k}>
-              {s.name}
-            </T>
-            <rect x={slotX(k)} y={12} width={SLOT} height={NAICS_H - 14} fill="transparent" {...hot(setAt, k)} aria-label={`${s.name}, ${s.code}`} />
+          <g key={s.code} {...hot(setAt, k)} aria-label={`${s.name}, ${s.code}: ${TITLES[groupOf(k).code].join(" ")}`}>
+            <Leader from={[tops[k][0], 4]} to={[tops[k][0], tops[k][1] - 12]} color={groupOf(k).color} />
+            <Sign at={[tops[k][0], tops[k][1] + 0.5]} icon={groupOf(k).icon} color={groupOf(k).color} lit={mine === groupOf(k)} />
           </g>
         ))}
+        {SHOPS.map((s, k) => {
+          const g = groupOf(k);
+          return (
+            <g key={s.code} {...hot(setAt, k)} aria-hidden="true">
+              {/* pointing at one business lights every business of its group */}
+              <Tag at={[tops[k][0], 2]} ch={Math.max(s.name.length, 6.4)} stripe={g.color} lit={mine === g} hang={k % 2}>
+                <tspan fontWeight={600}>{s.name}</tspan>
+                <>
+                  <tspan fontWeight={600} fill={g.color}>
+                    {s.code.slice(0, n)}
+                  </tspan>
+                  <tspan fill={C.edge}>{s.code.slice(n)}</tspan>
+                </>
+              </Tag>
+            </g>
+          );
+        })}
       </PixelStage>
-      <Read>{mine ? `${mine.code}, ${level.head.toLowerCase()}: ${TITLES[mine.code].join(" ")}. On this street: the ${names(mine).join(", ")}.` : level.read}</Read>
+      {/* the groups, each by its sign */}
+      <ul className="gf-key gp-key">
+        {groups.map((g) => (
+          <li key={g.code}>
+            <i style={{ background: g.color }}>
+              <IconSvg name={g.icon} size={11} color="#fff" />
+            </i>
+            {g.code} {TITLES[g.code].join(" ")}
+          </li>
+        ))}
+      </ul>
+      <Read>{mine ? `${mine.code}, ${level.head.toLowerCase()}: ${TITLES[mine.code].join(" ")}. In this district: the ${names(mine).join(", ")}.` : level.read}</Read>
     </Fig>
   );
 }
@@ -152,75 +157,59 @@ export const PxSixDigits = () => <PxNaics digits={6} />;
 
 /* ---------- Specialization ---------- */
 
-const CROWD = sprite([".###.", ".###.", "#####", "#####", "#####", ".###.", ".#.#.", ".#.#."], { "#": P.mark });
-const CROWD_ON = sprite(["hhhhh", ".###.", "#####", "#####", "#####", ".###.", ".#.#.", ".#.#."], { "#": P.teal, h: P.gold });
-/** which of a hundred are the industry's: scattered, and always the same ones */
-const ORDER = [0, 1].map((side) => Array.from({ length: 100 }, (_, k) => k).sort((a, b) => hash(a, side + 3) - hash(b, side + 3)));
-/** what stands for each industry over the crowds: a hull on the stocks, a place to eat, a tractor on a field */
-function emblem(px: Px, i: number, x: number, y: number) {
-  if (i === 0) {
-    px.poly([[x + 2, y + 12], [x + 38, y + 12], [x + 33, y + 21], [x + 8, y + 21]], P.wood);
-    px.rect(x + 2, y + 11, 37, 1, P.brown);
-    for (let k = 0; k < 5; k++) px.rect(x + 9 + k * 6, y + 13, 1, 8, P.woodPale);
-    px.rect(x + 19, y + 1, 1, 10, P.slate);
-    px.poly([[x + 20, y + 2], [x + 30, y + 10], [x + 20, y + 10]], P.white);
-    for (const k of [6, 16, 26, 34]) px.rect(x + k, y + 21, 2, 4, P.slate);
-    px.rect(x, y + 25, 42, 1, P.edge);
-  } else if (i === 1) {
-    px.rect(x + 6, y + 4, 30, 21, P.wall);
-    px.rect(x + 5, y + 2, 32, 2, P.roof);
-    for (let k = 0; k < 30; k++) px.rect(x + 6 + k, y + 12, 1, 3, k % 6 < 3 ? P.orange : P.white);
-    px.rect(x + 9, y + 16, 6, 9, P.roof);
-    px.rect(x + 18, y + 16, 15, 6, P.glass);
-    px.rect(x + 12, y + 6, 4, 4, P.glass);
-    px.rect(x + 20, y + 6, 4, 4, P.glass);
-    px.rect(x + 28, y + 6, 4, 4, P.glass);
-    px.rect(x, y + 25, 42, 1, P.edge);
-  } else {
-    for (let k = 0; k < 4; k++) px.rect(x, y + 19 + k * 2, 42, 1, k % 2 ? P.strawDeep : P.straw);
-    px.rect(x + 14, y + 6, 8, 7, P.teal);
-    px.rect(x + 16, y + 7, 5, 3, P.glass);
-    px.rect(x + 8, y + 12, 20, 5, P.orange);
-    px.rect(x + 27, y + 9, 1, 4, P.slate);
-    px.pill(x + 9, y + 13, 9, 9, P.ink);
-    px.rect(x + 12, y + 16, 3, 3, P.mark);
-    px.pill(x + 23, y + 16, 6, 6, P.ink);
-    px.rect(x + 25, y + 18, 2, 2, P.mark);
+/* Two models side by side: a city, and the country at large (towns among farmland). In each a dozen
+   workplaces are marked; the ones that are the industry's are filled. More of them filled in the city than in
+   the country is a specialization. */
+const SPEC_H = 384;
+const CITY_A = growCity({ size: 34, seed: 41, bare: true, centres: [{ at: [17, 17], w: 0.9, r: 14 }] });
+const COUNTRY = growCity({ size: 34, seed: 43, centres: [{ at: [9, 10], w: 0.5, r: 5 }, { at: [25, 13], w: 0.44, r: 4.6 }, { at: [14, 26], w: 0.46, r: 4.8 }, { at: [27, 27], w: 0.4, r: 4 }] });
+const SPEC_AT: XY[] = [[212, 326], [652, 326]];
+/** a dozen workplaces in each, spread over it: the same ones every time */
+const marked = (city: City, salt: number) =>
+  [...city.builds]
+    .filter((b) => b.dense > 0.12)
+    .sort((a, b) => hash(standsAt(a).u, standsAt(a).v, salt) - hash(standsAt(b).u, standsAt(b).v, salt))
+    .slice(0, 12);
+const WORK = [marked(CITY_A, 3), marked(COUNTRY, 5)];
+let specDone: { px: Px; isos: Iso[] } | null = null;
+function specPainted() {
+  if (!specDone) {
+    const px = new Px(PX_W, SPEC_H);
+    specDone = { px, isos: [paintTile(px, CITY_A, SPEC_AT[0][0], SPEC_AT[0][1], 6), paintTile(px, COUNTRY, SPEC_AT[1][0], SPEC_AT[1][1], 6)] };
   }
+  return specDone;
 }
-const SPEC_H = 112;
-const SIDES = [8, 160];
 
-/** the idea of it, in people: of a hundred workers, the ones in the industry in a city, and in the country */
 export function PxSpecial() {
   const [i, setI] = useState(0);
   const play = useAutoAdvance(SPEC_EG.length, i, setI);
   const eg = SPEC_EG[i];
-  const paint = (px: Px) => {
-    emblem(px, i, PX_W / 2 - 21, 2);
-    [eg.here, eg.nat].forEach((n, side) => {
-      const on = new Set(ORDER[side].slice(0, n));
-      px.pill(SIDES[side] - 4, 44, 128, 53, P.tint);
-      for (let k = 0; k < 100; k++) px.blit(on.has(k) ? CROWD_ON : CROWD, SIDES[side] + (k % 20) * 6, 48 + Math.floor(k / 20) * 9);
-    });
-  };
+  const { isos } = specPainted();
   return (
     <Fig hold={play.hold}>
       <Seg label="Industry" value={String(i)} options={SPEC_EG.map((x, k) => [String(k), x.name] as const)} onChange={(v) => play.pick(+v)} auto={play.auto} />
-      <PixelStage h={SPEC_H} paint={paint} label={`${eg.name}: ${eg.says[0]} of the workers in the city, ${eg.says[1]} of the workers in the country`}>
-        <T x={SIDES[0] - 4} y={40} soft>
-          Of a city’s workers
-        </T>
-        <T x={SIDES[1] - 4} y={40} soft>
-          Of the country’s workers
-        </T>
-        <T x={SIDES[0] + 60} y={108} a="middle" b>
-          {eg.says[0]}
-        </T>
-        <T x={SIDES[1] + 60} y={108} a="middle" b>
-          {eg.says[1]}
-        </T>
+      <PixelStage h={SPEC_H} paint={(px: Px) => px.d.set(specPainted().px.d)} label={`${eg.name}: ${eg.says[0]} of the workers in the city, ${eg.says[1]} of the workers in the country`}>
+        {[eg.here, eg.nat].map((count, side) => (
+          <g key={side}>
+            {WORK[side].map((b, k) => {
+              const s = standsAt(b);
+              return <Pin key={k} at={spot(isos[side], s.u, s.v, s.h * 6 + 4)} color={k < count ? C.teal : C.edge} hollow={k >= count} r={k < count ? 2.6 : 1.9} />;
+            })}
+            <T x={SPEC_AT[side][0] / NOTE} y={9} a="middle" soft>
+              {side ? "Of the country’s workers" : "Of a city’s workers"}
+            </T>
+            <T x={SPEC_AT[side][0] / NOTE} y={SPEC_H / NOTE - 2} a="middle" b>
+              {eg.says[side]}
+            </T>
+          </g>
+        ))}
       </PixelStage>
+      <Key
+        items={[
+          [C.teal, `Works in ${eg.name.toLowerCase()}`],
+          [C.edge, "Works in something else", "hollow"],
+        ]}
+      />
       <Read quiet={!!play.auto}>{eg.read}</Read>
     </Fig>
   );
@@ -228,104 +217,37 @@ export function PxSpecial() {
 
 /* ---------- Tradability ---------- */
 
-/* A piece of country with a metro in the middle of it (the green ground inside the dashed line) and a firm in
-   the middle of the metro. Its buyers in the metro stand round it; its buyers outside stand by the houses on
-   the pale ground beyond the line, and what they pay comes in along a line of dashes. */
-const TRADE_H = 178;
-const LAND = new Iso(PX_W / 2, 24, 8);
-const SIDE = 18;
-const [M0, M1] = [4, 14];
-const inMetro = (u: number, v: number) => u >= M0 && u < M1 && v >= M0 && v < M1;
-const FIRM: [number, number] = [9, 9];
-const HERE: [number, number][] = [[6.3, 9], [11.7, 9], [9, 6.3], [9, 11.7], [6.8, 6.8], [11.2, 11.2]];
-/** where the buyers outside stand, in the order they come on */
-const AWAY: [number, number][] = [[16.2, 9], [1.8, 9], [9, 16.2], [9, 1.8], [15.6, 3.2], [2.4, 14.8], [15.4, 15.2], [2.8, 2.8]];
-const BUYER = { in: walker(P.slate), out: walker(P.orange), off: walker(P.kerb) };
-function paintLand() {
-  const px = new Px(PX_W, TRADE_H);
-  const band = (a: number, z: number, deep: Col, pale: Col, off: Col, offDeep: Col) => (a >= (SIDE - M1) * 8 && a < (SIDE - M0) * 8 ? (z === 0 ? deep : pale) : z === 0 ? offDeep : off);
-  LAND.box(px, 0, 0, SIDE, SIDE, 5, { left: (a, z) => band(a, z, P.mid, P.soft, P.mark, P.edge), right: (a, z) => band(a, z, P.teal, P.mid, P.edge, P.slate) }, -5);
-  LAND.ground(px, 0, 0, SIDE, SIDE, (u, v, x, y) => {
-    const speck = hash(x, y);
-    if (!inMetro(u, v)) return speck > 0.9 ? P.dryDeep : P.dry;
-    return Math.max(Math.abs(u - FIRM[0]), Math.abs(v - FIRM[1])) < 1.4 ? P.tintDeep : speck > 0.9 ? P.grassDeep : speck < 0.07 ? P.grassPale : P.grass;
-  });
-  /* the metro's line: heavy dashes */
-  const rim: [number, number][] = [[M0, M0], [M1, M0], [M1, M1], [M0, M1], [M0, M0]];
-  rim.slice(0, -1).forEach((p, k) => {
-    const [x0, y0] = LAND.at(p[0], p[1]);
-    const [x1, y1] = LAND.at(rim[k + 1][0], rim[k + 1][1]);
-    for (const dy of [0, 1]) px.line(x0, y0 + dy - 1, x1, y1 + dy - 1, P.deep, 4, 1);
-  });
-  return px;
-}
-const HOMES_IN: [number, number][] = [[5.2, 5.2], [12.6, 5.4], [5.4, 12.6], [12.8, 12.7], [5, 8.6], [13, 9.6], [8.4, 4.9], [9.8, 13.1]];
-const TREES_ON: [number, number][] = [[7, 5], [11, 4.8], [4.8, 10.6], [13.2, 7.4], [7.2, 13], [10.8, 13.2], [13, 11], [4.8, 6.8], [1, 5], [3, 11.6], [6, 1.2], [12.6, 1.4], [16.8, 6], [16.6, 12.4], [5.6, 16.6], [12.4, 16.8], [1.2, 1.4], [16.6, 16.6], [0.8, 16.8], [17, 1]];
+/* The region of the Metro area drawing (./land.ts), in full colour as it is there, and a firm in the middle of
+   its city. Its buyers in the metro are marked where they are and joined to it; its buyers outside are marked
+   beyond the metro's line, and what they pay comes in across it. */
+const on = (du: number, dv: number, z = 0): XY => spot(WIDE, MID + du, MID + dv, z);
+/** where the buyers in the metro are, and the ones outside it, each list in the order they come on */
+const HERE: XY[] = [[-40, 0], [1, 42], [0, -40], [-36, 38], [38, 37], [-37, -37]];
+const AWAY: XY[] = [[80, 8], [-78, -10], [10, -80], [-12, 82], [39, -36], [-64, 30], [62, 56], [-58, -64]];
 
 export function PxTrade() {
   const [tier, setTier] = useState(0);
   const play = useAutoAdvance(BUYERS.length, tier, setTier);
-  const land = useMemo(paintLand, []);
   const b = BUYERS[tier];
-  const firm = LAND.at(FIRM[0], FIRM[1]);
-  const paint = (px: Px, t: number) => {
-    px.d.set(land.d);
-    /* from each buyer to the firm: a line of dots in the metro, of dashes from outside it */
-    HERE.forEach(([u, v], k) => {
-      if (k >= b.inside) return;
-      const [x, y] = LAND.at(u, v);
-      px.line(x, y, firm[0], firm[1], P.edge, 1);
-    });
-    AWAY.forEach(([u, v], k) => {
-      if (k >= b.outside) return;
-      const [x, y] = LAND.at(u, v);
-      px.line(x, y, firm[0], firm[1], P.orange, 2);
-      px.line(x, y + 1, firm[0], firm[1] + 1, P.orange, 2);
-    });
-    const stack = new Stack();
-    stack.add(FIRM[0] + FIRM[1] + 0.8, () => {
-      if (tier === 0) {
-        block(px, LAND, 8.1, 8.3, 9.9, 9.7, 9, { top: P.roofPale, rim: P.wallShade, left: (a, z, w) => (z > 5 ? (Math.floor(a / 2) % 2 ? P.orange : P.white) : z < 5 && a > 2 && a < w - 3 ? P.glass : P.wall) });
-      } else if (tier === 1) {
-        block(px, LAND, 7.9, 8.2, 10.1, 9.8, 15, { wall: P.white, top: P.wall, rim: P.wallShade });
-        const [x, y] = LAND.at(9, 9, 15);
-        px.rect(x - 1, y - 3, 3, 7, P.orange);
-        px.rect(x - 3, y - 1, 7, 3, P.orange);
-      } else tower(px, LAND, { u: 9, v: 9, s: 1.5, h: 44, glass: true, cap: 2 });
-    });
-    HOMES_IN.forEach(([u, v], k) => stack.add(u + v + 0.4, () => house(px, LAND, { u, v, w: 1, d: 0.8, along: k % 2 ? "v" : "u", red: k % 3 === 0, h: 4 })));
-    /* a house by each buyer outside: where they live */
-    AWAY.forEach(([u, v], k) => stack.add(u + v - 0.5, () => house(px, LAND, { u: u - 0.9, v: v - 0.7, w: 1, d: 0.8, along: k % 2 ? "v" : "u", red: k % 2 === 0, h: 4 })));
-    TREES_ON.forEach(([u, v], k) => stack.add(u + v, () => tree(px, LAND, u, v, k)));
-    HERE.forEach(([u, v], k) =>
-      stack.add(u + v, () => {
-        const [x, y] = LAND.at(u, v);
-        px.stand((k < b.inside ? BUYER.in : BUYER.off)[0], x, y);
-      }),
-    );
-    AWAY.forEach(([u, v], k) => {
-      stack.add(u + v, () => {
-        const [x, y] = LAND.at(u, v);
-        px.stand((k < b.outside ? BUYER.out : BUYER.off)[0], x, y);
-      });
-      if (k >= b.outside) return;
-      /* what the buyer pays, on its way in */
-      const at = (t * 0.2 + k * 0.37) % 1;
-      const [cu, cv] = [u + (FIRM[0] - u) * at, v + (FIRM[1] - v) * at];
-      stack.add(cu + cv, () => {
-        const [x, y] = LAND.at(cu, cv);
-        px.blit(COIN, x - 2, y - 5);
-      });
-    });
-    stack.paint();
-  };
-  const corner = LAND.at(M0, M1);
+  const firm = on(0, 0, 30);
+  const metro = shape(WIDE, METRO.map(([du, dv]) => off(du, dv)));
   return (
     <Fig hold={play.hold}>
       <Seg label="Tier" value={String(tier)} options={BUYERS.map((x, k) => [String(k), x.tier] as const)} onChange={(v) => play.pick(+v)} auto={play.auto} />
-      <PixelStage h={TRADE_H} play paint={paint} label={`${b.eg}. ${b.read}`}>
-        <path d={`M30 12L${corner[0] + 14} ${corner[1] - 8}`} stroke={C.edge} strokeWidth={0.7} />
-        <T x={0} y={9} soft>
+      <PixelStage h={LAND_H} paint={(px: Px) => px.take(painted(WIDE))} label={`${b.eg}. ${b.read}`} under={<Cased d={metro} color={C.soft} w={1.5} dash="4 2.4" />}>
+        {HERE.map(([du, dv], k) => k < b.inside && <Cased key={k} d={`M${on(du, dv).join(" ")}L${firm.join(" ")}`} color={C.soft} w={0.8} />)}
+        {AWAY.map(([du, dv], k) => k < b.outside && <Flow key={k} from={on(du, dv)} to={on(du * 0.08, dv * 0.08, 24)} bow={k % 2 ? 0.08 : -0.08} color={C.orange} w={1.3} />)}
+        {HERE.map(([du, dv], k) => (
+          <Pin key={k} at={on(du, dv)} color={C.soft} hollow={k >= b.inside} r={2.4} />
+        ))}
+        {AWAY.map(([du, dv], k) => (
+          <Pin key={k} at={on(du, dv)} color={C.orange} hollow={k >= b.outside} r={2.4} />
+        ))}
+        <Plate at={firm} w={30} h={30} up={2} lit>
+          <Sprite name={b.sprite} x={15} base={27} h={b.sprite === "office" ? 25 : 22} w={26} />
+        </Plate>
+        <Leader from={[24, 11]} to={on(-1.5 * COUNTY, -0.2 * COUNTY)} color={C.soft} />
+        <T x={1} y={9} soft halo={C.white}>
           the metro
         </T>
       </PixelStage>
@@ -344,72 +266,72 @@ export function PxTrade() {
 
 /* ---------- RCA ---------- */
 
-/* The fair share, counted out on two ships: of all the world ships of one product, the containers that are the
-   country's; and under it, of everything the world ships. */
-const FAIR_ALL = 3;
-const RCA_H = 118;
-const DECKS = [39, 99];
-/** one container from the side: ribbed, in its own colour or as one of the rest of the world's */
-function container(px: Px, x: number, y: number, on: boolean, k: number) {
-  const c = on ? [P.mid, P.teal, P.blue][k % 3] : P.track;
-  const rib = on ? mix(c, P.ink, 0.25) : P.mark;
-  px.rect(x, y, 17, 7, c);
-  for (let i = 2; i < 17; i += 3) px.rect(x + i, y + 1, 1, 5, rib);
-  px.rect(x, y + 6, 17, 1, rib);
-}
-/** a ship, its deck at y: a house and a funnel at the stern, twenty-four containers in two tiers, the first
- *  `on` of them the country's */
-function ship(px: Px, deck: number, on: number, t: number) {
-  /* the water it sits in */
-  px.rect(0, deck + 9, PX_W, 4, P.water);
-  for (let x = 0; x < PX_W; x += 8) px.rect(x + (Math.floor(t * 2 + deck) % 8), deck + 9, 3, 1, P.waterPale);
-  px.poly([[4, deck], [278, deck], [268, deck + 10], [10, deck + 10]], P.deep);
-  px.rect(8, deck + 7, 262, 2, P.orange);
-  px.rect(4, deck, 274, 1, P.slate);
-  px.rect(10, deck - 14, 22, 14, P.wall);
-  px.rect(10, deck - 15, 22, 1, P.roof);
-  for (let i = 0; i < 4; i++) px.rect(13 + i * 5, deck - 11, 3, 2, P.glassDeep);
-  for (let i = 0; i < 4; i++) px.rect(13 + i * 5, deck - 6, 3, 2, P.glassDeep);
-  px.rect(17, deck - 20, 6, 5, P.orange);
-  px.rect(17, deck - 21, 6, 1, P.ink);
-  for (let k = 0; k < 3; k++) {
-    const up = (t * 2 + k * 2.4) % 7;
-    px.rect(20 - Math.round(up), deck - 23 - Math.round(up * 0.8), 2, 2, up > 4 ? P.track : P.mark);
+/* RCA for a city and an industry (2026-12-16, the user's call: "express RCA in terms of city and industry"; until
+   then a port and two container ships, a country's share of world trade in a product). Two copies of one
+   country side by side, a city among smaller towns and farmland, laid out as Specialization's two models are.
+   On each, a dozen of the country's workers are marked where they work, and the ones who work in the city are
+   filled: on the left, workers in the industry; on the right, all workers. More filled on the left than on the
+   right is more than the city's fair share of the industry's jobs: RCA above 1. */
+const NATION = growCity({ size: 34, seed: 47, centres: [{ at: [11, 12], w: 0.92, r: 7.5 }, { at: [26, 9], w: 0.46, r: 4.4 }, { at: [10, 27], w: 0.44, r: 4.4 }, { at: [26, 26], w: 0.48, r: 4.8 }] });
+const THE_CITY: XY = [11, 12];
+const inTheCity = (b: Build) => {
+  const s = standsAt(b);
+  return Math.hypot(s.u - THE_CITY[0], s.v - THE_CITY[1]) < 6;
+};
+/** the workplaces a side's dozen are drawn from, in the city and elsewhere: the same ones every time */
+const pool = (salt: number) => {
+  const all = [...NATION.builds]
+    .filter((b) => b.dense > 0.12)
+    .sort((a, b) => hash(standsAt(a).u, standsAt(a).v, salt) - hash(standsAt(b).u, standsAt(b).v, salt));
+  return { inside: all.filter(inTheCity), outside: all.filter((b) => !inTheCity(b)) };
+};
+const POOLS = [pool(7), pool(11)];
+/** of a dozen, the ones in the city: in each industry (FAIR's order), and in all of them (the fair share) */
+const IN_CITY = [7, 3, 1];
+const IN_CITY_ALL = 3;
+const dozen = (side: number, on: number) => [...POOLS[side].inside.slice(0, on), ...POOLS[side].outside.slice(0, 12 - on)];
+let rcaDone: { px: Px; isos: Iso[] } | null = null;
+function rcaPainted() {
+  if (!rcaDone) {
+    const px = new Px(PX_W, SPEC_H);
+    rcaDone = { px, isos: SPEC_AT.map(([x, base]) => paintTile(px, NATION, x, base, 6)) };
   }
-  for (let k = 0; k < 24; k++) container(px, 40 + (k % 12) * 19, deck - 8 - Math.floor(k / 12) * 8, k < on, k);
+  return rcaDone;
 }
 
-/** the fair share for three products: more than it, exactly it, less than it */
 export function PxRca() {
   const [i, setI] = useState(0);
   const play = useAutoAdvance(FAIR.length, i, setI, 6500);
   const eg = FAIR[i];
-  const paint = (px: Px, t: number) => {
-    px.blit(THINGS[eg.key], 0, 0);
-    ship(px, DECKS[0], eg.has, t);
-    ship(px, DECKS[1], FAIR_ALL, t + 3);
-  };
+  const { isos } = rcaPainted();
+  const sides = [
+    { on: IN_CITY[i], head: `In ${eg.name.toLowerCase()}`, says: eg.says },
+    { on: IN_CITY_ALL, head: "In all industries", says: "its fair share" },
+  ];
   return (
     <Fig hold={play.hold}>
-      <Seg label="Product" value={String(i)} options={FAIR.map((f, n) => [String(n), thingName(f.key)] as const)} onChange={(v) => play.pick(+v)} auto={play.auto} />
-      <PixelStage h={RCA_H} play paint={paint} label={`${thingName(eg.key)}: the country ships ${eg.says} of the world's ${eg.of} ${eg.has === FAIR_ALL ? "as" : "than"} of everything the world ships`}>
-        <T x={17} y={9}>
-          Of the world’s {eg.of}
-        </T>
-        <T x={PX_W} y={9} a="end" b>
-          {eg.says}
-        </T>
-        <T x={0} y={69}>
-          Of everything the world ships
-        </T>
-        <T x={PX_W} y={69} a="end" b>
-          its fair share
-        </T>
+      <Seg label="Industry" value={String(i)} options={FAIR.map((f, n) => [String(n), f.name] as const)} onChange={(v) => play.pick(+v)} auto={play.auto} />
+      <PixelStage h={SPEC_H} paint={(px: Px) => px.d.set(rcaPainted().px.d)} label={`${eg.name}: of the country’s workers in it, the city holds ${eg.says}; of all the country’s workers, its fair share`}>
+        {sides.map((side, k) => (
+          <g key={k}>
+            {dozen(k, side.on).map((b, n) => {
+              const s = standsAt(b);
+              const here = n < side.on;
+              return <Pin key={n} at={spot(isos[k], s.u, s.v, s.h * 6 + 4)} color={here ? C.teal : C.edge} hollow={!here} r={here ? 2.6 : 1.9} />;
+            })}
+            <T x={SPEC_AT[k][0] / NOTE} y={9} a="middle" soft>
+              {side.head}
+            </T>
+            <T x={SPEC_AT[k][0] / NOTE} y={SPEC_H / NOTE - 2} a="middle" b>
+              {side.says}
+            </T>
+          </g>
+        ))}
       </PixelStage>
       <Key
         items={[
-          [C.teal, "The country’s"],
-          [C.mark, "The rest of the world’s"],
+          [C.teal, FAIR_KEY[0]],
+          [C.edge, FAIR_KEY[1], "hollow"],
         ]}
       />
       <Read quiet={!!play.auto}>{FAIR[i].read}</Read>

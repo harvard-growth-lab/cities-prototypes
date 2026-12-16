@@ -1,7 +1,7 @@
-/* What two kinds of the glossary's graphics read from main's page: every US
-   metro and every US city (admin) with its size, pay and home value, for
-   the peers graphics of "Pick A City" (./city.tsx) and the scatters of
-   "Data Charts" (./charts.tsx). Nothing is copied here: a reader takes what
+/* What the "Pick A City" graphics (./city.tsx, kept but not shown since
+   2026-12-16) read from main's page: every US metro with its size, pay and
+   home value, for their peers graphics. (The "Data Charts", taken out that
+   day, read every US city too.) Nothing is copied here: a reader takes what
    main's page has already loaded onto window (the data scripts
    src/legacy/index.ts imports), so a re-port brings new numbers along, and
    returns null where the data is missing.
@@ -23,7 +23,6 @@ interface Keyed {
 interface Globals {
   WHO_METRO_SCATTER_2024?: Table & { here: string; peers: string[] };
   WHO_METRO_SCATTER_2014?: Keyed;
-  WHO_SCATTER_2024?: Table;
 }
 const G = () => window as unknown as Globals;
 
@@ -67,17 +66,6 @@ export const metroPoints = once((): Place[] | null => {
       const old = then?.rows[r[iI] as string];
       return { id: r[iI] as string, name: r[iN] as string, st: r[iS] as string, pop: r[iP] as number, wage: r[iW] as number, home: r[iH] as number, match: old ? logs(t.map((k) => old[k])) : null };
     });
-});
-
-/** every US city (admin) main's page carries, largest first. Matched on population and home value, two of the
- *  tool's five measures for admins. */
-export const adminPoints = once((): Place[] | null => {
-  const now = G().WHO_SCATTER_2024;
-  if (!now) return null;
-  const [iI, iN, iS, iP, iW, iH] = ["id", "name", "st", "pop", "wage", "home"].map((k) => now.cols.indexOf(k));
-  return now.rows
-    .filter((r) => r[iP] != null && r[iW] != null && r[iH] != null)
-    .map((r) => ({ id: r[iI] as string, name: r[iN] as string, st: r[iS] as string, pop: r[iP] as number, wage: r[iW] as number, home: r[iH] as number, match: logs([r[iP] as number, r[iH] as number]) }));
 });
 
 /** the tool's own closest peers, for the one metro main's page carries them for (Boston's); null for any other */

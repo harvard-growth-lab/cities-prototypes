@@ -459,7 +459,7 @@ function ModuleQuestion({ def }: { def: ModuleDef }) {
   );
 }
 
-export function ModuleBlock({
+function ModuleBlock({
   def,
   color,
   cityShort,

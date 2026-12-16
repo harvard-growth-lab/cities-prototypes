@@ -35,39 +35,18 @@ export const METRO_KEY = [
   [C.edge, "Works elsewhere from the core", "hollow"],
 ] as const;
 
-/** The metro area's drawing. `at` and `setAt` make its places say what they are under the pointer. `outline`
- *  draws the metro's tint and line and names the place left outside; `strips` shows, over each place, how many
- *  of its workers make the trip; `proper` draws the city's own limits, a small part of the whole (a scroll
- *  explainer turns the three on step by step). */
-export function MetroDrawing({
-  at = null,
-  setAt,
-  outline = true,
-  strips = true,
-  proper = false,
-}: {
-  at?: MetroPart | null;
-  setAt?: (v: MetroPart | null) => void;
-  outline?: boolean;
-  strips?: boolean;
-  proper?: boolean;
-}) {
+/** The metro area's drawing: the metro's tint and line, the place left outside named, and over each place how
+ *  many of its workers make the trip. `at` and `setAt` make its places say what they are under the pointer. */
+export function MetroDrawing({ at = null, setAt }: { at?: MetroPart | null; setAt?: (v: MetroPart | null) => void }) {
   const core = spot("core");
   const far = spot("far");
-  const o = outline ? 1 : 0;
   return (
     <Svg h={RH} label="A region seen from above: a city of towers on a river, six places round it and the roads between, with workers travelling in from each place. The counties whose workers make the trip are inside one stepped line, the metro area; a seventh place, which sends almost no one, is in a county outside it">
-      <Region
-        metro={o}
-        strips={strips ? 1 : 0}
-        limits={proper ? 1 : 0}
-        at={at}
-        mark={setAt ? (part) => ({ ...hot(setAt, part as MetroPart), "aria-label": METRO_SAYS[part as MetroPart] }) : undefined}
-      />
+      <Region metro={1} strips={1} limits={0} at={at} mark={setAt ? (part) => ({ ...hot(setAt, part as MetroPart), "aria-label": METRO_SAYS[part as MetroPart] }) : undefined} />
       <T x={core.x + 4} y={core.top - 3} a="middle" b halo={C.tintDeep}>
-        {proper ? "The city proper" : "The core"}
+        The core
       </T>
-      <g opacity={o}>
+      <g>
         <T x={0} y={13} b>
           The metro area
         </T>

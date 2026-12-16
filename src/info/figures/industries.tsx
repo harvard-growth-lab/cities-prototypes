@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { C, Fig, Key, Person, Read, Seg, Sprite, Svg, T, W, hot, spoke, useAutoAdvance } from "./kit";
+import { C, Fig, Key, People, Person, Read, Seg, Sprite, Svg, T, W, hot, spoke, useAutoAdvance } from "./kit";
 import type { SpriteName } from "./sprites";
-import { Chip, Per100, thingName, thingPlural } from "./engines";
+import { Chip, Per100 } from "./engines";
 import { Icon, type IconName } from "./icons";
 
 /* ---------- 2-digit and 6-digit industries ---------- */
@@ -168,8 +168,7 @@ export function SpecializationIdea() {
    to either side of the metro. So every line from the firm runs clear of every other buyer (2026-12-10, the
    user's call: "fix how the dotted lines are drawn to people from center"; until then the buyers were
    scattered, and a line ran to a buyer's head through whoever stood in its way). Each list is in the order its
-   buyers come on, so a tier's few are spread round the firm, no two of them straight across it from each other.
-   The wide stage's scene (./storiesWide.tsx) is laid out the same way. */
+   buyers come on, so a tier's few are spread round the firm, no two of them straight across it from each other. */
 const INSIDE: [number, number][] = [[142, 115], [198, 45], [198, 115], [142, 45], [170, 37], [170, 123]];
 const OUTSIDE: [number, number][] = [[322, 62], [18, 62], [296, 134], [44, 134], [298, 28], [42, 28], [322, 100], [18, 100]];
 export const BUYERS: { tier: string; inside: number; outside: number; eg: string; sprite: SpriteName; read: string }[] = [
@@ -183,9 +182,8 @@ const CY = 80;
 /** a buyer is drawn this tall; a line stops this far short of a buyer's middle */
 const BUYER = 17;
 const CLEAR = 13;
-/** one tier's drawing: the firm in its metro, and where its buyers are. `income` marks what the buyers outside
- *  pay, on its way in (a scroll explainer's last step). */
-export function Buyers({ tier, income }: { tier: number; income?: boolean }) {
+/** one tier's drawing: the firm in its metro, and where its buyers are */
+export function Buyers({ tier }: { tier: number }) {
   const b = BUYERS[tier];
   return (
     <>
@@ -203,16 +201,6 @@ export function Buyers({ tier, income }: { tier: number; income?: boolean }) {
           <Person key={`o${i}`} x={x} base={y + BUYER / 2} h={BUYER} tone="orange" ghost={i >= b.outside} ground={C.ground} />
         ))}
         <Sprite name={b.sprite} x={CX} base={CY + 22} h={b.sprite === "office" ? 50 : 38} />
-        {/* what each buyer outside pays, part of the way in along its line */}
-        {income &&
-          OUTSIDE.map(
-            ([x, y], i) =>
-              i < b.outside && (
-                <T key={`m${i}`} x={CX + (x - CX) * 0.56} y={CY + (y - CY) * 0.56 + 4.5} a="middle" b halo={C.ground}>
-                  $
-                </T>
-              ),
-          )}
       </Svg>
       <Key
         items={[
@@ -223,9 +211,6 @@ export function Buyers({ tier, income }: { tier: number; income?: boolean }) {
     </>
   );
 }
-/** what the firm of a tier is, and the tier: "A hospital: partly traded" */
-export const buyersName = (tier: number) => `${BUYERS[tier].eg}: ${BUYERS[tier].tier.toLowerCase()}`;
-
 /** the three tiers by where the buyers are, played in the order of the buttons: it opens on the first (until it
  *  played by itself it opened on the last, the traded firm) */
 export function WhereBuyersAre() {
@@ -245,79 +230,79 @@ export function WhereBuyersAre() {
 
 /* ---------- RCA ---------- */
 
-/* how many of the containers are coloured only shows more, the same or fewer: the drawing names no country and no
-   figure. The country's share of everything the world ships is the same whatever the product: its fair share. */
-export const FAIR: { key: SpriteName; of: string; has: number; says: string; read: string }[] = [
-  { key: "corn", of: "corn", has: 8, says: "a larger share", read: "The country ships a larger share of the world’s corn than of everything the world ships: more than its fair share. RCA is above 1, and it is an effective exporter of corn." },
-  { key: "soap", of: "soap", has: 3, says: "the same share", read: "The country ships the same share of the world’s soap as of everything the world ships: exactly its fair share. RCA is 1." },
-  { key: "toaster", of: "toasters", has: 1, says: "a smaller share", read: "The country ships a smaller share of the world’s toasters than of everything the world ships: less than its fair share. RCA is below 1." },
+/* RCA for a city and an industry (2026-12-16, the user's call: "express RCA in terms of city and industry"; until
+   then these drew a country's share of world trade in a product, in containers): of the country's workers in an
+   industry, the ones in the city, against the city's share of all the country's workers, its fair share. The
+   ratio this tool calls specialization, read the other way round. Each industry is shown by what it makes.
+   How many are coloured only shows more, the same or fewer: the drawing names no city and no figure. */
+export const FAIR: { key: SpriteName; name: string; has: number; says: string; read: string }[] = [
+  { key: "xray", name: "Medical Devices", has: 8, says: "a larger share", read: "The city holds a larger share of the country’s jobs in medical devices than of all the country’s jobs: more than its fair share. RCA is above 1, and the industry is one of the city’s specializations." },
+  { key: "soap", name: "Soap Making", has: 3, says: "the same share", read: "The city holds the same share of the country’s jobs in soap making as of all the country’s jobs: exactly its fair share. RCA is 1." },
+  { key: "corn", name: "Corn Farming", has: 1, says: "a smaller share", read: "The city holds a smaller share of the country’s jobs in corn farming than of all the country’s jobs: less than its fair share. RCA is below 1." },
 ];
-const FAIR_ALL = 3;
-/** the container picture's own blue, for the key */
-const CONTAINER = "#7a8e9e";
-const BOXES = 24;
-const PER = 12;
-/** twenty-four containers in two rows from (0, y): the first `on` of them the country's */
-function Containers({ y, on }: { y: number; on: number }) {
-  const pitch = W / PER;
-  return (
-    <>
-      {Array.from({ length: BOXES }, (_, k) => (
-        <Sprite key={k} name="cont_blue" x={pitch / 2 + (k % PER) * pitch} base={y + 17 + Math.floor(k / PER) * 20} h={17} w={pitch - 3} ghost={k >= on} />
-      ))}
-    </>
-  );
-}
-/** The fair share, counted out in containers: of all the world ships of one product, the ones that are the
- *  country's; and under it, of everything the world ships. */
+/** of every twenty-four of the country's workers, the city's: the same in every industry taken together */
+export const FAIR_ALL = 3;
+export const FAIR_KEY = ["Works in the city", "Works elsewhere in the country"] as const;
+const FOLK = 24;
+/** The fair share, counted out in workers: of the country's workers in one industry, the city's; and under it,
+ *  of all the country's workers. */
 export function FairShare({ i }: { i: number }) {
   const eg = FAIR[i];
+  const row = (y: number, on: number) => <People x={8} y={y} n={FOLK} on={on} dx={14} k={1.25} />;
   return (
     <>
-      <Svg h={128} label={`${thingName(eg.key)}: the country ships ${eg.says} of the world's ${eg.of} ${eg.has === FAIR_ALL ? "as" : "than"} of everything the world ships`}>
+      <Svg h={94} label={`${eg.name}: the city holds ${eg.says} of the country’s workers in it ${eg.has === FAIR_ALL ? "as" : "than"} of all the country’s workers`}>
         <Sprite name={eg.key} x={11} base={15} h={15} w={20} />
         <T x={27} y={13}>
-          Of the world’s {eg.of}
+          In {eg.name.toLowerCase()}
         </T>
         <T x={W} y={13} a="end" b>
           {eg.says}
         </T>
-        <Containers y={22} on={eg.has} />
-        <T x={0} y={85}>
-          Of everything the world ships
+        {row(30, eg.has)}
+        <T x={0} y={62}>
+          In all industries
         </T>
-        <T x={W} y={85} a="end" b>
+        <T x={W} y={62} a="end" b>
           its fair share
         </T>
-        <Containers y={92} on={FAIR_ALL} />
+        {row(79, FAIR_ALL)}
       </Svg>
       <Key
         items={[
-          [CONTAINER, "The country’s"],
-          [C.mark, "The rest of the world’s"],
+          [C.teal, FAIR_KEY[0]],
+          [C.mark, FAIR_KEY[1]],
         ]}
       />
     </>
   );
 }
-/** the fair share for three products: more than it, exactly it, less than it */
+/** the fair share in three industries: more than it, exactly it, less than it */
 export function RcaCalc() {
   const [i, setI] = useState(0);
   /* its lines are the longest of the three graphics that play: a little longer on each */
   const play = useAutoAdvance(FAIR.length, i, setI, 6500);
   return (
     <Fig hold={play.hold}>
-      <Seg label="Product" value={String(i)} options={FAIR.map((f, n) => [String(n), thingName(f.key)] as const)} onChange={(v) => play.pick(+v)} auto={play.auto} />
+      <Seg label="Industry" value={String(i)} options={FAIR.map((f, n) => [String(n), f.name] as const)} onChange={(v) => play.pick(+v)} auto={play.auto} />
       <FairShare i={i} />
       <Read quiet={!!play.auto}>{FAIR[i].read}</Read>
     </Fig>
   );
 }
 
-/* where each stands is only a side of the line: the drawing names no figure but the 1 the measure turns on */
-const RCA_EG: [SpriteName, number][] = [["toaster", 0.07], ["bucket", 0.2], ["soap", 0.33], ["xray", 0.6], ["glucose", 0.76], ["corn", 0.93]];
+/* where each stands is only a side of the line: the drawing names no figure but the 1 the measure turns on. Six
+   of a city's industries, each by what it makes */
+const RCA_EG: [SpriteName, string, number][] = [
+  ["corn", "Corn farming", 0.07],
+  ["bucket", "Plastic goods", 0.2],
+  ["soap", "Soap making", 0.33],
+  ["toaster", "Appliances", 0.6],
+  ["glucose", "Medicines", 0.76],
+  ["xray", "Medical devices", 0.93],
+];
 const LINE = 0.46;
-/** some of what a country sells, along the scale: the line at 1 divides them */
+/** six of a city's industries along the scale: the line at 1 divides them */
 export function RcaScale() {
   const [at, setAt] = useState<number | null>(null);
   const x0 = 14;
@@ -326,7 +311,7 @@ export function RcaScale() {
   const over = (v: number) => v > LINE;
   return (
     <Fig>
-      <Svg h={98} label={`Six things a country sells, along the RCA scale: it sells more than its fair share of ${RCA_EG.filter(([, v]) => over(v)).map(([k]) => thingPlural(k)).join(", ")}, and less than its fair share of the rest`}>
+      <Svg h={98} label={`Six of a city’s industries, along the RCA scale: it holds more than its fair share of the jobs in ${RCA_EG.filter(([, , v]) => over(v)).map(([, name]) => name.toLowerCase()).join(", ")}, and less than its fair share in the rest`}>
         <rect x={px(LINE)} y={20} width={x0 + pw + 12 - px(LINE)} height={50} rx={4} fill={C.tint} />
         <T x={px(LINE) + 8} y={14} soft>
           more than its fair share
@@ -342,8 +327,8 @@ export function RcaScale() {
         <T x={W} y={92} a="end" soft>
           RCA →
         </T>
-        {RCA_EG.map(([key, v], i) => (
-          <g key={key} {...hot(setAt, i)} aria-label={`${thingName(key)}: ${over(v) ? "more" : "less"} than its fair share`}>
+        {RCA_EG.map(([key, name, v], i) => (
+          <g key={key} {...hot(setAt, i)} aria-label={`${name}: ${over(v) ? "more" : "less"} than its fair share`}>
             <circle cx={px(v)} cy={45} r={17} fill="transparent" />
             <Chip x={px(v)} y={45} r={13} sprite={key} fill={over(v) ? C.teal : C.white} stroke={over(v) ? undefined : C.edge} ring={at === i ? C.ink : undefined} halo={false} />
           </g>
@@ -351,8 +336,8 @@ export function RcaScale() {
       </Svg>
       <Read>
         {at == null
-          ? "Six things a country sells. Past the line at 1 it sells more than its fair share of a product: it is an effective exporter of those, ringed in teal."
-          : `${thingName(RCA_EG[at][0])}: ${over(RCA_EG[at][1]) ? "more than its fair share. The country is an effective exporter of them." : "less than its fair share."}`}
+          ? "Six of a city’s industries, each shown by what it makes. Past the line at 1 the city holds more than its fair share of an industry’s jobs: those, in teal, are its specializations."
+          : `${RCA_EG[at][1]}: ${over(RCA_EG[at][2]) ? "more than its fair share of the industry’s jobs. One of the city’s specializations." : "less than its fair share of the industry’s jobs."}`}
       </Read>
     </Fig>
   );

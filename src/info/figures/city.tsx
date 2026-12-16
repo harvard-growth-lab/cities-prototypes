@@ -1,9 +1,20 @@
 import { useState, useSyncExternalStore } from "react";
 import { C, Fig, Key, People, Pick, Read, Seg, Svg, T, W, big, hot, pct, times } from "./kit";
-import { CITIES, METROS_RANKED, type CityData } from "./cities";
+import { CITIES, CITY_SOURCE, METROS_RANKED, type CityData } from "./cities";
 import { metroPoints, nearest, toolPeers } from "./data";
+import type { FigureOption } from "./index";
 
-/* The "Pick A City" graphics (2026-12-10, the user's calls: "make another
+/* KEPT, NOT SHOWN since 2026-12-16 (the user's call: "remove variants other
+   than pixel art, illustration, sketch ... but keep in background the
+   content for pick a city in case we restore"). Nothing imports this file,
+   so the page does not load it and the build leaves it out; the snapshot
+   (./cities.ts), its script (scripts/build-glossary-cities.mjs) and the
+   live reader (./data.ts) are kept with it. To bring it back: add
+   { id: "city", label: "Pick A City", param: "pick-a-city" } to KINDS in
+   ./look.ts, have TermFigure.tsx read CITY_FIGURES (below) for that kind,
+   and fall back to the illustration on a term not listed here.
+
+   The "Pick A City" graphics (2026-12-10, the user's calls: "make another
    variant that allows the user to select a city to explore a certain
    concept (within limited, reasonable scope) for relevant terms"; removed
    the same day, then "add pick a city back in, after review data fetching
@@ -335,3 +346,16 @@ function Missing() {
     </Fig>
   );
 }
+
+/* ---------- the list the card's frame reads ---------- */
+
+const PICK = "Pick A City";
+export const CITY_FIGURES: Record<string, FigureOption> = {
+  msa: { id: "city", label: PICK, caption: "How much of its metro area the city itself is.", source: `Census population estimates, 2024, from ${CITY_SOURCE}`, Body: CityInMetro },
+  admin: { id: "city", label: PICK, caption: "How much of its metro area the city itself is.", source: `Census population estimates, 2024, from ${CITY_SOURCE}`, Body: CityInMetro },
+  peers: { id: "city", label: PICK, caption: "The metros most like the one chosen, among every US metro.", source: "US metros, 2024", Body: CityPeers },
+  "who-peers-admin": { id: "city", label: PICK, caption: "The nearest metros, by how different each is.", source: "US metros, 2014 values", Body: CityClosest },
+  specialization: { id: "city", label: PICK, caption: "An industry’s share of jobs in the metro, over its share nationally.", source: `Industry groups, 2024, from ${CITY_SOURCE}`, Body: CitySpecial },
+  tradability: { id: "city", label: PICK, caption: "Every industry sits in one of three tiers.", source: `Industry groups, 2024, from ${CITY_SOURCE}`, Body: CityTiers },
+  complexity: { id: "city", label: PICK, caption: "A metro’s complexity, set beside the others in the menu.", source: `Metro complexity, 2024, from ${CITY_SOURCE}`, Body: CityComplexity },
+};

@@ -1,127 +1,130 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { PX_W, Px } from "./px";
 
 /* The frame a pixel drawing stands in (see ./px.ts). The scene paints a
    grid PX_W pixels wide; the frame puts it on the page as wide as the
-   card's panel.
+   card's panel. At the panel's usual width one of the grid's pixels is
+   about one pixel of a dense screen, so the drawing is as fine as the
+   screen allows; where the panel is much wider the grid is first doubled
+   with hard edges and the browser eases that down, so its pixels stay
+   square and of one size.
 
-   A grid of pixels can only be made larger cleanly by a whole number, and
-   the panel is whatever width the window leaves it. So the grid is first
-   enlarged by the next whole number up, with hard edges, and the browser
-   then eases that down to the panel: every pixel stays a square of one
-   size, and its edges are a hair soft instead of some pixels coming out
-   wider than others.
+   What a drawing SAYS is not painted: its lines, labels and marks are an
+   SVG laid over the grid (`children`), in the site's own type and colours,
+   so they are sharp at any size and a reader can point at them. The SVG's
+   units are NOTE to a pixel of the grid, which makes it 288 wide, as the
+   glossary's other drawings nearly are, and its words are held at 13px on
+   the page whatever the grid's size (--gp-k, the stylesheet's .gp-over).
 
-   Words are not pixels: a scene's labels are the site's own type, in an
-   SVG laid over the grid in the grid's own units (`children`), held at
-   13px on the page whatever the grid's size (--gp-k, the stylesheet's
-   .gp-over). The same SVG carries what the pointer finds.
+   A line that lies ON THE GROUND (a metro's line, a city's limits, the
+   edge of the table a small city stands on) is given apart, as `under`
+   (the user's call, 2026-12-15: "prevent the pixel city buildings from
+   going underneath the lines", and of a table's edge, not "on top of the
+   buildings"). It is drawn over the grid and then the grid's buildings are
+   drawn over it again, on a second canvas, so the line runs behind
+   whatever stands in front of it, as it would. */
 
-   `play`: the scene moves (people on a road, water). It is painted about
-   twelve times a second while it is on screen, and once, standing still,
-   under prefers-reduced-motion. */
-
-const FRAME_MS = 84;
+/** how many of the grid's pixels one unit of the notes over it is */
+export const NOTE = 3;
+/** the notes' own width */
+export const NW = PX_W / NOTE;
 
 export function PixelStage({
   h,
   paint,
-  play,
+  stamp = "",
   label,
+  under,
   children,
 }: {
   /** the grid's height in its own pixels */
   h: number;
-  /** paints the scene: `t` is the seconds it has been playing (0 where it stands still) */
-  paint: (px: Px, t: number) => void;
-  play?: boolean;
+  /** paints the scene */
+  paint: (px: Px) => void;
+  /** whatever the painting depends on: it is painted again when this changes */
+  stamp?: string | number;
   /** what the drawing shows, for a reader who cannot see it */
   label: string;
+  /** what lies on the ground, in the notes' units: the buildings stand in front of it */
+  under?: ReactNode;
   children?: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const latest = useRef(paint);
   latest.current = paint;
-  const [calm] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const moves = !!play && !calm;
-  /* the grid, the canvas it is first put on pixel for pixel, and when the scene began to play */
-  const board = useRef<{ px: Px; own: HTMLCanvasElement; img: ImageData; t0: number } | null>(null);
+  /* the grid as painted, on a canvas of its own, pixel for pixel; and its buildings alone, on another */
+  const own = useRef<HTMLCanvasElement | null>(null);
+  const front = useRef<HTMLCanvasElement>(null);
+  const ownFront = useRef<HTMLCanvasElement | null>(null);
+  const layered = under != null;
 
-  const show = (t: number) => {
-    const el = canvas.current;
-    if (!el) return;
-    if (!board.current || board.current.px.h !== h) {
-      const own = document.createElement("canvas");
-      own.width = PX_W;
-      own.height = h;
-      board.current = { px: new Px(PX_W, h), own, img: new ImageData(PX_W, h), t0: board.current?.t0 ?? performance.now() };
+  const show = () => {
+    for (const [el, from] of [
+      [canvas.current, own.current],
+      [front.current, ownFront.current],
+    ]) {
+      if (!el || !from) continue;
+      const ctx = el.getContext("2d")!;
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, el.width, el.height);
+      ctx.drawImage(from, 0, 0, el.width, el.height);
     }
-    const { px, own, img } = board.current;
-    px.clear();
-    latest.current(px, t);
-    new Uint32Array(img.data.buffer).set(px.d);
-    own.getContext("2d")!.putImageData(img, 0, 0);
-    const ctx = el.getContext("2d")!;
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, el.width, el.height);
-    ctx.drawImage(own, 0, 0, el.width, el.height);
   };
-  const now = () => (board.current ? (performance.now() - board.current.t0) / 1000 : 0);
-
+  /** a canvas the grid's own size holding these pixels */
+  const held = (d: Uint32Array) => {
+    const cv = document.createElement("canvas");
+    cv.width = PX_W;
+    cv.height = h;
+    const img = new ImageData(PX_W, h);
+    new Uint32Array(img.data.buffer).set(d);
+    cv.getContext("2d")!.putImageData(img, 0, 0);
+    return cv;
+  };
+  /* painted when the scene changes */
+  useEffect(() => {
+    const px = new Px(PX_W, h);
+    latest.current(px);
+    own.current = held(px.d);
+    /* the same pixels wherever a building stands, and nothing elsewhere */
+    ownFront.current = layered ? held(px.d.map((c, i) => (px.tall[i] ? c : 0))) : null;
+    show();
+  }, [h, stamp, layered]);
   /* the canvas holds the grid enlarged by a whole number, enough for the panel's width on this screen */
   useEffect(() => {
     const el = box.current;
-    const cv = canvas.current;
-    if (!el || !cv) return;
+    if (!el || !canvas.current) return;
     const fit = () => {
       const wide = el.clientWidth;
       if (!wide) return;
-      const k = Math.max(1, Math.min(8, Math.ceil((wide * (window.devicePixelRatio || 1)) / PX_W - 0.02)));
-      if (cv.width !== PX_W * k || cv.height !== h * k) {
-        cv.width = PX_W * k;
-        cv.height = h * k;
+      const k = Math.max(1, Math.min(4, Math.ceil((wide * (window.devicePixelRatio || 1)) / PX_W - 0.1)));
+      for (const cv of [canvas.current, front.current]) {
+        if (cv && (cv.width !== PX_W * k || cv.height !== h * k)) {
+          cv.width = PX_W * k;
+          cv.height = h * k;
+        }
       }
-      el.style.setProperty("--gp-k", String(wide / PX_W));
-      show(moves ? now() : 0);
+      el.style.setProperty("--gp-k", String(wide / NW));
+      show();
     };
     fit();
     const watch = new ResizeObserver(fit);
     watch.observe(el);
     return () => watch.disconnect();
-  }, [h]);
-
-  /* a scene that stands still is painted again whenever what it shows changes */
-  useEffect(() => {
-    show(moves ? now() : 0);
-  });
-
-  /* a scene that moves: a frame every so often while it is on screen and the page is in view */
-  useEffect(() => {
-    const el = box.current;
-    if (!moves || !el) return;
-    let seen = true;
-    let frame = 0;
-    let last = 0;
-    const eye = new IntersectionObserver(([e]) => (seen = e.isIntersecting));
-    eye.observe(el);
-    const tick = (at: number) => {
-      frame = requestAnimationFrame(tick);
-      if (!seen || document.hidden || at - last < FRAME_MS) return;
-      last = at;
-      show(now());
-    };
-    frame = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(frame);
-      eye.disconnect();
-    };
-  }, [moves, h]);
+  }, [h, layered]);
 
   return (
     <div className="gp" ref={box} role="img" aria-label={label} style={{ aspectRatio: `${PX_W} / ${h}` }}>
       <canvas ref={canvas} aria-hidden="true" />
-      <svg className="gp-over" viewBox={`0 0 ${PX_W} ${h}`} preserveAspectRatio="none">
+      {layered && (
+        <>
+          <svg className="gp-over gp-under" viewBox={`0 0 ${NW} ${h / NOTE}`} preserveAspectRatio="none" aria-hidden="true">
+            {under}
+          </svg>
+          <canvas ref={front} className="gp-front" aria-hidden="true" />
+        </>
+      )}
+      <svg className="gp-over" viewBox={`0 0 ${NW} ${h / NOTE}`} preserveAspectRatio="none">
         {children}
       </svg>
     </div>

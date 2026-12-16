@@ -3,86 +3,67 @@
    selection on each page instead of an overall dropdown. in the dropdown,
    add some variants on where the graphic is placed/how much space it takes
    up/other experiments with how the space inside the page's term area is
-   used"; then "keep signs and card in the dropdown since it's overall, but
-   rename to add logos to menu").
+   used").
 
-   1. WHICH GRAPHIC a term's card shows is chosen on the card itself, from
-      the kinds that term has (KINDS). They were the sets of an overall
-      dropdown until that day, each asked for in turn:
-      - Illustration: the term's one or two illustrations (./index.ts).
+   1. WHICH GRAPHIC a term's card shows is chosen on the card itself
+      (KINDS). Three since 2026-12-16 (the user's call: "default to graphic
+      first pixel art variants ... remove variants other than pixel art,
+      illustration, sketch (keep in order), but keep in background the
+      content for pick a city in case we restore"), in her order:
+      - Pixel Art, the one the page opens on: a term drawn as a fine grid
+        of pixels (./pixel; "for all terms in glossary, add a pixel art
+        variant that uses high density, small pixel art", 2026-12-14). Two
+        versions, the frame's tabs (the user's call, 2026-12-16: "one
+        should hold the version in the previous commit, and one should
+        hold the current version that has become more isometric/dense"):
+        Dense, a whole made-up city with notes over it (./pixel), and Rough
+        Draft, the first round as committed in 334f13d (./pixel-draft).
+        Painted in code: no data, no picture files.
+      - Illustration: the term's one to three illustrations (./index.ts).
         No city, no made-up figure, no data read.
       - Sketch: the same illustrations hatched and drawn by hand, on paper
-        ("create several more sets of variations for these graphics,
-        experimenting with the graphic's layout, styling, complexity",
-        2026-12-09; of the eight sets tried, the user kept three).
-      - Pixel Art: one drawing a term as a small, dense grid of pixels,
-        a map drawn from above and to one side (./pixel; "for all terms
-        in glossary, add a pixel art variant that uses high density,
-        small pixel art (isometric if relevant i.e. depicting a map)",
-        2026-12-14). Painted in code: no data, no picture files.
-      - Pick A City: a graphic with a city menu, on the six terms the
-        tool measures for a place and the admin area (./city.tsx; "limit
-        to a small list of example cities").
-      - Data Chart: a chart of real figures, on every term (./charts.tsx;
-        "graphics that are less abstract and more data driven").
-      - Scroll Explainer: the card as a short scrolly, on the seven harder
-        terms (./stories.tsx, ../TermStory.tsx; "mini, scrolly-telling
-        style explainers ... what a term is and why it matters for a
-        city"). From 1200px up it is a stage pinned across the whole card
-        with one large scene (./storiesWide.tsx; "feel comfortable with
-        making significantly more immersive graphics for this version
-        (can break from current layout)"): the layouts below do not apply
-        to it, and the term list folds into its menu to give it the
-        page's width.
-      One choice holds from term to term and is kept in the address
-      (?graphics=); a term that lacks the kind chosen shows its
-      illustration, and its card offers only the kinds it has.
+        (of the eight sets tried on 2026-12-09, one of the three kept).
+      Every term has all three. One choice holds from term to term and is
+      kept in the address (?graphics=).
 
-   2. HOW THE CARD'S SPACE IS USED is the dropdown's now (LAYOUTS): a dark
-      pill at the bottom left of the glossary (VariantPill, in
-      GlossaryPage.tsx), kept in the address as ?card=. Each layout is the
-      stylesheet's alone (it is on the page's root as data-card): the card
-      is one grid of three parts (text, graphic, facts) and a layout
-      places them. Three are left, named and ordered by the user:
-      - Graphic to Side, the one the page opens on: the graphic beside the
-        text, taking over half the card and drawn larger, and each term's
-        sign by its name in the list.
-      - No Menu Logos + Narrow Graphics: the page as first built, a
-        narrower panel and no signs.
-      - Graphic First: the graphic across the top.
-      Seven were tried. The user's calls, in order: "get rid of overall
-      variants 4, 5, 6. make option 7 first + default + renumber things"
-      (out went Graphic Left, Compact and Text First; the logos became the
-      default), then "rename graphic beside to no menu logos + narrow
-      graphics. rename #1 to graphic to side. then make #1 use wide by
-      default, get rid of wide graphic option". Graphic First keeps the
-      signs too: only the layout named for having none goes without (my
-      reading of that last call).
+      Taken out on 2026-12-16: Data Chart (a chart of real figures per
+      term) and Scroll Explainer (the card as a short scrolly, with a
+      pinned stage from 1200px up); both are in commit 334f13d. Pick A
+      City is kept in the code, not offered: ./city.tsx holds its graphics
+      (CITY_FIGURES) and how to bring it back.
+
+   2. HOW THE CARD'S SPACE IS USED is the dropdown's (LAYOUTS): a dark pill
+      at the bottom left of the glossary (VariantPill, in GlossaryPage.tsx),
+      kept in the address as ?card=. Each layout is the stylesheet's alone
+      (it is on the page's root as data-card): the card is one grid of
+      three parts (text, graphic, facts) and a layout places them. Two are
+      left, with each term's sign by its name in the list in both:
+      - Graphic First, the one the page opens on (the user's call,
+        2026-12-16): the graphic across the top, the text in two columns
+        under it.
+      - Graphic to Side: the graphic beside the text, taking over half the
+        card and drawn larger.
+      Seven were tried. Out went Graphic Left, Compact, Text First and Wide
+      Graphic on 2026-12-10, and No Menu Logos + Narrow Graphics (the page
+      as first built, a narrow panel and no signs) on 2026-12-16.
 
    Local snapshots of what was tried and removed are under the git refs
    refs/snapshots/glossary-*. */
 
-export type Kind = "idea" | "sketch" | "pixel" | "city" | "chart" | "story";
+export type Kind = "pixel" | "idea" | "sketch";
 
-/** the kinds of graphic, in the order a card offers them; `param` is the kind's name in the address (they are
- *  the ids the sets had, so an old link still opens what it did) */
+/** the kinds of graphic, in the order a card offers them; `param` is the kind's name in the address (the first
+ *  carries none) */
 export const KINDS = [
-  { id: "idea", label: "Illustration", param: "" },
+  { id: "pixel", label: "Pixel Art", param: "" },
+  { id: "idea", label: "Illustration", param: "illustration" },
   { id: "sketch", label: "Sketch", param: "sketch" },
-  { id: "pixel", label: "Pixel Art", param: "pixel-art" },
-  { id: "city", label: "Pick A City", param: "pick-a-city" },
-  { id: "chart", label: "Data Chart", param: "data-charts" },
-  { id: "story", label: "Scroll Explainer", param: "scroll-explainers" },
 ] as const satisfies readonly { id: Kind; label: string; param: string }[];
 
 export const LAYOUTS = [
-  { id: "side", label: "Graphic to Side", note: "the graphic beside the text, over half the card and drawn larger; each term’s sign by its name in the list" },
-  { id: "narrow", label: "No Menu Logos + Narrow Graphics", note: "as first built: a narrower panel beside the text, and no signs in the list" },
   { id: "top", label: "Graphic First", note: "the graphic across the top, the text in two columns under it" },
+  { id: "side", label: "Graphic to Side", note: "the graphic beside the text, over half the card and drawn larger" },
 ] as const satisfies readonly { id: string; label: string; note: string }[];
-
-/** the layouts whose term list carries each term's sign: every one but the one named for having none */
-export const hasLogos = (id: LayoutId) => id !== "narrow";
 
 export type LayoutId = (typeof LAYOUTS)[number]["id"];
 
@@ -98,10 +79,10 @@ function write(name: string, value: string) {
   history.replaceState(history.state, "", url.pathname + url.search + url.hash);
 }
 
-/** "?graphics=sketch" is a kind; anything else is the illustration */
-export const readKind = (): Kind => KINDS.find((k) => k.param && k.param === read(KIND_PARAM))?.id ?? "idea";
+/** "?graphics=sketch" is a kind; anything else (an old link to a kind taken out among them) is the first */
+export const readKind = (): Kind => KINDS.find((k) => k.param && k.param === read(KIND_PARAM))?.id ?? KINDS[0].id;
 export const writeKind = (id: Kind) => write(KIND_PARAM, KINDS.find((k) => k.id === id)!.param);
 
-/** "?card=narrow" is a layout; anything else is the first */
+/** "?card=side" is a layout; anything else is the first */
 export const readLayout = (): LayoutId => LAYOUTS.find((l) => l.id === read(LAYOUT_PARAM))?.id ?? LAYOUTS[0].id;
 export const writeLayout = (id: LayoutId) => write(LAYOUT_PARAM, id === LAYOUTS[0].id ? "" : id);

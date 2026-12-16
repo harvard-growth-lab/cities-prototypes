@@ -1,4 +1,4 @@
-/* The glossary graphics' rendered props: 25 small WebP pictures in ./sprites, plain files that the graphics
+/* The glossary graphics' rendered props: 24 small WebP pictures in ./sprites, plain files that the graphics
    place by name. Nothing builds them and nothing fetches them: to add one, put a picture in the folder and its
    pixel size in the list below.
 
@@ -7,7 +7,6 @@
 
    - the everyday objects: NVIDIA SimReady assets (CC BY 4.0) as converted by codepawl/simready-glb, the models
      the Growth Lab's Complexity Ladder explainer ships, each rendered once from one angle;
-   - the container: the Growth Lab's Malawi prototype's own sprite (a Poly Haven prop, CC0);
    - the buildings (office, hospital, shop): Kenney's City Kit Commercial
      (kenney.nl, CC0), rendered the same way with the kits' greys turned to the site's slate teal.
 
@@ -15,7 +14,8 @@
    that rendered them was removed on 2026-12-10 with the rest of the glossary's build steps (the user's call: the
    glossary is to stay simple); it is in the local git ref refs/snapshots/glossary-21-terms-pick-a-city.
    The fork and the lamp are two of the pictures that script had rendered, taken back out of that ref as plain
-   files on 2026-12-10 for the letter tiles' nine words (./letters.tsx).
+   files on 2026-12-10 for the letter tiles' nine words (./letters.tsx). A container from the Growth Lab's
+   Malawi prototype (a Poly Haven prop, CC0) drew RCA until 2026-12-16, when RCA came to count workers.
 
    The sizes are each picture's pixels, which a drawing needs to keep its proportions.
 
@@ -36,7 +36,6 @@ export const SPRITES = {
   chair: [165, 240],
   clock: [160, 240],
   compressor: [240, 190],
-  cont_blue: [240, 149],
   corn: [240, 134],
   fork: [240, 137],
   forklift: [181, 240],

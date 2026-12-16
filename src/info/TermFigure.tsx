@@ -1,20 +1,24 @@
 import { useRef, useState } from "react";
-import { CHART_FIGURES, CITY_FIGURES, FIGURES, PIXEL_FIGURES, type FigureOption } from "./figures";
+import { FIGURES, PIXEL_FIGURES, type FigureOption } from "./figures";
 import { useFrameScale } from "./figures/kit";
 import type { Kind } from "./figures/look";
 
 /* A term's small graphic, in the term's card (2026-12-08). A term can have
-   two, each a different way of showing the same idea: the frame's tabs
-   choose between them, and remember the choice per term while the page is
-   open. With the graphic, one line of caption and what it is drawn from:
-   an illustration, or the data it charts. The graphics themselves are in
-   ./figures.
+   several, each a different way of showing the same idea: the frame's tabs
+   choose between them. With the graphic, one line of caption and what it
+   is drawn from: an illustration, or the classification it shows. The
+   graphics themselves are in ./figures.
 
    Which graphics the frame holds is the kind chosen on the card
-   (./figures/look.ts): the term's illustrations, its graphic with a city
-   menu, or its chart of data. Sketch is the illustrations hatched by hand,
-   which is the stylesheet's alone (the style is on the page's root as
-   data-fig-style), so the frame is drawn one way here. */
+   (./figures/look.ts): the term's pixel drawings, or its illustrations.
+   Sketch is the illustrations hatched by hand, which is the stylesheet's
+   alone (the style is on the page's root as data-fig-style), so the frame
+   is drawn one way here.
+
+   A tab picked among the illustrations is remembered per term while the
+   page is open. The Pixel Art kind's two tabs are two versions of every
+   drawing (Dense, Rough Draft), so the one picked holds from term to term,
+   to compare them. */
 
 const MADE_UP = "Illustration, not data";
 
@@ -27,17 +31,16 @@ function Notes({ opt }: { opt: FigureOption }) {
   );
 }
 
-/** `kind`: which of the term's graphics the card shows (./figures/look.ts). A term has one graphic with a city
- *  menu and one chart, and one or two illustrations, which the frame's tabs switch between. */
-export function TermFigure({ termId, kind = "idea" }: { termId: string; kind?: Kind }) {
-  const own = kind === "pixel" ? PIXEL_FIGURES[termId] : kind === "city" ? CITY_FIGURES[termId] : kind === "chart" ? CHART_FIGURES[termId] : undefined;
-  const options = own ? [own] : FIGURES[termId];
+/** `kind`: which of the term's graphics the card shows (./figures/look.ts) */
+export function TermFigure({ termId, kind = "pixel" }: { termId: string; kind?: Kind }) {
+  const options = kind === "pixel" ? PIXEL_FIGURES[termId] : FIGURES[termId];
+  const slot = kind === "pixel" ? "pixel" : termId;
   const [picked, setPicked] = useState<Record<string, string>>({});
   const frame = useRef<HTMLElement>(null);
   useFrameScale(frame);
   if (!options?.length) return null;
-  const opt = options.find((o) => o.id === picked[termId]) ?? options[0];
-  const pick = (id: string) => setPicked((p) => ({ ...p, [termId]: id }));
+  const opt = options.find((o) => o.id === picked[slot]) ?? options[0];
+  const pick = (id: string) => setPicked((p) => ({ ...p, [slot]: id }));
   return (
     <figure className="ip-fig" ref={frame}>
       {options.length > 1 && (

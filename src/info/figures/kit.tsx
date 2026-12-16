@@ -207,11 +207,6 @@ export function Pick<V extends string>({ label, value, options, onChange }: { la
   );
 }
 
-/** a chart's title: a few words in Title Case over the drawing, saying what is charted */
-export function Title({ children }: { children: ReactNode }) {
-  return <p className="gf-title">{children}</p>;
-}
-
 /** the line a graphic reads out: what the pointer is on, or what the control now says. `quiet`: the graphic is
  *  playing by itself, and a screen reader is not told of every step. */
 export function Read({ children, quiet }: { children: ReactNode; quiet?: boolean }) {

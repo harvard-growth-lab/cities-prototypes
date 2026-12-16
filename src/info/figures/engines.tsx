@@ -36,7 +36,6 @@ const NAMES: Partial<Record<SpriteName, readonly [string, string]>> = {
   corn: ["Corn", "corn"],
 };
 export const thingName = (key: SpriteName) => NAMES[key]?.[0] ?? key;
-export const thingPlural = (key: SpriteName) => NAMES[key]?.[1] ?? key;
 const thingOf = (key: SpriteName): Thing => ({ name: thingName(key), sprite: key });
 /** a tint of one of the site's colours, for the ground an object stands on */
 const tint = (color: string, pct = 22) => `color-mix(in srgb, ${color} ${pct}%, white)`;

@@ -1,116 +1,106 @@
-import { useState } from "react";
-import { Fig, Key, Read, Seg, T, press } from "../kit";
+import { useState, type ReactNode } from "react";
+import { C, Fig, Key, Read, Seg, Sprite, T, press } from "../kit";
 import { listed } from "../engines";
-import { CANDIDATES, IN_PLACE, LETTERS, OUTLOOKS, OUTLOOK_KEY, PRESETS, RACKS, WORDS, isLong, madeLook, outlookOf, reachLook, spells, type Rack, type TileLook, type Word, type WordLook } from "../letters";
+import { CANDIDATES, IN_PLACE, LETTERS, OUTLOOKS, OUTLOOK_KEY, PRESETS, RACKS, Tile, WORDS, madeLook, outlookOf, reachLook, spells, type Rack, type Word, type WordLook } from "../letters";
 import { PixelStage } from "./PixelStage";
-import { P, THINGS, ghost } from "./art";
-import { PX_W, Px, mix } from "./px";
+import { growCity, paintCity, washed, type Build, type City, type Part } from "./city";
+import { Plate, spot, type XY } from "./note";
+import { Iso, PX_W, Px, col } from "./px";
 
-/* Complexity, the outlook index and feasibility, as pixel boards: the
-   letters toy of ../letters.tsx (know-how as letters, products as words, a
-   place can only make what it can spell) drawn as the tiles and the made
-   things of a small game. The words, the racks and what is read out are
-   that file's own: only the drawing is new. */
+/* Complexity, the outlook index and feasibility, as a pixel map of a
+   place's works: the letters toy of ../letters.tsx (know-how as letters,
+   products as words, a place can only make what it can spell) set in an
+   industrial district. Each of the nine products has its works there, the
+   longer its word the larger; over each is the word it takes, and the
+   place's own letters are on a rack at the head of the map. A works the
+   place can run is lit and at work; one it cannot is stepped back.
 
-/** a tile is this wide and tall, and tiles stand this far apart */
-const TW = 11;
-const TH = 13;
-const PITCH = 12;
+   The words, the racks, the tiles and what is read out are that file's
+   own: only the district is new. */
 
-/** one letter tile, its corner at (x, y): held and in use, held in a word not yet spelled, missing, or the one
- *  letter a word still lacks */
-function tile(px: Px, x: number, y: number, ch: string, look: TileLook) {
-  if (look === "on") {
-    px.pill(x, y, TW, TH, P.teal);
-    px.rect(x + 1, y + TH - 1, TW - 2, 1, P.deep);
-    px.text(ch, x + 3, y + 3, P.white);
-  } else if (look === "part") {
-    px.pill(x, y, TW, TH, P.soft);
-    px.rect(x + 1, y + TH - 1, TW - 2, 1, P.mid);
-    px.text(ch, x + 3, y + 3, P.ink);
-  } else if (look === "next") {
-    px.pill(x, y, TW, TH, P.white, P.orange);
-    px.frame(x + 1, y + 1, TW - 2, TH - 2, P.orangePale);
-    px.text(ch, x + 3, y + 3, P.orangeDeep);
-  } else {
-    /* an empty place: a dotted edge */
-    px.pill(x, y, TW, TH, P.white);
-    for (let i = 1; i < TW - 1; i += 2) {
-      px.set(x + i, y, P.edge);
-      px.set(x + i, y + TH - 1, P.edge);
+const WORKS_H = 560;
+let district: City | null = null;
+const SIDE = 124;
+/* where the nine works stand, three rows of three across the picture, in the order of WORDS: so far from the
+   district's middle, along the ground's two axes */
+const AT: XY[] = WORDS.map((_, k) => {
+  const [c, r] = [(k % 3) - 1, Math.floor(k / 3) - 1];
+  return [16.9 * c + 15 * r + 2.5, 15 * r - 16.9 * c + 2.5];
+});
+const DISTRICT = () => (district ??= growCity({ size: SIDE, seed: 71, centres: [{ at: [SIDE / 2, SIDE / 2], w: 0.5, r: 44, works: true }], keep: AT.map(([du, dv]) => [SIDE / 2 + du - 4, SIDE / 2 + dv - 3.6, SIDE / 2 + du + 4, SIDE / 2 + dv + 3.6]) }));
+const YARD = new Iso(PX_W / 2, WORKS_H / 2 + 40 - (SIDE / 2) * 8, 8);
+/** how tall a product's works is: the longer its word, the larger */
+const tall = (w: Word) => 1.6 + w.w.length * 0.5;
+/** one works: a hall, a lower wing, a chimney */
+function works(k: number): Build {
+  const w = WORDS[k];
+  const [u, v] = [SIDE / 2 + AT[k][0], SIDE / 2 + AT[k][1]];
+  const reach = 1.9 + w.w.length * 0.22;
+  const part = (u0: number, v0: number, u1: number, v1: number, h: number, style: number, wall: string, roof: string): Part => ({ u0, v0, u1, v1, h, style, wall: col(wall), roof: col(roof), glass: [col("#93c9ce"), col("#62a8b1")] });
+  return {
+    dense: 0.5,
+    tag: w.w,
+    parts: [part(u - reach, v - 2.2, u + reach, v + 0.6, tall(w), 4, "#e9e4d6", "#467e89"), part(u - reach, v + 0.6, u + reach * 0.3, v + 2.4, tall(w) * 0.55, 1, "#d9976f", "#b9b5aa"), part(u + reach - 0.9, v + 1.1, u + reach - 0.2, v + 1.8, tall(w) + 2.4, 3, "#c7b7a6", "#b1543f")],
+  };
+}
+let baseDone: Px | null = null;
+function painter(lit: (w: Word) => boolean) {
+  return (px: Px) => {
+    if (!baseDone) {
+      baseDone = new Px(PX_W, WORKS_H);
+      paintCity(baseDone, YARD, DISTRICT(), { build: (b) => washed(b, 0.3) });
     }
-    for (let j = 1; j < TH - 1; j += 2) {
-      px.set(x, y + j, P.edge);
-      px.set(x + TW - 1, y + j, P.edge);
-    }
-    px.text(ch, x + 3, y + 3, P.mark);
-  }
+    px.d.set(baseDone.d);
+    px.near.set(baseDone.near);
+    paintCity(px, YARD, { ...DISTRICT(), builds: WORDS.map((w, k) => (lit(w) ? works(k) : washed(works(k), 0.72))), trees: [], cars: [] }, { ground: false });
+  };
 }
-/** the rack: the fifteen letters on a tray, the held ones solid */
-const RACK_Y = 13;
-function rack(px: Px, held: Rack) {
-  px.pill(0, RACK_Y - 2, LETTERS.length * PITCH + 3, TH + 5, P.tintDeep);
-  px.rect(1, RACK_Y + TH + 2, LETTERS.length * PITCH + 1, 1, P.mark);
-  LETTERS.forEach((ch, i) => tile(px, 2 + i * PITCH, RACK_Y, ch, held.has(ch) ? "on" : "miss"));
-}
-/** one word: the thing it spells, then its tiles. A thing not made yet is a ghost; a word that steps back is
- *  paler; a long word one letter short is ringed whole. */
-function word(px: Px, x: number, y: number, w: Word, look: WordLook) {
-  px.blit(THINGS[w.key], x, y, false, look.ghost ? ghost : undefined);
-  [...w.w].forEach((ch, i) => tile(px, x + 17 + i * PITCH, y, ch, look.tile(ch)));
-  if (look.dim) for (let j = -1; j < TH + 1; j++) for (let i = 0; i < 17 + w.w.length * PITCH; i++) px.set(x + i, y + j, mix(px.get(x + i, y + j) || P.paper, P.paper, 0.5));
-  if (look.ring) {
-    px.frame(x + 15, y - 2, w.w.length * PITCH + 3, TH + 4, P.orange);
-    px.set(x + 15, y - 2, 0);
-  }
-}
-const COLS = [WORDS.filter((w) => !isLong(w)), WORDS.filter(isLong)];
-const COL_X = [0, 96];
-const HEAD_Y = 41;
-const ROW0 = 46;
-const ROW = 17;
-const BOARD_H = ROW0 + 5 * ROW + 1;
+const stampOf = (lit: (w: Word) => boolean) => WORDS.map((w) => (lit(w) ? 1 : 0)).join("");
 
-/** a place's rack over the nine words: the short ones in one column, the long ones in the other */
-function board(px: Px, held: Rack, look: (w: Word) => WordLook) {
-  rack(px, held);
-  COLS.forEach((list, c) => list.forEach((w, r) => word(px, COL_X[c], ROW0 + r * ROW, w, look(w))));
+/** a tile is this large in the notes over the map, and tiles stand this far apart */
+const S = 8.2;
+const PITCH = 8.9;
+/** the word a works takes, on a plate over it: the thing it makes, then its tiles */
+function Sign({ k, look, note }: { k: number; look: WordLook; note?: ReactNode }) {
+  const w = WORDS[k];
+  const top = spot(YARD, SIDE / 2 + AT[k][0], SIDE / 2 + AT[k][1] - 0.8, tall(w) * 8);
+  const wide = 15 + w.w.length * PITCH + 2;
+  return (
+    <g opacity={look.dim ? 0.55 : 1}>
+      <Plate at={top} w={wide} h={12.4} up={4} lit={look.ring}>
+        <Sprite name={w.key} x={7.5} base={11} h={9.6} w={12} ghost={look.ghost} />
+        {[...w.w].map((ch, i) => (
+          <Tile key={i} x={14.5 + i * PITCH} y={2.1} s={S} ch={ch} look={look.tile(ch)} fs={6.1} />
+        ))}
+        {look.ring && <rect x={12.6} y={0.6} width={w.w.length * PITCH + 2.6} height={11.2} rx={2} fill="none" stroke={C.orange} strokeWidth={0.9} />}
+      </Plate>
+      {note}
+    </g>
+  );
 }
-const Heads = ({ over }: { over: string }) => (
-  <>
-    <T x={0} y={8} soft>
-      {over}
-    </T>
-    <T x={COL_X[0]} y={HEAD_Y} soft>
-      Short words: simple
-    </T>
-    <T x={COL_X[1]} y={HEAD_Y} soft>
-      Long words: complex
-    </T>
-  </>
-);
+/** the place's letters, on a rack at the head of the map: the held ones solid. `onToggle` makes each a button. */
+function RackPlate({ held, over, onToggle }: { held: Rack; over: string; onToggle?: (ch: string) => void }) {
+  const wide = LETTERS.length * PITCH + 5;
+  return (
+    <g>
+      <T x={3} y={9.5} halo={C.white}>
+        {over}
+      </T>
+      <rect x={1} y={12} width={wide} height={12.6} rx={2.5} fill={C.white} stroke={C.edge} strokeWidth={0.5} />
+      {LETTERS.map((ch, i) => (
+        <g key={ch} {...(onToggle ? { ...press(() => onToggle(ch)), "aria-label": `${ch}: ${held.has(ch) ? "held" : "not held"}`, "aria-pressed": held.has(ch) } : {})}>
+          <Tile x={4 + i * PITCH} y={14} s={S} ch={ch} look={held.has(ch) ? "on" : "miss"} fs={6.1} />
+        </g>
+      ))}
+    </g>
+  );
+}
 
 /* ---------- Complexity: the rack to press ---------- */
 
 const same = (a: Rack, b: Rack) => a.size === b.size && [...a].every((ch) => b.has(ch));
-/** the shelf what a place makes stands on, at the board's right */
-const SHELF_X = 216;
-function shelf(px: Px, made: readonly Word[]) {
-  for (let r = 0; r < 3; r++) {
-    const y = ROW0 + 16 + r * 24;
-    px.rect(SHELF_X, y, PX_W - SHELF_X, 2, P.wood);
-    px.rect(SHELF_X, y + 2, PX_W - SHELF_X, 1, P.brown);
-  }
-  px.rect(SHELF_X, ROW0 - 4, 2, 72, P.woodPale);
-  px.rect(PX_W - 2, ROW0 - 4, 2, 72, P.woodPale);
-  WORDS.forEach((w, k) => {
-    const s = THINGS[w.key];
-    const on = made.includes(w);
-    px.blit(s, SHELF_X + 6 + (k % 3) * 22, ROW0 + 16 + Math.floor(k / 3) * 24 - s.h, false, on ? undefined : ghost);
-  });
-}
 
-/** the idea of it: the more letters a place holds, the more words it spells, and the long ones come last */
+/** the idea of it: the more letters a place holds, the more of its works run, and the largest come last */
 export function PxLetters() {
   const [held, setHeld] = useState<Rack>(RACKS.few);
   const toggle = (ch: string) =>
@@ -120,26 +110,17 @@ export function PxLetters() {
       else next.add(ch);
       return next;
     });
-  const made = WORDS.filter((w) => spells(w, held));
-  const longLeft = WORDS.some((w) => isLong(w) && !spells(w, held));
+  const lit = (w: Word) => spells(w, held);
+  const made = WORDS.filter(lit);
+  const longLeft = WORDS.some((w) => w.w.length > 4 && !lit(w));
   return (
     <Fig>
       <Seg label="Letters held" value={PRESETS.find(([k]) => same(RACKS[k], held))?.[0] ?? ""} options={PRESETS} onChange={(k) => k && setHeld(RACKS[k])} />
-      <PixelStage
-        h={BOARD_H}
-        paint={(px) => {
-          board(px, held, (w) => madeLook(w, held));
-          shelf(px, made);
-        }}
-        label={`Fifteen letters, each a kind of know-how, and nine products spelled with them. With the letters held the place can spell ${made.length ? listed(made.map((w) => w.say)) : "none of them"}.`}
-      >
-        <Heads over="A place’s know-how, as letters: press one" />
-        <T x={PX_W} y={HEAD_Y} a="end" soft>
-          What it makes
-        </T>
-        {LETTERS.map((ch, i) => (
-          <rect key={ch} x={2 + i * PITCH} y={RACK_Y} width={TW} height={TH} fill="transparent" {...press(() => toggle(ch))} aria-label={`${ch}: ${held.has(ch) ? "held" : "not held"}`} aria-pressed={held.has(ch)} />
+      <PixelStage h={WORKS_H} stamp={stampOf(lit)} paint={painter(lit)} label={`An industrial district with nine works, one for each of nine products, each under the letters its product is spelled with. With the letters held the place can spell ${made.length ? listed(made.map((w) => w.say)) : "none of them"}.`}>
+        {WORDS.map((w, k) => (
+          <Sign key={w.w} k={k} look={madeLook(w, held)} />
         ))}
+        <RackPlate held={held} over="A place’s know-how, as letters: press one" onToggle={toggle} />
       </PixelStage>
       <Read>
         {!made.length
@@ -158,11 +139,15 @@ export function PxLetters() {
 export function PxOutlook() {
   const [i, setI] = useState(0);
   const held = OUTLOOKS[i].held;
+  const lit = (w: Word) => spells(w, held);
   return (
     <Fig>
       <Seg label="Place" value={String(i)} options={OUTLOOKS.map((o, k) => [String(k), o.name] as const)} onChange={(v) => setI(+v)} />
-      <PixelStage h={BOARD_H} paint={(px) => board(px, held, (w) => reachLook(w, held))} label={`A place's know-how as letters, and the products it is one letter from. ${outlookOf(held)}`}>
-        <Heads over="What the place knows how to do" />
+      <PixelStage h={WORKS_H} stamp={stampOf(lit)} paint={painter(lit)} label={`A place's works and its know-how as letters, with the products it is one letter from. ${outlookOf(held)}`}>
+        {WORDS.map((w, k) => (
+          <Sign key={w.w} k={k} look={reachLook(w, held)} />
+        ))}
+        <RackPlate held={held} over="What the place knows how to do" />
       </PixelStage>
       <Key items={OUTLOOK_KEY} />
       <Read>{outlookOf(held)} Both places hold the same number of letters; what differs is which ones.</Read>
@@ -172,39 +157,31 @@ export function PxOutlook() {
 
 /* ---------- Feasibility: the letters already in hand ---------- */
 
-const FROW = 22;
-const FEAS_H = ROW0 + 3 * FROW;
-/** a place's rack and three products it could take up: the tiles of each that the place already holds are solid,
- *  and a bar under them is as full as the word is */
+/** a place's works and three products it could take up: the tiles of each that it already holds are solid */
 export function PxFeasible() {
   const held = RACKS.place;
-  const paint = (px: Px) => {
-    rack(px, held);
-    CANDIDATES.forEach((w, r) => {
-      const y = ROW0 + r * FROW;
-      px.blit(THINGS[w.key], 0, y, false, ghost);
-      [...w.w].forEach((ch, k) => tile(px, 17 + k * PITCH, y, ch, held.has(ch) ? "on" : "miss"));
-      /* how much of the word is in hand, as a bar: a pixel for a pixel of its tiles */
-      const full = w.w.length * PITCH - 1;
-      const have = [...w.w].filter((ch) => held.has(ch)).length;
-      px.rect(17, y + TH + 2, full, 2, P.track);
-      px.rect(17, y + TH + 2, Math.round((full * have) / w.w.length), 2, P.mid);
-    });
-  };
+  const lit = (w: Word) => spells(w, held);
   return (
     <Fig>
-      <PixelStage h={FEAS_H} paint={paint} label="A place's know-how as letters, and three products it could start making: it holds most of the letters robots need, about half of those clocks need and few of those forklifts need">
-        <T x={0} y={8} soft>
-          What the place already knows how to do
-        </T>
-        <T x={0} y={HEAD_Y} soft>
-          Three products it could take up
-        </T>
-        {CANDIDATES.map((w, r) => (
-          <T key={w.w} x={PX_W} y={ROW0 + r * FROW + 10} a="end" soft>
-            {IN_PLACE[r]}
-          </T>
-        ))}
+      <PixelStage h={WORKS_H} stamp={stampOf(lit)} paint={painter(lit)} label="A place's works and its know-how as letters, and three products it could start making: it holds most of the letters robots need, about half of those clocks need and few of those forklifts need">
+        {WORDS.map((w, k) => {
+          const n = CANDIDATES.indexOf(w);
+          if (n < 0) return lit(w) ? <Sign key={w.w} k={k} look={madeLook(w, held)} /> : null;
+          const top = spot(YARD, SIDE / 2 + AT[k][0], SIDE / 2 + AT[k][1] - 0.8, tall(w) * 8);
+          return (
+            <Sign
+              key={w.w}
+              k={k}
+              look={{ tile: (ch) => (held.has(ch) ? "on" : "miss"), ghost: true, ring: false }}
+              note={
+                <T x={top[0]} y={top[1] - 20} a="middle" b halo={C.white}>
+                  {IN_PLACE[n]}
+                </T>
+              }
+            />
+          );
+        })}
+        <RackPlate held={held} over="What the place already knows how to do" />
       </PixelStage>
       <Read>A solid tile is know-how the place already holds. The more of a product’s tiles are solid, the more feasible it is: robots lack one letter, forklifts most of theirs.</Read>
     </Fig>

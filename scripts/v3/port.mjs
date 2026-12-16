@@ -499,6 +499,16 @@ const PAGE_PATCHES = [
     `      '<footer class="seam-foot">`,
     "      /* [port] the cards are cut: the band keeps its title and text */\n"],
 
+  /* …and its line introduces the diagnosis instead of announcing a verdict
+     (2026-12-17, Tammy: "Revise part 2 landing card to use the following
+     intro text"). Main's line named Boston and its quadrant ("Boston’s data
+     lands on Negative supply shock"); the section no longer leads to one
+     ending, and this one names no city, so it holds for every city in the
+     picker. The quadrant's wall glyph (`wall`, above) is left unread. */
+  ["sub", "part two's band: the intro line",
+    `        '<p class="seam-diag">Boston’s data lands on <b>' + wall + 'Negative supply shock</b>. Part 2 reads what sits behind it, and what to do about it.</p></header>' +`,
+    `        '<p class="seam-diag">Now that we’ve taken a look at who you and your metro are, we can move onto finding the most likely constraints to growth here.</p></header>' +   /* [port] the intro line */`],
+
   ["sub", "intro skip button init runs now",
     lines('  document.addEventListener("DOMContentLoaded", ()=>{',
           "    const skipBtn=document.querySelector('.intro-skip');"),

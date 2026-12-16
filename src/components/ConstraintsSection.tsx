@@ -35,10 +35,13 @@ interface ConstraintsSectionProps {
  *  between — the initial draft, the guided walk, the shortened guided walk —
  *  came off with that decision; see git history.
  *
- *  Since Oct 2026 the WHOLE section is also the subject of a study: the
- *  pathway against an open-ended approach — several tests suggesting
- *  modules, any module open to the reader — told three ways
- *  (constraintsVariants.ts, ?constraints=). The pathway stays the default. */
+ *  Since Oct 2026 the WHOLE section is also the subject of a study, and
+ *  since Dec 2026 that study follows the team's new framework: the tree as
+ *  an overview, with a flag on each test that reads as a possible
+ *  constraint and a way out to the module tool, told three ways
+ *  (constraintsVariants.ts, ?constraints=). The first of them, the team's
+ *  own script, is the default; the walk is kept as the "Original Tree
+ *  Framework". */
 export function ConstraintsSection({
   city,
   treeVariant,

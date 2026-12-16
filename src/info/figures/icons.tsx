@@ -37,6 +37,8 @@ const ICONS = {
   ],
   house: [["f", "M12 3.5l9.5 8.2-1.3 1.5-1.2-1v8.3h-5v-5h-4v5H5v-8.3l-1.2 1-1.3-1.5Z"]],
   skyline: [["f", "M3 21V11.5h5V21ZM9 21V4h6v17ZM16 21V8.5h5V21Z"]],
+  /* an open book: the glossary card's Definition, beside the skyline of its Why It Matters to a City */
+  book: [["f", "M2.5 5.3c3-.7 6.3-.3 8.7 1.5v13.4c-2.4-1.6-5.7-2-8.7-1.4ZM21.5 5.3c-3-.7-6.3-.3-8.7 1.5v13.4c2.4-1.6 5.7-2 8.7-1.4Z"]],
   pin: [["e", "M12 2.5a7 7 0 0 1 7 7c0 4.6-7 12-7 12s-7-7.4-7-12a7 7 0 0 1 7-7Z" + c(12, 9.5, 2.6)]],
   pie: [
     ["s", c(12, 12, 8.5)],
@@ -90,6 +92,13 @@ const ICONS = {
     ["f", "M3 14.2h18v2.8H3Z"],
   ],
   cross: [["f", "M9 3.5h6V9h5.5v6H15v5.5H9V15H3.5V9H9Z"]],
+  /* a service bell: the sector the first five of them share, accommodation and food services (the pixel
+     drawing of the two levels, ./pixel/industries.tsx) */
+  bell: [
+    ["f", c(12, 5.6, 1.9)],
+    ["f", "M4 16.4a8 8 0 0 1 16 0Z"],
+    ["b", "M3.6 19.8h16.8"],
+  ],
   coin: [
     ["s", c(12, 12, 8.5)],
     ["t", "M14.6 9.6c-.2-1-1.2-1.6-2.6-1.6-1.6 0-2.6.8-2.6 2 0 2.8 5.4 1.4 5.4 4.2 0 1.2-1.1 2-2.8 2-1.5 0-2.6-.7-2.8-1.8M12 6.3v11.4"],

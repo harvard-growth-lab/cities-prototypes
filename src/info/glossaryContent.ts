@@ -69,9 +69,16 @@
      has no measure by that name (its "relatedness density" is the likely
      one, to confirm), so both stay the placeholder.
 
-   The sheet's three are still about countries and products, as the Atlas
-   has them; their `why` is where each is tied to a city, and RCA's and
-   the outlook index's `data` say what the tool has for metros. The topics
+   The sheet's three are the Atlas's, about countries and products. Since
+   2026-12-16 they are written for a city and its industries (the user's
+   call: "express RCA in terms of city and industry, and revise any other
+   terms who definitions may be pulled from the atlas of economic
+   complexity without being adapted to the context"): RCA as the city's
+   share of the country's jobs in an industry against its share of all of
+   them (the ratio this tool calls specialization, read the other way
+   round), the outlook index and feasibility of a city's industries. The
+   sheet's wording is still in `sheet`, and the "Explore Further" notes
+   still describe the Atlas's pages, which are about countries. The topics
    and the related terms are mine.
 
    `at`, `seen` and `sheet` are kept as the record of where each term comes
@@ -224,12 +231,12 @@ export const TERMS: Term[] = [
     name: "RCA",
     group: "industries",
     related: ["specialization", "complexity"],
-    def: "Revealed Comparative Advantage (RCA) measures whether a country exports more of a product than its “fair share”: the share of total world trade that the product represents.",
-    why: "Specialization is the same test for a city: an industry’s share of jobs in the metro against its share nationally. Both show what a place does more of than its size alone would explain.",
-    measure: "The product’s share of the country’s exports divided by its share of world trade. Above 1, the country is an effective exporter of the product.",
-    data: "In this tool the same ratio is taken on jobs instead of exports (see Specialization): BLS QCEW, 2024.",
+    def: "Revealed Comparative Advantage (RCA) measures whether a city has more than its “fair share” of an industry: a larger share of the country’s jobs in that industry than of all the country’s jobs.",
+    why: "RCA picks out the industries a city is relatively strong in, whatever their size: the ones it does more of than its size alone would explain. Those strengths hold the know-how it can build on next.",
+    measure: "The metro’s share of the country’s jobs in the industry, divided by its share of all the country’s jobs. Above 1, the metro has more than its fair share. It is the same number as Specialization, read the other way round.",
+    data: "BLS QCEW: private-sector jobs by 6-digit NAICS industry, counties summed to metros, 2024.",
     seen: ["Atlas", "Greenplexity"],
-    atlas: { label: "Product Space", href: `${ATLAS}/explore/productspace`, note: "A country’s exports on the network of related products, with each product’s RCA." },
+    atlas: { label: "Product Space", href: `${ATLAS}/explore/productspace`, note: "The same measure for countries, on their exports: each product’s RCA, on the network of related products." },
     sheet: "Revealed Comparative Advantage (RCA) is a measure of whether a country is an exporter of a product, based on the relative advantage or disadvantage it has in the export of a certain good. A country is an effective exporter of a product if it exports more than its “fair share” or a share that is at least equal to the share of total world trade that the product represents (RCA > 1).",
   },
 
@@ -251,9 +258,9 @@ export const TERMS: Term[] = [
     group: "complexity",
     alt: "COI",
     related: ["complexity", "feasibility"],
-    def: "How many complex products are near a country’s current set of productive capabilities. A high COI means an abundance of nearby, complex products that rely on capabilities like the ones it already has.",
-    why: "For a city, the outlook says how easy the next step up is. With many complex industries close to what it already does, it can diversify by building on what it has; with few, each step is a longer jump.",
-    measure: "For a metro: the sum, over the industries it does not yet have (a specialization under 1.0×), of each one’s complexity weighted by how close it lies to what the metro already does.",
+    def: "How many complex industries lie close to what a city already does. A high COI means many nearby, complex industries that rely on capabilities like the ones the city already has.",
+    why: "The outlook says how easy the next step up is. With many complex industries close to what it already does, a city can diversify by building on what it has; with few, each step is a longer jump.",
+    measure: "The sum, over the industries a metro does not yet have (a specialization under 1.0×), of each one’s complexity weighted by how close it lies to what the metro already does.",
     data: "The reference tool’s outlook index for 387 US metros, built on BLS QCEW jobs by industry, 2004–2024.",
     seen: ["Atlas"],
     atlas: { label: "Country Profile: Strategic Approach", href: `${ATLAS}/countries/840/strategic-approach`, note: "The United States by its complexity and how well connected it is to new opportunities; any country can be chosen." },
@@ -264,7 +271,7 @@ export const TERMS: Term[] = [
     name: "Feasibility",
     group: "complexity",
     related: ["coi", "complexity"],
-    def: "The share of the capabilities, skills and know-how a new activity needs that a location already has.",
+    def: "The share of the capabilities, skills and know-how a new industry needs that a city already has.",
     why: "It separates the realistic bets from the long shots: a city grows a new industry most easily where most of what it takes is already in place.",
     seen: ["Country Dashboards", "Greenplexity"],
     atlas: { label: "Feasibility Chart", href: `${ATLAS}/explore/feasibility`, note: "Products by their complexity and a country’s ability to diversify into them." },
@@ -280,7 +287,8 @@ export const TIERS = [
   { name: "Local", color: "#b9ccd0", def: "serves the people in the metro; the customer has to be there" },
 ] as const;
 
-/** the small section's name, on the card and as the last step of a scroll explainer */
+/** the card's two sections, each under its heading and pictogram: what the term is, and why it matters */
+export const DEF = "Definition";
 export const WHY = "Why It Matters to a City";
 
 /** what stands in for an unwritten field */
@@ -288,9 +296,6 @@ export const PLACEHOLDER = {
   measure: "[placeholder: how it is measured, and from what]",
   data: "[dataset, years]",
 };
-
-/** main's own subtitle for its glossary window */
-export const LEDE = "The terms this tool uses, and how each is measured.";
 
 /** A to Z by name, an opening "The" set aside */
 const sortKey = (name: string) => name.replace(/^the\s+/i, "").toLowerCase();

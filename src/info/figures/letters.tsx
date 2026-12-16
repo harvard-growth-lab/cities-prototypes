@@ -97,7 +97,7 @@ export function Tile({ x, y, s = 16, ch, look, fs, raised }: { x: number; y: num
   const edge = look === "miss" ? { stroke: C.edge, strokeWidth: Math.max(1, s / 18), strokeDasharray: `${s / 6.4} ${s / 8}` } : look === "next" ? { stroke: C.orange, strokeWidth: Math.max(1.75, s / 10) } : {};
   /* `raised`: a tile that is held is a thing with a thickness, its side showing under it a shade darker (the side
      is the tile's own edge, not a shadow); a missing tile is an empty place and stays flat. The Complexity term's
-     own drawings only (2026-12-14): the outlook's and Feasibility's tiles, and the wide stage's, are flat. */
+     own drawings only (2026-12-14): the outlook's and Feasibility's tiles are flat. */
   const held = raised && (look === "on" || look === "part");
   const d = s * TILE_SIDE;
   /* data-solid: a held tile stays solid in the Sketch style, where a hatch would run through its letter */
@@ -126,16 +126,15 @@ export const madeLook = (w: Word, held: Rack): WordLook => {
   const made = spells(w, held);
   return { tile: (ch) => (made ? "on" : held.has(ch) ? "part" : "miss"), ghost: !made };
 };
-/** the same, with the words one letter short picked out: the missing letter ringed, the long ones ringed whole
- *  (`near`, `count` turn the two on, so a scroll explainer can bring them in step by step) */
-export const reachLook = (w: Word, held: Rack, near = true, count = true): WordLook => {
+/** the same, with the words one letter short picked out: the missing letter ringed, the long ones ringed whole */
+export const reachLook = (w: Word, held: Rack): WordLook => {
   const made = spells(w, held);
   const one = !made && lacks(w, held).length === 1;
   return {
-    tile: (ch) => (made ? "on" : held.has(ch) ? "part" : one && near ? "next" : "miss"),
+    tile: (ch) => (made ? "on" : held.has(ch) ? "part" : one ? "next" : "miss"),
     ghost: !made,
-    dim: near && !made && !one,
-    ring: one && near && count && isLong(w),
+    dim: !made && !one,
+    ring: one && isLong(w),
   };
 };
 
@@ -427,13 +426,6 @@ export function Crowd({
     </Svg>
   );
 }
-
-const makers = (w: Word) => PLACES.filter((held) => spells(w, held)).length;
-/** the nine words from the one most places can spell to the one fewest can (the order of a shelf where the
- *  crowd thins) */
-export const BY_MAKERS: readonly Word[] = [...WORDS].sort((a, b) => makers(b) - makers(a));
-/** the nine words as rows: which of the six places can spell each */
-export const WORD_ROWS: readonly CrowdRow[] = BY_MAKERS.map((w) => ({ name: cap(w.say), sprite: w.key, on: PLACES.map((held) => spells(w, held)) }));
 
 /* ---------- Complexity Outlook Index: what is one letter away ---------- */
 
