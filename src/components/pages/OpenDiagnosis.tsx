@@ -1,94 +1,53 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
-  SIDE_ICON,
-  SIDE_TITLE,
   diagTree,
-  guideModules,
   moduleUrl,
-  suggest,
   type DiagTree,
-  type ModuleId,
   type Side,
   type Signal,
   type Tone,
   type TreeBranch,
   type TreeModule,
-  type Verdict,
 } from "../../data/diagTree";
-import type { OpenVariant } from "../constraintsVariants";
-import { Meter, PlaneChart, TestChartView } from "./diagCharts";
-import { titleCase } from "./titleCase";
+import { TestChartView } from "./diagCharts";
 import { NodeGlyph } from "./treeIcons";
 import { NARROW_QUERY, useMediaQuery } from "./walkFit";
 
-/* ---------- the diagnostic tree as an overview (Dec 2026) — a STUDY ----------
+/* ---------- Guided Tests: the diagnostic tree as an overview (Dec 2026) ----------
    The team's revised framework, after part 4 of the reference tool: the
    tree is not walked to one ending any more. The reader is shown the whole
    of it (one first question, two branches, the modules on each, the tests
    under every module) with a flag on each test that reads as a possible
-   constraint, and reads the modules themselves in a separate tool. So each
-   module gets a light introduction here, and a link out (the tree, its
-   figures and the link: src/data/diagTree.ts; when a test is flagged:
-   src/data/diagSignals.ts).
+   constraint, and reads the modules themselves in a separate tool (the
+   tree, its figures and the link: src/data/diagTree.ts; when a test is
+   flagged: src/data/diagSignals.ts).
 
-   Three tellings, swapped in for the whole section by the section study's
-   pill. Each GUIDES the reader through the tree and its modules, then shows
-   the whole tree, as the reference does:
+   It is told on the team's own script (2026-12-17), as a scrolly whose
+   stage is the tree. The tree grows a layer at a time and the view closes
+   in on the part being read; each test is a step, with its chart under the
+   step's words and a flag set on its leaf. At the end the view opens to the
+   whole tree, and every leaf opens its module. The tree is drawn in the
+   original tree's hand (ConstraintNarrative): white cards on a side-coloured
+   border, the question's card dashed, elbows for its lines; but all in
+   one grey, so the flags alone carry colour (open-diagnosis.css).
 
-     guided   a scrolly on the team's own script (2026-12-17): the tree is
-              the stage. It grows a layer at a time and the view closes in
-              on the part being read; each test is a step, with its chart
-              under the step's words and a flag set on its leaf. At the
-              end the view opens to the whole tree, and every leaf opens
-              its module.
-     unfold   the whole tree is the page from the start, closed. It opens
-              a question at a time, in place, and what has been read folds
-              to its summary: the guide ends as the whole tree.
-     briefs   a brief on each module, the ones the tests flag first, read
-              one at a time beside the list. Then the whole tree.
+   Two other tellings stood beside it until 2026-12-17 ("Unfolding Tree" and
+   "Module Briefs", the user's call to remove them); they are last in
+   19ccdd8. While this telling is on, the page ends at its last step: the
+   sections of main's page after it are hidden (open-diagnosis.css).
 
    The copy is placeholder, bracketed. The tree's own words (its questions,
    the names of the tests, the form of each reading) are the reference's.
    The figures are Boston's (this repo's pulls, and the reference's page)
    and made up for the placeholder cities. */
 
-type StopId = "root" | ModuleId;
-type NodeState = "todo" | "now" | "done";
-
-const ROOT_TITLE = "The First Question";
-
-const scrollToId = (id: string) =>
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-
 /** bracketed placeholder copy, in the placeholder's voice */
 const Ph = ({ children }: { children: string }) => <span className="ph">{children}</span>;
 
 const Out = () => <span aria-hidden="true">↗</span>;
 
-/* ---------- the small parts ---------- */
-
-/** whether the tests suggest the module */
-function Chip({ m }: { m: TreeModule }) {
-  return (
-    <span className={"od-chip" + (m.flagged ? " look" : "")}>
-      {m.other ? "Other Test" : m.flagged ? "Worth a Look" : "Not Flagged"}
-    </span>
-  );
-}
-
-function Verdicts({ verdicts }: { verdicts: Verdict[] }) {
-  if (!verdicts.length) return null;
-  return (
-    <ul className="od-verdicts">
-      {verdicts.map((v) => (
-        <li key={v.text} className={"is-" + v.tone}>
-          {v.text}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
+/** a test's reading, in the reference's own form: one line, or several
+ *  readings in a line, each in the colour of the way it falls */
 function Reading({ s }: { s: Signal }) {
   if (s.parts)
     return (
@@ -106,380 +65,14 @@ function Reading({ s }: { s: Signal }) {
   return s.sub ? <span className="od-sig-read">{s.sub}</span> : null;
 }
 
-/** the tests a module is read from: a name, its reading and the reading's
- *  figures as a mark. The name over its reading, the mark beside them, by
- *  default; `wide` lays the three out as a table's columns, where there is
- *  the width for it. */
-function Signals({
-  signals,
-  label,
-  wide,
-}: {
-  signals: Signal[];
-  label?: string;
-  wide?: boolean;
-}) {
-  const row = (s: Signal) => (
-    <li key={s.id} className="od-sig">
-      <div className="od-sig-row">
-        <span className="od-sig-txt">
-          <b>{s.title}</b>
-          <Reading s={s} />
-        </span>
-        {s.meter && <Meter meter={s.meter} tone={s.tone} />}
-      </div>
-      {s.children && <ul className="od-sig-kids">{s.children.map(row)}</ul>}
-    </li>
-  );
-  return (
-    <div className={"od-signals" + (wide ? " od-signals--wide" : "")}>
-      {label && <p className="od-k">{label}</p>}
-      <ul>{signals.map(row)}</ul>
-    </div>
-  );
-}
-
-/** everything a module is read from: the test it opens on, then its list */
-function Evidence({ m, wide }: { m: TreeModule; wide?: boolean }) {
-  return (
-    <>
-      {m.lead && <Signals signals={[m.lead]} label="The Test" wide={wide} />}
-      <Signals signals={m.signals} label={m.groupLabel} wide={wide} />
-    </>
-  );
-}
-
-/* ---------- the first question ---------- */
-
-/** the five measures of growth, by the constraint each points to: the
- *  first question's tally, laid out as the two branches under it are */
-function Measures({ tree }: { tree: DiagTree }) {
-  return (
-    <div className="od-measures">
-      <p className="od-k">Five Measures of Growth</p>
-      <div className="od-measure-cols">
-        {(["demand", "supply"] as Side[]).map((side) => {
-          const ms = tree.root.measures.filter((m) => m.side === side);
-          return (
-            <div key={side} className="od-measure-col">
-              <div className="od-measure-k">
-                <NodeGlyph id={SIDE_ICON[side]} />
-                <span>Point to {side === "demand" ? "Demand" : "Supply"}</span>
-                <b>{ms.length}</b>
-              </div>
-              <ul>
-                {ms.map((m) => (
-                  <li key={m.label}>
-                    {m.label}
-                    {m.drawn && <i>on the chart</i>}
-                  </li>
-                ))}
-                {!ms.length && <li className="none">None</li>}
-              </ul>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/** the plane beside its measures, or over them where the room is narrow
- *  (the box is what the layout measures) */
-function RootFigure({ tree }: { tree: DiagTree }) {
-  return (
-    <div className="od-rootfig-box">
-      <div className="od-rootfig">
-        <div className="od-rootfig-plane">
-          <PlaneChart city={tree.city} />
-        </div>
-        <Measures tree={tree} />
-      </div>
-    </div>
-  );
-}
-
-function RootResult({ tree }: { tree: DiagTree }) {
-  const r = tree.root;
-  return (
-    <p className="od-result">
-      <b className={"is-" + r.tone}>{titleCase(r.result)}</b>
-      <span>{r.reason}</span>
-    </p>
-  );
-}
-
-/* ---------- the whole tree, with its summary ----------
-   The reference's page: the first question and its result, the two
-   branches, each module with its question, its summary and the tests it is
-   read from, and a way out to the module itself. With `guide` (the
-   unfolding telling) a node is also closed before it is read and open
-   while it is. */
-
-interface GuideCtl {
-  state: (id: StopId) => NodeState;
-  open: (id: StopId) => void;
-  /** the open node's way on */
-  nav: (id: StopId) => ReactNode;
-}
-
-function RootCard({
-  tree,
-  state,
-  onOpen,
-  children,
-}: {
-  tree: DiagTree;
-  state: NodeState;
-  onOpen?: () => void;
-  children?: ReactNode;
-}) {
-  const r = tree.root;
-  if (state === "now")
-    return (
-      <article className="od-root od-root--now" id="od-node-root">
-        <div className="od-root-say">
-          <p className="od-k">{ROOT_TITLE}</p>
-          <h4>{r.question}</h4>
-          <p className="lede od-covers">
-            <Ph>{r.covers}</Ph>
-          </p>
-          <RootResult tree={tree} />
-          {children}
-        </div>
-        <RootFigure tree={tree} />
-      </article>
-    );
-  const title = <h4>{r.question}</h4>;
-  return (
-    <article className={"od-root od-root--" + state} id="od-node-root">
-      {onOpen ? (
-        <button type="button" className="od-reopen" onClick={onOpen}>
-          {title}
-        </button>
-      ) : (
-        title
-      )}
-      {state === "done" ? (
-        <>
-          <p className={"od-root-result is-" + r.tone}>{titleCase(r.result)}</p>
-          <p className="od-root-reason">{r.reason}</p>
-          <a className="od-out" href={moduleUrl(r.view)} target="_blank" rel="noreferrer">
-            Explore the Test <Out />
-          </a>
-        </>
-      ) : (
-        <p className="od-wait">Not Read Yet</p>
-      )}
-    </article>
-  );
-}
-
-function ModuleCard({
-  m,
-  state = "done",
-  onOpen,
-  children,
-}: {
-  m: TreeModule;
-  state?: NodeState;
-  onOpen?: () => void;
-  children?: ReactNode;
-}) {
-  const head = (
-    <>
-      <span className="od-mod-ico" aria-hidden="true">
-        <NodeGlyph id={m.icon} />
-      </span>
-      <span className="od-mod-title">{m.title}</span>
-      {state === "todo" ? <span className="od-wait">Not Read Yet</span> : <Chip m={m} />}
-    </>
-  );
-  return (
-    <article
-      className={`od-mod od-mod--${state}` + (m.flagged && state !== "todo" ? " flagged" : "")}
-      id={`od-node-${m.id}`}
-    >
-      <h4 className="od-mod-h">
-        {onOpen && state !== "now" ? (
-          <button type="button" className="od-mod-head" onClick={onOpen}>
-            {head}
-          </button>
-        ) : (
-          <span className="od-mod-head">{head}</span>
-        )}
-      </h4>
-      <p className="od-mod-q">{m.question}</p>
-      {state === "now" && (
-        <>
-          <p className="lede od-covers">
-            <Ph>{m.covers}</Ph>
-          </p>
-          <Evidence m={m} />
-          <Verdicts verdicts={m.verdicts} />
-          {children}
-        </>
-      )}
-      {state === "done" && (
-        <>
-          <Verdicts verdicts={m.verdicts} />
-          <Signals signals={m.signals} label={m.groupLabel} />
-          <a className="od-out" href={moduleUrl(m.view)} target="_blank" rel="noreferrer">
-            Explore the Module <Out />
-          </a>
-        </>
-      )}
-    </article>
-  );
-}
-
-function WholeTree({ tree, guide }: { tree: DiagTree; guide?: GuideCtl }) {
-  const [others, setOthers] = useState(false);
-  const st = (id: StopId): NodeState => guide?.state(id) ?? "done";
-  const rootState = st("root");
-  const reading = guide && tree.modules.some((m) => !m.other && st(m.id) !== "done");
-  return (
-    <div className="od-tree">
-      <div className="od-tree-top">
-        <RootCard tree={tree} state={rootState} onOpen={guide && (() => guide.open("root"))}>
-          {guide?.nav("root")}
-        </RootCard>
-      </div>
-      <div className="od-tree-branches">
-        {tree.branches.map((b) => {
-          const pointed = b.pointed && rootState === "done";
-          return (
-            <section key={b.side} className="od-branch">
-              <div className={"od-branch-card" + (pointed ? " pointed" : "")}>
-                <span className="od-branch-ico" aria-hidden="true">
-                  <NodeGlyph id={b.icon} />
-                </span>
-                <div>
-                  <h3>{b.title}</h3>
-                  <p>{b.sub}</p>
-                </div>
-                {pointed && (
-                  <span className="od-pointed-k">
-                    <i className="od-pointed" />
-                    The First Question Points Here
-                  </span>
-                )}
-              </div>
-              <ul className="od-leaves">
-                {b.modules
-                  .filter((m) => !m.other)
-                  .map((m) => (
-                    <li key={m.id}>
-                      <ModuleCard
-                        m={m}
-                        state={st(m.id)}
-                        onOpen={guide && (() => guide.open(m.id))}
-                      >
-                        {guide?.nav(m.id)}
-                      </ModuleCard>
-                    </li>
-                  ))}
-                {b.modules.some((m) => m.other) && (
-                  <li>
-                    <button
-                      type="button"
-                      className="od-other-toggle"
-                      aria-expanded={others}
-                      onClick={() => setOthers((v) => !v)}
-                    >
-                      {others ? "−" : "+"} Other Tests
-                    </button>
-                    {others &&
-                      b.modules.filter((m) => m.other).map((m) => <ModuleCard key={m.id} m={m} />)}
-                  </li>
-                )}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
-      {!reading && (
-        <p className="od-legend">
-          <span className="is-bad">Red</span> where a test reads as a constraint,{" "}
-          <span className="is-good">green</span> where it does not. Each is one signal among
-          several, so every module stays open.
-          {tree.placeholder && ` The figures for ${tree.city} are made up.`}
-        </p>
-      )}
-    </div>
-  );
-}
-
-/* ---------- the way out: the modules, in the order they are suggested ---------- */
-
-function NextUp({ tree }: { tree: DiagTree }) {
-  const ranked = suggest(tree);
-  const groups = [
-    { k: `Worth a Look for ${tree.city}`, mods: ranked.filter((m) => m.flagged) },
-    { k: "Also Open", mods: ranked.filter((m) => !m.flagged) },
-  ];
-  return (
-    <section className="page od-page" id="page-branch-analysis">
-      <BlockHead title="Explore in Depth" />
-      <p className="lede od-sub">
-        <Ph>[placeholder: each module opens in the module tool. the ones the tests flag come first]</Ph>
-      </p>
-      <div className="od-outs">
-        {groups.map((g) => (
-          <div key={g.k} className="od-outs-group">
-            <p className="od-k">{g.k}</p>
-            <div className="od-outs-row">
-              {g.mods.map((m) => (
-                <a
-                  key={m.id}
-                  className={"od-outchip" + (m.flagged ? " look" : "")}
-                  href={moduleUrl(m.view)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <NodeGlyph id={m.icon} />
-                  {m.title} <Out />
-                </a>
-              ))}
-              {!g.mods.length && <span className="od-outs-none">None</span>}
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/** the section's head in the tellings that open on a page rather than a
- *  scrolly: the analysis's own heavy title */
-function SectionHead({ lede }: { lede: string }) {
-  return (
-    <div className="page-head od-head">
-      <h2>Constraints Diagnosis</h2>
-      <p className="lede">
-        <Ph>{lede}</Ph>
-      </p>
-    </div>
-  );
-}
-
-function BlockHead({ title, aside }: { title: string; aside?: string }) {
-  return (
-    <div className="od-block-head">
-      <h3>{title}</h3>
-      {aside && <span className="od-count">{aside}</span>}
-    </div>
-  );
-}
-
-/* ---------- guided: the tree grows, and each test sets a flag on it ----------
-   The team's script (2026-12-17). One step: how the constraint is found,
-   over the tree's first layer. Then, for each branch: a step for the branch
-   (its modules grow under it and the view closes in on them), and for each
-   of its modules a step for the module (its tests grow under it) and one
-   for every test, with the test's chart under the words and a green, gray
-   or red flag set on its leaf. Last, the view opens to the whole tree and
-   every leaf opens its module in the module tool.
+/* ---------- the steps ----------
+   One step: how the constraint is found, over the tree's first layer. Then,
+   for each branch: a step for the branch (its modules grow under it and the
+   view closes in on them), and for each of its modules a step for the
+   module (its tests grow under it) and one for every test, with the test's
+   chart under the words and a green, gray or red flag set on its leaf.
+   Last, the view opens to the whole tree and every leaf opens its module in
+   the module tool.
 
    The tree is drawn once, in its own coordinates (`layoutTree`), and the
    stage looks at a part of it: the view is a translate and a scale on the
@@ -511,10 +104,6 @@ const NID = {
   sub: (m: TreeModule, t: Signal, c: Signal) => `s:${m.id}:${t.id}:${c.id}`,
 };
 
-/** the modules the telling walks: every one the tree does not keep under
- *  "Other tests" */
-const walked = (b: TreeBranch) => b.modules.filter((m) => !m.other);
-
 function guidedSteps(tree: DiagTree): GStep[] {
   const steps: GStep[] = [
     {
@@ -525,15 +114,14 @@ function guidedSteps(tree: DiagTree): GStep[] {
     },
   ];
   for (const b of tree.branches) {
-    const mods = walked(b);
     steps.push({
       key: NID.branch(b.side),
       kind: "branch",
       branch: b,
-      focus: [NID.branch(b.side), ...mods.map(NID.module)],
-      hot: mods[0] ? NID.module(mods[0]) : null,
+      focus: [NID.branch(b.side), ...b.modules.map(NID.module)],
+      hot: b.modules[0] ? NID.module(b.modules[0]) : null,
     });
-    for (const m of mods) {
+    for (const m of b.modules) {
       const leaves = m.signals.map((t) => NID.test(m, t));
       steps.push({
         key: NID.module(m),
@@ -566,6 +154,8 @@ function guidedSteps(tree: DiagTree): GStep[] {
   return steps;
 }
 
+/* ---------- the tree, in its own coordinates ---------- */
+
 interface TNode {
   id: string;
   kind: "root" | "branch" | "module" | "test" | "sub";
@@ -588,9 +178,9 @@ interface TNode {
   href?: string;
 }
 
-/** the tree in its own coordinates: the first question over the two
- *  branches, each branch over its modules side by side, each module over
- *  its tests in a list, a test's own parts set in under it */
+/** the first question over the two branches, each branch over its modules
+ *  side by side, each module over its tests in a list, a test's own parts
+ *  set in under it */
 function layoutTree(tree: DiagTree, steps: GStep[]) {
   const at = (key: string) => steps.findIndex((s) => s.key === key);
   const end = steps.length - 1;
@@ -604,11 +194,10 @@ function layoutTree(tree: DiagTree, steps: GStep[]) {
   const nodes: TNode[] = [];
   let x = 0;
   for (const b of tree.branches) {
-    const mods = walked(b);
     const x0 = x;
     let flagged = 0;
     let tests = 0;
-    mods.forEach((m, mi) => {
+    b.modules.forEach((m, mi) => {
       const bad = m.signals.filter((t) => t.tone === "bad").length;
       flagged += bad;
       tests += m.signals.length;
@@ -661,7 +250,7 @@ function layoutTree(tree: DiagTree, steps: GStep[]) {
             href: moduleUrl(m.view, c.focus),
           });
       }
-      x += COL + (mi < mods.length - 1 ? GAP : 0);
+      x += COL + (mi < b.modules.length - 1 ? GAP : 0);
     });
     nodes.push({
       id: NID.branch(b.side),
@@ -698,8 +287,9 @@ function layoutTree(tree: DiagTree, steps: GStep[]) {
   return { nodes, W, H: Math.max(...nodes.map((n) => n.y + n.h)) };
 }
 
-/** the line from a node to its parent: an elbow down the middle between
- *  the tree's layers, a rail down the parent's left for the tests in a list */
+/** the line from a node to its parent, as the original tree draws it: a
+ *  drop, a bus across, a drop. The tests in a list hang from a rail down
+ *  the module's left. */
 function edgeOf(n: TNode, p: TNode): string {
   if (n.kind === "test" || n.kind === "sub") {
     const x = p.x + 10;
@@ -727,22 +317,35 @@ function Flag({ tone }: { tone: Tone }) {
   );
 }
 
-/** how far the view may close in, and the room it leaves round what it
- *  looks at */
+/** how far the view may close in, the room it leaves round what it looks
+ *  at, and the gap it keeps over the band of notes at the stage's foot */
 const ZOOM_MAX = 1.45;
 const VIEW_PAD = 30;
+const FOOT_GAP = 12;
+
 
 function TreeStage({ tree, steps, active }: { tree: DiagTree; steps: GStep[]; active: number }) {
   const { nodes, W, H } = useMemo(() => layoutTree(tree, steps), [tree, steps]);
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
   const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
+  const key = useRef<HTMLUListElement>(null);
+  const hint = useRef<HTMLParagraphElement>(null);
+  /* the stage's size, and the band its notes (the flag key, the hint) take
+     at its foot: the view keeps the tree above that band, so a tall view
+     (the whole tree on a short window) never runs its lowest cards under
+     the key. A note that is not drawn (the hint on a phone) takes none. */
+  const [size, setSize] = useState({ w: 0, h: 0, foot: 0 });
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) =>
-      setSize({ w: e.contentRect.width, h: e.contentRect.height }),
-    );
+    const ro = new ResizeObserver(([e]) => {
+      const h = e.contentRect.height;
+      const notes: (HTMLElement | null)[] = [key.current, hint.current];
+      const tops = notes
+        .filter((n): n is HTMLElement => !!n && n.offsetParent !== null)
+        .map((n) => n.offsetTop);
+      setSize({ w: e.contentRect.width, h, foot: tops.length ? h - Math.min(...tops) : 0 });
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -755,16 +358,15 @@ function TreeStage({ tree, steps, active }: { tree: DiagTree; steps: GStep[]; ac
   const y0 = Math.min(...seen.map((n) => n.y));
   const x1 = Math.max(...seen.map((n) => n.x + n.w));
   const y1 = Math.max(...seen.map((n) => n.y + n.h));
+  const padBottom = Math.max(VIEW_PAD, size.foot + FOOT_GAP);
+  const roomH = size.h - VIEW_PAD - padBottom;
   const k = size.w
-    ? Math.min(
-        (size.w - 2 * VIEW_PAD) / (x1 - x0),
-        (size.h - 2 * VIEW_PAD) / (y1 - y0),
-        ZOOM_MAX,
-      )
+    ? Math.min((size.w - 2 * VIEW_PAD) / (x1 - x0), roomH / (y1 - y0), ZOOM_MAX)
     : 1;
   const tx = size.w / 2 - (k * (x0 + x1)) / 2;
-  const ty = size.h / 2 - (k * (y0 + y1)) / 2;
+  const ty = VIEW_PAD + roomH / 2 - (k * (y0 + y1)) / 2;
   const inView = new Set(step.focus);
+  const dim = (id: string) => inView.size > 0 && !inView.has(id);
   const flagsUp = nodes.some((n) => (n.kind === "test" || n.kind === "sub") && active >= n.flagAt);
 
   return (
@@ -778,7 +380,7 @@ function TreeStage({ tree, steps, active }: { tree: DiagTree; steps: GStep[]; ac
             n.parent ? (
               <path
                 key={n.id}
-                className={"od-edge" + (active >= n.born ? " on" : "")}
+                className={"od-edge" + (active >= n.born ? " on" : "") + (dim(n.id) ? " dim" : "")}
                 d={edgeOf(n, byId.get(n.parent)!)}
                 pathLength={1}
               />
@@ -796,7 +398,7 @@ function TreeStage({ tree, steps, active }: { tree: DiagTree; steps: GStep[]; ac
                 `od-n od-n--${n.kind}` +
                 (on ? " on" : "") +
                 (n.id === step.hot ? " hot" : "") +
-                (inView.size && !inView.has(n.id) ? " dim" : "")
+                (dim(n.id) ? " dim" : "")
               }
               style={{ left: n.x, top: n.y, width: n.w, height: n.h }}
               href={atEnd ? n.href : undefined}
@@ -805,6 +407,14 @@ function TreeStage({ tree, steps, active }: { tree: DiagTree; steps: GStep[]; ac
               aria-hidden={on ? undefined : true}
               title={atEnd && n.href ? "Opens in the module tool" : undefined}
             >
+              {/* the question's card is dashed, as the original's is: an
+                  outline drawn to the card's size, so the dashes are the
+                  original's own (a CSS dashed border cannot set them) */}
+              {n.kind === "root" && (
+                <svg className="od-n-box" width={n.w} height={n.h} aria-hidden="true">
+                  <rect x={0.5} y={0.5} width={n.w - 1} height={n.h - 1} rx={6} />
+                </svg>
+              )}
               {n.icon && (
                 <span className="od-n-ico" aria-hidden="true">
                   <NodeGlyph id={n.icon} />
@@ -832,7 +442,7 @@ function TreeStage({ tree, steps, active }: { tree: DiagTree; steps: GStep[]; ac
           );
         })}
       </div>
-      <ul className={"od-flagkey" + (flagsUp ? " on" : "")} aria-hidden={!flagsUp}>
+      <ul ref={key} className={"od-flagkey" + (flagsUp ? " on" : "")} aria-hidden={!flagsUp}>
         {(["bad", "good", "neutral"] as Tone[]).map((t) => (
           <li key={t}>
             <Flag tone={t} />
@@ -840,13 +450,15 @@ function TreeStage({ tree, steps, active }: { tree: DiagTree; steps: GStep[]; ac
           </li>
         ))}
       </ul>
-      <p className={"od-stagehint" + (atEnd ? " on" : "")} aria-hidden={!atEnd}>
+      <p ref={hint} className={"od-stagehint" + (atEnd ? " on" : "")} aria-hidden={!atEnd}>
         Select a test or a module to open it in the module tool <Out />
       </p>
       {tree.placeholder && <span className="od-stagetag">Placeholder Data</span>}
     </div>
   );
 }
+
+/* ---------- the words ---------- */
 
 const COUNT_WORD = ["no", "one", "two", "three", "four", "five", "six", "seven"];
 const count = (n: number, noun: string) => `${COUNT_WORD[n] ?? n} ${noun}${n === 1 ? "" : "s"}`;
@@ -888,14 +500,13 @@ function GuidedStep({ step, tree }: { step: GStep; tree: DiagTree }) {
     );
   if (step.kind === "branch") {
     const b = step.branch!;
-    const mods = walked(b);
-    const first = mods[0];
+    const first = b.modules[0];
     return (
       <>
         <h2 className="od-part">{b.title}</h2>
         <p className="lede">
           <Ph>
-            {`[placeholder: to assess if ${b.title.toLowerCase()} is the likely constraint in ${city}, we look at ${count(mods.length, "concept")}: ${listOf(mods.map((m) => m.title.toLowerCase()))}. First, let’s focus on ${first.title.toLowerCase()}, which asks ${first.asks}]`}
+            {`[placeholder: to assess if ${b.title.toLowerCase()} is the likely constraint in ${city}, we look at ${count(b.modules.length, "concept")}: ${listOf(b.modules.map((m) => m.title.toLowerCase()))}. First, let’s focus on ${first.title.toLowerCase()}, which asks ${first.asks}]`}
           </Ph>
         </p>
       </>
@@ -905,7 +516,7 @@ function GuidedStep({ step, tree }: { step: GStep; tree: DiagTree }) {
     const m = step.module!;
     const name = m.title.toLowerCase();
     /* the branch's step has already said what its first module asks */
-    const led = walked(step.branch!)[0] === m;
+    const led = step.branch!.modules[0] === m;
     return (
       <>
         <h2>{m.title}</h2>
@@ -946,7 +557,7 @@ function GuidedStep({ step, tree }: { step: GStep; tree: DiagTree }) {
       </p>
       <ul className="od-sides">
         {tree.branches.map((b) => {
-          const tests = walked(b).flatMap((m) => m.signals);
+          const tests = b.modules.flatMap((m) => m.signals);
           const bad = tests.filter((t) => t.tone === "bad").length;
           return (
             <li key={b.side}>
@@ -964,30 +575,54 @@ function GuidedStep({ step, tree }: { step: GStep; tree: DiagTree }) {
   );
 }
 
+/* ---------- the section ---------- */
+
 function Guided({ tree }: { tree: DiagTree }) {
   const steps = useMemo(() => guidedSteps(tree), [tree]);
   const n = steps.length;
   const [active, setActive] = useState(0);
   const blocks = useRef<(HTMLDivElement | null)[]>([]);
   const narrow = useMediaQuery(NARROW_QUERY);
-  /* the reading line: the scroller's middle on a wide screen; stacked, just
-     under the pinned stage, where a step's title arrives (the steps are
-     top-aligned there, see the 920px rules) */
+  /* the step on: the last one whose top has passed the reading line, read
+     off the scroll itself, so a jump (the End key, a link) lands on the
+     right step too. The line is the scroller's middle on a wide screen;
+     stacked, just under the pinned stage, where a step's title arrives
+     (the steps are top-aligned there, see the 920px rules). The page ends
+     at the last step, which comes to rest above the line: it is on from
+     the moment its top passes it. */
   useEffect(() => {
     const els = blocks.current.filter(Boolean) as HTMLDivElement[];
-    if (!els.length) return;
-    const io = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((e) => {
-          if (e.isIntersecting) setActive(els.indexOf(e.target as HTMLDivElement));
-        }),
-      {
-        root: els[0].closest(".pages"),
-        rootMargin: narrow ? "-56% 0px -43% 0px" : "-50% 0px -49% 0px",
-      },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    const sc = els[0]?.closest(".pages");
+    if (!sc) return;
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      /* not while the section is hidden (the other part of the site is
+         shown): every top reads 0 then */
+      if (!els[0].getClientRects().length) return;
+      const r = sc.getBoundingClientRect();
+      const line = r.top + r.height * (narrow ? 0.56 : 0.5);
+      let on = 0;
+      els.forEach((el, i) => {
+        if (el.getBoundingClientRect().top <= line) on = i;
+      });
+      setActive(on);
+    };
+    const later = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    sc.addEventListener("scroll", later, { passive: true });
+    window.addEventListener("resize", later);
+    /* …and when the section is shown again, which moves no scroll */
+    const ro = new ResizeObserver(later);
+    ro.observe(els[0]);
+    read();
+    return () => {
+      sc.removeEventListener("scroll", later);
+      window.removeEventListener("resize", later);
+      ro.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [narrow, n]);
 
   /* the section's three anchors, for the tool's own navigation: its top,
@@ -1029,337 +664,12 @@ function Guided({ tree }: { tree: DiagTree }) {
   );
 }
 
-/* ---------- unfold: the tree opens a question at a time, in place ---------- */
-
-function Unfold({ tree }: { tree: DiagTree }) {
-  const mods = guideModules(tree);
-  const stops: StopId[] = ["root", ...mods.map((m) => m.id)];
-  /* the node that is open; none once the whole tree is shown */
-  const [at, setAt] = useState<StopId | null>("root");
-  const [seen, setSeen] = useState<ReadonlySet<StopId>>(new Set());
-  const moved = useRef(false);
-  const go = (id: StopId | null) => {
-    moved.current = true;
-    setSeen((prev) => {
-      const next = new Set(prev);
-      if (at) next.add(at);
-      if (!id) stops.forEach((s) => next.add(s));
-      return next;
-    });
-    setAt(id);
-  };
-  const replay = () => {
-    moved.current = true;
-    setSeen(new Set());
-    setAt("root");
-  };
-  /* a step brings the node it opens into view; the first render does not */
-  useEffect(() => {
-    if (!moved.current) return;
-    moved.current = false;
-    document
-      .getElementById(at ? `od-node-${at}` : "page-constraints-diagnose")
-      ?.scrollIntoView({ behavior: "smooth", block: at ? "nearest" : "start" });
-  }, [at, seen]);
-
-  const titleOf = (id: StopId) =>
-    id === "root" ? ROOT_TITLE : mods.find((m) => m.id === id)!.title;
-  const state = (id: StopId): NodeState =>
-    id === at ? "now" : seen.has(id) || !stops.includes(id) ? "done" : "todo";
-  const nav = (id: StopId) => {
-    if (id !== at) return null;
-    const k = stops.indexOf(id);
-    const next = stops[k + 1];
-    return (
-      <div className="od-nav">
-        {k > 0 && (
-          <button type="button" className="od-nav-back" onClick={() => go(stops[k - 1])}>
-            <span aria-hidden="true">←</span> Back
-          </button>
-        )}
-        <button type="button" className="od-next" onClick={() => go(next ?? null)}>
-          {next ? (
-            <>
-              Next: {titleOf(next)} <span aria-hidden="true">→</span>
-            </>
-          ) : (
-            "See the whole tree"
-          )}
-        </button>
-      </div>
-    );
-  };
-
+export function OpenDiagnosis({ cityShort }: { cityShort: string }) {
+  const tree = useMemo(() => diagTree(cityShort), [cityShort]);
+  /* keyed by the city: a new city starts the guide again */
   return (
-    <>
-      <section className="page od-page" id="page-constraints">
-        <SectionHead lede="[placeholder: the diagnosis is a tree of questions. open it a question at a time, or all at once]" />
-        <div className="od-guidebar">
-          <ol className="od-dots">
-            {stops.map((s) => (
-              <li key={s}>
-                <button
-                  type="button"
-                  className={state(s)}
-                  aria-label={titleOf(s)}
-                  aria-current={s === at ? "step" : undefined}
-                  title={titleOf(s)}
-                  onClick={() => go(s)}
-                />
-              </li>
-            ))}
-          </ol>
-          <span className="od-guidebar-k">
-            {at ? (
-              <>
-                Question {stops.indexOf(at) + 1} of {stops.length} <b>{titleOf(at)}</b>
-              </>
-            ) : (
-              <b>The Whole Tree</b>
-            )}
-          </span>
-          <button type="button" className="od-link" onClick={at ? () => go(null) : replay}>
-            {at ? "Show the whole tree" : "Replay the guide"}
-          </button>
-        </div>
-        <div id="page-constraints-diagnose" className="od-anchor">
-          <WholeTree tree={tree} guide={{ state, open: go, nav }} />
-        </div>
-      </section>
-      <NextUp tree={tree} />
-    </>
-  );
-}
-
-/* ---------- briefs: the modules the tests flag first, one at a time ---------- */
-
-/** where a brief sits on the tree: the first question, the two branches,
- *  the modules under each, the one being read filled and its line drawn */
-function Locator({ tree, at }: { tree: DiagTree; at: StopId }) {
-  const W = 76;
-  const H = 46;
-  const root = { x: W / 2, y: 7 };
-  const branches = tree.branches.map((b, i) => {
-    const x = W * (i ? 0.74 : 0.26);
-    return {
-      b,
-      x,
-      y: 23,
-      leaves: b.modules.map((m, j) => ({
-        m,
-        x: x + (j - (b.modules.length - 1) / 2) * 13,
-        y: 39,
-      })),
-    };
-  });
-  return (
-    <svg className="od-locator" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-      {branches.map(({ b, x, y, leaves }) => {
-        const mine = leaves.some((l) => l.m.id === at);
-        return (
-          <g key={b.side}>
-            <line x1={root.x} y1={root.y} x2={x} y2={y} className={mine ? "on" : ""} />
-            {leaves.map((l) => (
-              <line key={l.m.id} x1={x} y1={y} x2={l.x} y2={l.y} className={l.m.id === at ? "on" : ""} />
-            ))}
-            <circle cx={x} cy={y} r={3} className={mine ? "via" : ""} />
-            {leaves.map((l) => (
-              <circle
-                key={l.m.id}
-                cx={l.x}
-                cy={l.y}
-                r={l.m.id === at ? 4.4 : 3}
-                className={l.m.id === at ? "at" : ""}
-              />
-            ))}
-          </g>
-        );
-      })}
-      <circle
-        cx={root.x}
-        cy={root.y}
-        r={at === "root" ? 4.4 : 3}
-        className={at === "root" ? "at" : "via"}
-      />
-    </svg>
-  );
-}
-
-function Briefs({ tree }: { tree: DiagTree }) {
-  const ranked = suggest(tree);
-  const stops: StopId[] = ["root", ...ranked.map((m) => m.id)];
-  const [at, setAt] = useState<StopId>("root");
-  const [seen, setSeen] = useState<ReadonlySet<StopId>>(new Set<StopId>(["root"]));
-  const mainRef = useRef<HTMLDivElement>(null);
-  /* opening a brief brings its top into view when it is not: above, on a
-     long brief; below, where the list stacks over it */
-  const go = (id: StopId) => {
-    setAt(id);
-    setSeen((prev) => new Set(prev).add(id));
-    const top = mainRef.current?.getBoundingClientRect().top;
-    if (top != null && (top < 80 || top > window.innerHeight * 0.6))
-      mainRef.current!.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-  const k = stops.indexOf(at);
-  const m = tree.modules.find((x) => x.id === at) ?? null;
-  const titleOf = (id: StopId) =>
-    id === "root" ? ROOT_TITLE : tree.modules.find((x) => x.id === id)!.title;
-  const groups = [
-    { k: `Worth a Look for ${tree.city}`, mods: ranked.filter((x) => x.flagged) },
-    { k: "Also Open", mods: ranked.filter((x) => !x.flagged && !x.other) },
-    { k: "Other Tests", mods: ranked.filter((x) => x.other) },
-  ].filter((g) => g.mods.length);
-
-  const row = (id: StopId, icon: string, title: string, sub: string, tone: Tone | null) => (
-    <li key={id}>
-      <button
-        type="button"
-        className={"od-xrow" + (id === at ? " on" : "")}
-        aria-current={id === at ? "true" : undefined}
-        onClick={() => go(id)}
-      >
-        <span className="od-xrow-n">{stops.indexOf(id) + 1}</span>
-        <span className="od-mod-ico" aria-hidden="true">
-          <NodeGlyph id={icon} />
-        </span>
-        <span className="od-xrow-txt">
-          <b>{title}</b>
-          <span>{sub}</span>
-        </span>
-        {seen.has(id) && id !== at ? (
-          <span className="od-xrow-seen">Read</span>
-        ) : (
-          tone && <i className={"od-tm-dot is-" + tone} />
-        )}
-      </button>
-    </li>
-  );
-
-  return (
-    <>
-      <section className="page od-page" id="page-constraints">
-        <SectionHead lede="[placeholder: the first question, then a brief on each module. the ones the tests flag come first]" />
-        <div className="od-xbody">
-          <aside className="od-xlist">
-            <p className="od-k">Start Here</p>
-            <ul>{row("root", "root", ROOT_TITLE, titleCase(tree.root.result), null)}</ul>
-            {groups.map((g) => (
-              <Fragment key={g.k}>
-                <p className="od-k">
-                  {g.k} <span>{g.mods.length}</span>
-                </p>
-                <ul>
-                  {g.mods.map((x) =>
-                    row(x.id, x.icon, x.title, SIDE_TITLE[x.side], x.other ? null : x.flagged ? "bad" : "good"),
-                  )}
-                </ul>
-              </Fragment>
-            ))}
-            <button
-              type="button"
-              className="od-link"
-              onClick={() => scrollToId("page-constraints-diagnose")}
-            >
-              The whole tree <span aria-hidden="true">↓</span>
-            </button>
-          </aside>
-          <div className="od-xmain" ref={mainRef}>
-            <article className="od-brief">
-              <header className="od-brief-head">
-                <Locator tree={tree} at={at} />
-                <div className="od-brief-title">
-                  <p className="od-crumb">
-                    {m ? (
-                      <>
-                        <NodeGlyph id={SIDE_ICON[m.side]} />
-                        {SIDE_TITLE[m.side]}
-                      </>
-                    ) : (
-                      "The Root of the Tree"
-                    )}
-                  </p>
-                  <h3>{m ? m.title : ROOT_TITLE}</h3>
-                </div>
-                {m && <Chip m={m} />}
-              </header>
-              <p className="od-q">{m ? m.question : tree.root.question}</p>
-              <p className="lede od-covers">
-                <Ph>{m ? m.covers : tree.root.covers}</Ph>
-              </p>
-              {m ? (
-                <>
-                  <Evidence m={m} wide />
-                  <Verdicts verdicts={m.verdicts} />
-                </>
-              ) : (
-                <>
-                  <RootFigure tree={tree} />
-                  <RootResult tree={tree} />
-                </>
-              )}
-              <a
-                className="od-out"
-                href={moduleUrl(m ? m.view : tree.root.view)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {m ? "Explore the Module" : "Explore the Test"} <Out />
-              </a>
-              <div className="od-nav">
-                {k > 0 && (
-                  <button type="button" className="od-nav-back" onClick={() => go(stops[k - 1])}>
-                    <span aria-hidden="true">←</span> {titleOf(stops[k - 1])}
-                  </button>
-                )}
-                {k < stops.length - 1 ? (
-                  <button type="button" className="od-next" onClick={() => go(stops[k + 1])}>
-                    Next: {titleOf(stops[k + 1])} <span aria-hidden="true">→</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="od-next"
-                    onClick={() => scrollToId("page-constraints-diagnose")}
-                  >
-                    See the whole tree <span aria-hidden="true">↓</span>
-                  </button>
-                )}
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-      <section className="page od-page" id="page-constraints-diagnose">
-        <BlockHead title="The Whole Tree" />
-        <WholeTree tree={tree} />
-      </section>
-      <NextUp tree={tree} />
-    </>
-  );
-}
-
-/* ---------- the section ---------- */
-
-export function OpenDiagnosis({
-  variant,
-  cityShort,
-  country,
-}: {
-  variant: OpenVariant;
-  cityShort: string;
-  country: string;
-}) {
-  const tree = useMemo(() => diagTree(cityShort, country), [cityShort, country]);
-  /* keyed by the city: a new city starts every guide again */
-  return (
-    <div className={"od od-" + variant}>
-      {variant === "guided" ? (
-        <Guided key={cityShort} tree={tree} />
-      ) : variant === "unfold" ? (
-        <Unfold key={cityShort} tree={tree} />
-      ) : (
-        <Briefs key={cityShort} tree={tree} />
-      )}
+    <div className="od od-guided">
+      <Guided key={cityShort} tree={tree} />
     </div>
   );
 }

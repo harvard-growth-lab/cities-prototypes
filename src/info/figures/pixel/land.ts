@@ -4,8 +4,8 @@ import { Iso, PX_W, Px } from "./px";
 /* The one made-up region the pixel drawings of a place share: a city of
    towers on a river, six places round it and a seventh that keeps to
    itself, and the country between and beyond. Metro area draws all of it;
-   Admin area looks closer at its city; Tradability draws the same region
-   and asks where a firm's buyers are. So a reader meets one place, and
+   Admin area looks closer at its city; Tradability draws the metro area
+   again and asks where a firm's buyers are. So a reader meets one place, and
    each term says something else about it.
 
    It is grown once (./city.ts) and painted once for each of the two
@@ -105,10 +105,14 @@ export const WIDE = new Iso(PX_W / 2, LAND_H / 2 + 16 - MID * 4, 4);
 export const NEAR = new Iso(PX_W / 2, LAND_H / 2 + 30 - MID * 8, 8);
 /** the area a drawing of the region is about: the metro area, or the city inside its own limits */
 export type About = "metro" | "admin";
-/** what stands outside that area is stepped back this far toward the paper (the user's call, 2026-12-15:
- *  "slightly reduce the opacity of things outside the metro (for metro term) and outside admin (for admin
- *  term)"). Slight: a veil over the outside had been "too faded" the day before. */
-const BACK = 0.25;
+/** What stands outside that area is stepped back: greyed (./px.ts, stepBack) and paled this far toward the
+ *  paper, so the area itself is the only part of the map in colour. The user's calls: 2026-12-15, "slightly
+ *  reduce the opacity of things outside the metro (for metro term) and outside admin (for admin term)", when
+ *  it was a quarter of the way to the paper and kept its colour; 2026-12-17, the dense map "is making
+ *  metro/admin areas blend together - revise to be more distinct, whether by reducing opacity of parts that
+ *  aren't the focus on the term or something else". It is in the painting, not a veil over it: the area
+ *  itself is untouched, and a veil over the outside had made "the whole thing look too faded" (2026-12-14). */
+const BACK = 0.4;
 /** whether a point, given from the city's middle, is inside a shape whose sides run along the ground's axes */
 const inside = (shape: readonly Pt[], du: number, dv: number) => {
   let odd = false;

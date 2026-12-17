@@ -100,9 +100,8 @@ export function Tile({ x, y, s = 16, ch, look, fs, raised }: { x: number; y: num
      own drawings only (2026-12-14): the outlook's and Feasibility's tiles are flat. */
   const held = raised && (look === "on" || look === "part");
   const d = s * TILE_SIDE;
-  /* data-solid: a held tile stays solid in the Sketch style, where a hatch would run through its letter */
   return (
-    <g data-solid={look === "on" ? "" : undefined}>
+    <g>
       {held && <rect x={x} y={y + d} width={s} height={s} rx={s * 0.17} fill={look === "on" ? TEAL_DEEP : C.tealMid} />}
       <rect x={x} y={y} width={s} height={s} rx={s * 0.17} fill={look === "on" ? C.teal : look === "part" ? C.tealSoft : C.white} {...edge} />
       <text x={x + s / 2} y={y + s / 2} dy="0.35em" textAnchor="middle" fontWeight={600} fontSize={fs} fill={look === "on" ? C.white : look === "miss" ? C.soft : C.ink}>
@@ -409,8 +408,7 @@ export function Crowd({
             </T>
             {r.on.map((on, c) =>
               on ? (
-                /* data-solid: a solid tile stays solid in the Sketch style, where a hatch would run through its mark */
-                <g key={c} data-solid="">
+                <g key={c}>
                   <rect x={cx(c) - S / 2} y={y + 5.5} width={S} height={S} rx={3} fill="color-mix(in srgb, var(--teal) 62%, black)" />
                   <rect x={cx(c) - S / 2} y={y + 3.5} width={S} height={S} rx={3} fill={C.teal} />
                   {r.icon && <Icon name={r.icon} x={cx(c)} y={y + 3.5 + S / 2} size={10.5} color={C.white} />}

@@ -446,8 +446,12 @@ html[data-infopage] .cd-sv {
   border-top: 1px solid var(--border-strong);
   border-bottom: 1px solid var(--border-strong);
 }
+/* stacked (Graphic to Side, and every layout under 1200px), the two share one rule, the definition's, and
+   Why It Matters has none under it (the user's call, 2026-12-17); Graphic First sets them side by side, each
+   between its own two rules (below, in The card's layouts) */
 .ip-say + .ip-say {
-  margin-top: 20px;
+  border-top: 0;
+  border-bottom: 0;
 }
 /* .who-why-say */
 .ip-main .ip-say h3 {
@@ -464,6 +468,31 @@ html[data-infopage] .cd-sv {
 /* .who-why-sum; the definition's own words (main's .gl-entry) take the same size */
 .ip-main .ip-say p {
   margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+}
+/* Tradability's three tiers under its definition (main's .tier-gloss): no rules between them (the user's call,
+   2026-12-17: "shouldnt have horizontal lines in between / restyle to make this part more cohesive"). One grid
+   for the three, so their words start on one line; the definition's size and leading; the graphic key's swatch
+   (.gf-key i) */
+.ip-main .ip-say .tier-gloss {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 6px 10px;
+  align-items: baseline;
+  max-width: none;
+  margin: 10px 0 0;
+}
+.ip-main .ip-say .tier-gloss > div {
+  display: contents;
+}
+.ip-main .ip-say .tier-gloss i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  top: 0;
+}
+.ip-main .ip-say .tier-gloss :is(dt, dd) {
   font-size: 15px;
   line-height: 1.4;
 }
@@ -969,10 +998,15 @@ html[data-infopage] .cd-sv {
   outline: 2px solid var(--teal);
   outline-offset: 1px;
 }
-/* a plate of words over the city (note.tsx, Tag): sized by its own words, which give a little on a narrow panel
-   so six plates still stand side by side */
-.gp-tag {
-  font-size: calc(13px / max(1.25, var(--gp-k, 1.5)));
+/* a painting shown among a drawing's notes (PixelStage.tsx, pictureOf): its pixels kept square */
+.gp-pic {
+  image-rendering: pixelated;
+}
+/* words on a card in a pixel drawing that is as wide as it was drawn (note.tsx, Named; the firm's card in
+   industries.tsx): 13px where the panel is the usual width or wider, and giving with the drawing where it is
+   narrower, so they still fit their card */
+.gp-fit {
+  font-size: calc(13px / max(1.5, var(--gp-k, 1.5)));
 }
 /* a key whose marks are signs (src/info/figures/pixel/industries.tsx): a group's pictogram on its colour, as it
    stands on the businesses in the drawing */
@@ -1037,15 +1071,11 @@ svg.gf-ic {
   border-radius: 2px;
 }
 
+/* one column, the graphic first, in every layout (Graphic to Side too since 2026-12-17, the user's call: "for
+   graphic to side layout, make it such that it becomes graphic first style on mobile") */
 @media (max-width: 1199px) {
   .ip-term-body {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "text"
-      "fig"
-      "facts";
-  }
-  [data-card="top"] .ip-term-body {
     grid-template-areas:
       "fig"
       "text"
@@ -1061,9 +1091,9 @@ svg.gf-ic {
    the pill at the bottom left switches them, and the one on screen is on
    the glossary's root as data-card). The card is one grid of three parts
    (text, graphic, facts): the rules above are Graphic to Side's (the
-   graphic beside the text, over half the card), and the block below is
-   Graphic First's, the default since 2026-12-16. They hold from 1200px
-   up; under that every layout is one column. A drawing is made larger by
+   graphic beside the text, over half the card; the default again since
+   2026-12-17), and the block below is Graphic First's. They hold from 1200px
+   up; under that every layout is one column, the graphic first. A drawing is made larger by
    letting its SVG fill the panel; its words stay at 13px (see .gf-svg).
    ==================================================================== */
 @media (min-width: 1200px) {
@@ -1091,16 +1121,16 @@ svg.gf-ic {
     gap: 20px 40px;
     align-items: start;
   }
+  /* side by side, each between its own two rules */
   [data-card="top"] .ip-say + .ip-say {
-    margin-top: 0;
+    border-top: 1px solid var(--border-strong);
+    border-bottom: 1px solid var(--border-strong);
   }
 }
 
 /* ====================================================================
    The graphics study (2026-12-09; src/info/figures/look.ts says what is
-   varied). The look is on the glossary's root as data-fig-style; the
-   rules above are the flat panel, and the Sketch block below re-dresses
-   the site's own marks by rule, so no graphic is drawn twice.
+   varied).
    ==================================================================== */
 
 /* the study's pill: .cd-sv, kept up over the page */
@@ -1131,83 +1161,3 @@ html[data-infopage="glossary"] .cd-sv.gs {
   overflow: visible;
 }
 
-/* ---------- style: sketch ----------
-   On paper, by hand: a filled mark becomes its outline and a hatch in
-   its colour (a rule finds each by the fill it was given), a pale one
-   its outline alone, and every shape takes a slight wobble. The hatches
-   and the wobble are FigureDefs' (src/info/TermFigure.tsx). A graphic
-   whose own point is solid against hatched marks that part data-solid,
-   and it is left as drawn; so is every pictogram (.gf-ic), which is too
-   small for either. The signs in the term list stay flat too. */
-[data-fig-style="sketch"] .ip-fig {
-  background: #fdfcf6;
-  border: 1.5px solid var(--ink-soft);
-  border-radius: 255px 14px 225px 14px / 14px 225px 14px 255px;
-}
-
-/* the wobble goes on each closed shape, not on the drawing: words stay
-   crisp, and a straight line (which has no box for a filter to work in,
-   and would vanish) is left as ruled */
-[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, polygon, path[fill]:not([fill="none"])):not(.gf-ic *) {
-  filter: url(#gf-rough);
-}
-[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, path, polygon, polyline, line) {
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, path, polygon):not([data-solid] *)[fill="var(--teal)"] {
-  fill: url(#gf-hatch-teal);
-  stroke: var(--teal);
-  stroke-width: 1.5px;
-}
-[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, path, polygon):not([data-solid] *)[fill="var(--teal-mid)"] {
-  fill: url(#gf-hatch-mid);
-  stroke: var(--teal-mid);
-  stroke-width: 1.4px;
-}
-[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, path, polygon):not([data-solid] *)[fill="var(--teal-soft)"] {
-  fill: url(#gf-hatch-soft);
-  stroke: var(--teal-soft);
-  stroke-width: 1.4px;
-}
-[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, path, polygon):not([data-solid] *)[fill="var(--orange)"] {
-  fill: url(#gf-hatch-orange);
-  stroke: var(--orange);
-  stroke-width: 1.5px;
-}
-[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, path, polygon):not([data-solid] *)[fill="var(--peer-avg)"] {
-  fill: url(#gf-hatch-brown);
-  stroke: var(--peer-avg);
-  stroke-width: 1.5px;
-}
-[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, path, polygon):not([data-solid] *)[fill="var(--ink-soft)"] {
-  fill: url(#gf-hatch-ink);
-  stroke: var(--ink-soft);
-  stroke-width: 1.5px;
-}
-[data-fig-style="sketch"] .ip-fig .gf-svg :is(rect, circle, ellipse, path, polygon):not([data-solid] *):is([fill="var(--teal-tint)"], [fill="var(--teal-tint-deep)"], [fill="var(--border-strong)"], [fill="var(--border)"], [fill="var(--control-edge)"]) {
-  fill: var(--white);
-  stroke: var(--control-edge);
-  stroke-width: 1.2px;
-}
-/* a word that lay white on a filled mark: ink, on a rim of paper */
-[data-fig-style="sketch"] .ip-fig .gf-svg text[fill="var(--white)"]:not([data-solid] *) {
-  fill: var(--ink);
-  stroke: var(--white);
-  stroke-width: 3.5px;
-  paint-order: stroke;
-}
-/* a pictogram that lay white on a filled mark: ink, with a rim of paper round it */
-[data-fig-style="sketch"] .ip-fig .gf-svg .gf-ic:not([data-solid] .gf-ic) [fill="var(--white)"] {
-  fill: var(--ink);
-}
-[data-fig-style="sketch"] .ip-fig .gf-svg .gf-ic:not([data-solid] .gf-ic) [stroke="var(--white)"] {
-  stroke: var(--ink);
-}
-[data-fig-style="sketch"] .ip-fig .gf-svg .gf-ic:not([data-solid] .gf-ic):has([fill="var(--white)"], [stroke="var(--white)"]) {
-  filter: drop-shadow(0 0 0.7px var(--white)) drop-shadow(0 0 0.7px var(--white)) drop-shadow(0 0 0.7px var(--white));
-}
-.gf-defs {
-  position: absolute;
-  pointer-events: none;
-}

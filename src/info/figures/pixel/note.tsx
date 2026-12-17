@@ -1,4 +1,4 @@
-import { Children, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Icon, type IconName } from "../icons";
 import { C, personPath } from "../kit";
 import { NOTE } from "./PixelStage";
@@ -93,43 +93,29 @@ export function Plate({ at, w, h, lit, up = 6, aside = 0, children }: { at: XY; 
   );
 }
 
-/** A plate of words over the city, its foot's middle on a point: a line of text to each child. It is sized in
- *  the words' own size (em), not the drawing's, so it fits them at any width of the panel. `ch`: its longest
- *  line, in characters. `stripe`: a band of a group's colour down its left. `hang`: it hangs from the point
- *  instead, so many lines down (a second row of plates under a first). */
-export function Tag({ at, ch, stripe, lit, hang, children }: { at: XY; ch: number; stripe?: string; lit?: boolean; hang?: number; children: ReactNode }) {
-  const rows = Children.count(children);
-  const w = ch * 0.53 + (stripe ? 1.5 : 1.1);
-  const h = rows * 1.2 + 0.5;
-  const edge = lit ? C.ink : C.edge;
+/** What a thing is, on a plate hung under a point: its name, and a second line under it (its code); the
+ *  pictogram of its group, on the group's colour, rides the plate's corner. Things under the same pictogram
+ *  are of the same group. The plate is sized in the words' own size (em), not the drawing's, so it fits its
+ *  words at any width of the panel; the words give a little where the panel is narrower than the drawing was
+ *  made for (the stylesheet's .gp-fit), so three plates still stand side by side on a phone. `ch`: its longer
+ *  line, in characters. */
+export function Named({ at, ch, icon, color, lit, name, children }: { at: XY; ch: number; icon: IconName; color: string; lit?: boolean; name: string; children: ReactNode }) {
+  const w = ch * 0.56 + 1.9;
   return (
-    <svg className="gp-tag" x={at[0]} y={at[1]} overflow="visible">
-      <g style={{ transform: `translate(${-w / 2}em, ${hang === undefined ? -h : hang * (h + 0.25)}em)` }}>
-        <rect width={`${w}em`} height={`${h}em`} rx="0.24em" fill={C.white} stroke={edge} strokeWidth={lit ? 0.8 : 0.5} />
-        {stripe && <rect x="0.1em" y="0.1em" width="0.36em" height={`${h - 0.2}em`} rx="0.16em" fill={stripe} />}
-        {Children.map(children, (line, i) => (
-          <text x={stripe ? "0.8em" : "0.55em"} y={`${1.08 + i * 1.2}em`} fill={C.ink}>
-            {line}
-          </text>
-        ))}
+    <svg className="gp-fit" x={at[0]} y={at[1]} overflow="visible">
+      <g style={{ transform: `translate(${-w / 2}em, 0)` }}>
+        <rect width={`${w}em`} height="2.8em" rx="0.3em" fill={C.white} stroke={lit ? C.ink : C.edge} strokeWidth={lit ? 0.8 : 0.5} />
+        <text x="1.25em" y="1.2em" fill={C.ink} fontWeight={600}>
+          {name}
+        </text>
+        <text x="1.25em" y="2.4em" fill={C.ink}>
+          {children}
+        </text>
+        <svg x="-0.75em" y="-0.6em" width="1.6em" height="1.6em" viewBox="-11 -11 22 22" overflow="visible">
+          <circle r={10} fill={color} stroke={C.white} strokeWidth={1.6} />
+          <Icon name={icon} x={0} y={0} size={13} color={C.white} />
+        </svg>
       </g>
-    </svg>
-  );
-}
-
-/** A round sign standing on a thing in the city, its point on `at`: a pictogram in white on a group's colour.
- *  Things under the same sign are of the same group. Like a Tag it is sized in the words' own size, so the
- *  pictogram is as large on a narrow panel as on a wide one. */
-export function Sign({ at, icon, color, lit }: { at: XY; icon: IconName; color: string; lit?: boolean }) {
-  const edge = lit ? C.ink : C.white;
-  return (
-    <svg className="gp-tag" x={at[0]} y={at[1]} overflow="visible">
-      <svg x="-0.9em" y="-2.25em" width="1.8em" height="2.25em" viewBox="-10 -10 20 25" overflow="visible">
-        <path d="M-5.2 6.6L0 14.4L5.2 6.6Z" fill={color} stroke={edge} strokeWidth={1.5} strokeLinejoin="round" />
-        <circle r={8.9} fill={color} stroke={edge} strokeWidth={1.5} />
-        <path d="M-4.6 7L0 13.6L4.6 7Z" fill={color} />
-        <Icon name={icon} x={0} y={0} size={12.4} color={C.white} />
-      </svg>
     </svg>
   );
 }

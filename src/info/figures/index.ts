@@ -39,16 +39,19 @@ import * as DraftP from "./pixel-draft/places";
    Two lists, by what a graphic is drawn from. Which of them a card shows is
    the kind of graphic chosen on the card (./look.ts):
 
-   - FIGURES: ILLUSTRATIONS, the "Illustration" and "Sketch" kinds. Drawn
+   - FIGURES: ILLUSTRATIONS, the "Illustration" kind. Drawn
      from nothing but what is written in these files: no graphic here names
      a city, none carries a made-up figure (a bar or a count only shows
      more or less, and the words say "a larger share", not "6 in 100"), and
      none reads data.
    - PIXEL_FIGURES: the "Pixel Art" kind, for every term, in two versions
-     (the frame's tabs; the user's call, 2026-12-16): Dense, a fine grid of
-     pixels, a dense made-up city grown and painted in code (./pixel) with
-     the term's point written over it; and Rough Draft, the first round as
-     it was committed in 334f13d (./pixel-draft), kept to compare. Both are
+     (the frame's tabs; the user's call, 2026-12-16): Rough Draft, the
+     first round as it was committed in 334f13d (./pixel-draft), the tab a
+     card opens on since 2026-12-17; and Denser Pixel Style, a fine grid of
+     pixels painted in code (./pixel) with the term's point written over
+     it: a dense made-up city for the terms about places, and for the rest
+     things drawn as themselves (six businesses, an industry's model, the
+     letters' board), since her call of 2026-12-17. Both are
      illustrations like the first list's: no city named, no made-up figure,
      no data read; they say what the term's illustration says.
 
@@ -73,43 +76,43 @@ export interface FigureOption {
 
 const NAICS_SOURCE = "North American Industry Classification System (US Census Bureau)";
 /* RCA for a city and an industry since 2026-12-16 (the user's call); it spoke of a country's share of world trade */
-const RCA_CAPTION = "RCA sets a city’s share of the country’s jobs in an industry against its share of all the country’s jobs.";
+const RCA_CAPTION = "[placeholder: RCA sets a city’s share of the country’s jobs in an industry against its share of all the country’s jobs.]";
 
 export const FIGURES: Record<string, FigureOption[]> = {
   /* ---------- places and people ---------- */
-  msa: [{ id: "idea", label: "The Idea", caption: "A metro area is a city and the places around it, taken as one.", Body: MetroIdea }],
-  admin: [{ id: "idea", label: "The Idea", caption: "The admin area is the city inside its own limits, one part of its metro area.", Body: AdminIdea }],
-  peers: [{ id: "lineup", label: "The Idea", caption: "Peers are the metros most like this one.", Body: PeerLineup }],
+  msa: [{ id: "idea", label: "The Idea", caption: "[placeholder: A metro area is a city and the places around it, taken as one.]", Body: MetroIdea }],
+  admin: [{ id: "idea", label: "The Idea", caption: "[placeholder: The admin area is the city inside its own limits, one part of its metro area.]", Body: AdminIdea }],
+  peers: [{ id: "lineup", label: "The Idea", caption: "[placeholder: Peers are the metros most like this one.]", Body: PeerLineup }],
   "who-peers-admin": [
-    { id: "profile", label: "Measure By Measure", caption: "A closest peer sits beside the place on every measure it is matched on.", Body: ProfileBars },
-    { id: "nearest", label: "The Nearest Few", caption: "Every place is set by how different it is, and the nearest few are kept.", Body: PeerNearest },
+    { id: "profile", label: "Measure By Measure", caption: "[placeholder: A closest peer sits beside the place on every measure it is matched on.]", Body: ProfileBars },
+    { id: "nearest", label: "The Nearest Few", caption: "[placeholder: Every place is set by how different it is, and the nearest few are kept.]", Body: PeerNearest },
   ],
 
   /* ---------- industries ---------- */
   /* the two levels of detail: six businesses under their real codes, grouped by the digits read, so the frame
      names the classification as its source */
-  naics2: [{ id: "digits", label: "The Digits", caption: "Businesses whose codes start with the same two digits are in the same sector.", source: NAICS_SOURCE, Body: TwoDigits }],
-  naics6: [{ id: "digits", label: "The Digits", caption: "Only businesses that share all six digits are the same industry.", source: NAICS_SOURCE, Body: SixDigits }],
-  specialization: [{ id: "idea", label: "The Idea", caption: "Specialization is one share divided by another.", Body: SpecializationIdea }],
-  tradability: [{ id: "buyers", label: "Where The Buyers Are", caption: "The tier follows from where an industry’s buyers are.", Body: WhereBuyersAre }],
+  naics2: [{ id: "digits", label: "The Digits", caption: "[placeholder: Businesses whose codes start with the same two digits are in the same sector.]", source: NAICS_SOURCE, Body: TwoDigits }],
+  naics6: [{ id: "digits", label: "The Digits", caption: "[placeholder: Only businesses that share all six digits are the same industry.]", source: NAICS_SOURCE, Body: SixDigits }],
+  specialization: [{ id: "idea", label: "The Idea", caption: "[placeholder: Specialization is one share divided by another.]", Body: SpecializationIdea }],
+  tradability: [{ id: "buyers", label: "Where The Buyers Are", caption: "[placeholder: The tier follows from where an industry’s buyers are.]", Body: WhereBuyersAre }],
   rca: [
     { id: "calc", label: "Fair Share", caption: RCA_CAPTION, Body: RcaCalc },
-    { id: "scale", label: "On The Scale", caption: "The line at 1 separates a city’s specializations from the rest of its industries.", Body: RcaScale },
+    { id: "scale", label: "On The Scale", caption: "[placeholder: The line at 1 separates a city’s specializations from the rest of its industries.]", Body: RcaScale },
   ],
 
   /* ---------- complexity ---------- */
   complexity: [
-    { id: "takes", label: "What It Takes", caption: "One product takes many kinds of know-how, held by many people.", Body: ToasterTakes },
-    { id: "letters", label: "Letters And Words", caption: "Know-how as letters, products as words: a place can only make what it can spell.", Body: LetterGame },
-    { id: "few", label: "Few Places Can", caption: "Complex work is the work few places can do.", Body: FewPlacesCan },
+    { id: "takes", label: "What It Takes", caption: "[placeholder: One product takes many kinds of know-how, held by many people.]", Body: ToasterTakes },
+    { id: "letters", label: "Letters And Words", caption: "[placeholder: Know-how as letters, products as words: a place can only make what it can spell.]", Body: LetterGame },
+    { id: "few", label: "Few Places Can", caption: "[placeholder: Complex work is the work few places can do.]", Body: FewPlacesCan },
   ],
   coi: [
-    { id: "letters", label: "One Letter Away", caption: "The outlook counts the complex products a place is one step from.", Body: OutlookLetters },
-    { id: "net", label: "In The Product Space", caption: "The Atlas draws the same idea as a network: products that share know-how are linked.", Body: OutlookNet },
+    { id: "letters", label: "One Letter Away", caption: "[placeholder: The outlook counts the complex products a place is one step from.]", Body: OutlookLetters },
+    { id: "net", label: "In The Product Space", caption: "[placeholder: The Atlas draws the same idea as a network: products that share know-how are linked.]", Body: OutlookNet },
   ],
   feasibility: [
-    { id: "letters", label: "Already In Place", caption: "Feasibility is how much of what a product takes is in place.", Body: AlreadyInPlace },
-    { id: "axes", label: "On The Chart", caption: "Feasibility is one of the chart’s two axes; complexity is the other.", Body: FeasibilityAxis },
+    { id: "letters", label: "Already In Place", caption: "[placeholder: Feasibility is how much of what a product takes is in place.]", Body: AlreadyInPlace },
+    { id: "axes", label: "On The Chart", caption: "[placeholder: Feasibility is one of the chart’s two axes; complexity is the other.]", Body: FeasibilityAxis },
   ],
 };
 
@@ -117,25 +120,25 @@ export const FIGURES: Record<string, FigureOption[]> = {
    retells; the rough draft is the first round as committed (334f13d), so its RCA still speaks of a country's
    exports. */
 const PIXEL_EG: Record<string, [string, ComponentType, ComponentType, string?]> = {
-  msa: ["A metro area is a city and the places around it, taken as one.", PxMetro, DraftP.PxMetro],
-  admin: ["The admin area is the city inside its own limits, one part of its metro area.", PxAdmin, DraftP.PxAdmin],
-  peers: ["Peers are the metros most like this one.", PxPeers, DraftP.PxPeers],
-  "who-peers-admin": ["Every place is set by how different it is, and the nearest few are kept.", PxNearest, DraftP.PxNearest],
-  naics2: ["Businesses whose codes start with the same two digits are in the same sector.", PxTwoDigits, Draft.PxTwoDigits, NAICS_SOURCE],
-  naics6: ["Only businesses that share all six digits are the same industry.", PxSixDigits, Draft.PxSixDigits, NAICS_SOURCE],
-  specialization: ["Specialization is one share divided by another.", PxSpecial, Draft.PxSpecial],
-  tradability: ["The tier follows from where an industry’s buyers are.", PxTrade, Draft.PxTrade],
+  msa: ["[placeholder: A metro area is a city and the places around it, taken as one.]", PxMetro, DraftP.PxMetro],
+  admin: ["[placeholder: The admin area is the city inside its own limits, one part of its metro area.]", PxAdmin, DraftP.PxAdmin],
+  peers: ["[placeholder: Peers are the metros most like this one.]", PxPeers, DraftP.PxPeers],
+  "who-peers-admin": ["[placeholder: Every place is set by how different it is, and the nearest few are kept.]", PxNearest, DraftP.PxNearest],
+  naics2: ["[placeholder: Businesses whose codes start with the same two digits are in the same sector.]", PxTwoDigits, Draft.PxTwoDigits, NAICS_SOURCE],
+  naics6: ["[placeholder: Only businesses that share all six digits are the same industry.]", PxSixDigits, Draft.PxSixDigits, NAICS_SOURCE],
+  specialization: ["[placeholder: Specialization is one share divided by another.]", PxSpecial, Draft.PxSpecial],
+  tradability: ["[placeholder: The tier follows from where an industry’s buyers are.]", PxTrade, Draft.PxTrade],
   rca: [RCA_CAPTION, PxRca, Draft.PxRca],
-  complexity: ["Know-how as letters, products as words: a place can only make what it can spell.", PxLetters, DraftC.PxLetters],
-  coi: ["The outlook counts the complex products a place is one step from.", PxOutlook, DraftC.PxOutlook],
-  feasibility: ["Feasibility is how much of what a product takes is in place.", PxFeasible, DraftC.PxFeasible],
+  complexity: ["[placeholder: Know-how as letters, products as words: a place can only make what it can spell.]", PxLetters, DraftC.PxLetters],
+  coi: ["[placeholder: The outlook counts the complex products a place is one step from.]", PxOutlook, DraftC.PxOutlook],
+  feasibility: ["[placeholder: Feasibility is how much of what a product takes is in place.]", PxFeasible, DraftC.PxFeasible],
 };
 export const PIXEL_FIGURES: Record<string, FigureOption[]> = Object.fromEntries(
   Object.entries(PIXEL_EG).map(([id, [caption, Dense, Rough, source]]) => [
     id,
     [
-      { id: "dense", label: "Dense", caption, source, Body: Dense },
-      { id: "draft", label: "Rough Draft", caption: id === "rca" ? "RCA sets a country’s share of one product’s trade against its share of all trade." : caption, source, Body: Rough },
+      { id: "draft", label: "Rough Draft", caption: id === "rca" ? "[placeholder: RCA sets a country’s share of one product’s trade against its share of all trade.]" : caption, source, Body: Rough },
+      { id: "dense", label: "Denser Pixel Style", caption, source, Body: Dense },
     ],
   ]),
 );

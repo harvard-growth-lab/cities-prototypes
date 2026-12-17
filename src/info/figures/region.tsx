@@ -32,8 +32,8 @@ import { C, personPath } from "./kit";
 
    HOW IT IS DRAWN. The ground is vector, laid out on an isometric grid
    (iso() below: one step along either ground axis goes A across and B
-   down), so it takes the site's colours, the Sketch style and the scroll
-   explainer's step-by-step changes. What stands on it is sixteen small
+   down), so it takes the site's colours and the scroll explainer's
+   step-by-step changes. What stands on it is sixteen small
    pictures (./sprites/region/*.webp): each a cluster of buildings and
    trees from Kenney's City Kits (CC0, the kits the other buildings are
    from), rendered together from that same isometric angle, so the
@@ -275,23 +275,21 @@ const WALKER = personPath(0, -3.6, 0.68);
  *  stylesheet's .gr-go, along offset-path); where motion is turned off they stand spread along the road. */
 function Travellers({ d, n, color, secs = 11, o = 1 }: { d: string; n: number; color: string; secs?: number; o?: number }) {
   return (
-    <g data-solid="" opacity={o}>
-      <g className="gf-ic">
-        {Array.from({ length: n }, (_, k) => {
-          const part = (k + 0.5) / n;
-          return (
-            <path
-              key={k}
-              className="gr-go"
-              d={WALKER}
-              fill={color}
-              stroke={C.white}
-              strokeWidth={0.5}
-              style={{ offsetPath: `path("${d}")`, "--gr-at": `${part * 100}%`, animationDuration: `${secs}s`, animationDelay: `${-part * secs}s` } as CSSProperties}
-            />
-          );
-        })}
-      </g>
+    <g opacity={o}>
+      {Array.from({ length: n }, (_, k) => {
+        const part = (k + 0.5) / n;
+        return (
+          <path
+            key={k}
+            className="gr-go"
+            d={WALKER}
+            fill={color}
+            stroke={C.white}
+            strokeWidth={0.5}
+            style={{ offsetPath: `path("${d}")`, "--gr-at": `${part * 100}%`, animationDuration: `${secs}s`, animationDelay: `${-part * secs}s` } as CSSProperties}
+          />
+        );
+      })}
     </g>
   );
 }
@@ -308,15 +306,10 @@ function Strip({ place, o = 1, lit }: { place: Place; o?: number; lit?: boolean 
   return (
     <g opacity={o}>
       <rect x={x - w / 2} y={top - 1} width={w} height={11} rx={3} fill={C.white} stroke={lit ? C.ink : C.mark} strokeWidth={lit ? 1 : 0.6} />
-      {/* pictograms the Sketch style leaves as drawn: the filled against the hollow is the point */}
-      <g data-solid="">
-        <g className="gf-ic">
-          {Array.from({ length: 5 }, (_, k) => {
-            const d = personPath(x - 2 * STRIP_DX + k * STRIP_DX, top + 4.4, STRIP_K);
-            return k < place.go ? <path key={k} d={d} fill={C.teal} /> : <path key={k} d={d} fill={C.white} stroke={C.edge} strokeWidth={0.7} />;
-          })}
-        </g>
-      </g>
+      {Array.from({ length: 5 }, (_, k) => {
+        const d = personPath(x - 2 * STRIP_DX + k * STRIP_DX, top + 4.4, STRIP_K);
+        return k < place.go ? <path key={k} d={d} fill={C.teal} /> : <path key={k} d={d} fill={C.white} stroke={C.edge} strokeWidth={0.7} />;
+      })}
     </g>
   );
 }

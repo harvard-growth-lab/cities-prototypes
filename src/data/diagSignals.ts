@@ -183,7 +183,3 @@ export function vitalityTone(ratio: number): Tone {
  *  good, fewer a constraint, the same neither. */
 export const medianTone = (own: number, median: number): Tone =>
   own > median ? "good" : own < median ? "bad" : "neutral";
-
-/** the premium of home values over what pay predicts, against the place's
- *  metro: gaining appeal where it rose (or held), losing it where it fell */
-export const premiumTone = (change: number): Tone => (change >= 0 ? "good" : "bad");

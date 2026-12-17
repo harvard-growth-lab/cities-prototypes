@@ -22,7 +22,12 @@ export function TermFormula({ id }: { id: string }) {
       <div className="ip-formula-body">
         {f.lines.map((line, k) => (
           <div className="ip-eq" key={k}>
-            {line.says && <p dangerouslySetInnerHTML={{ __html: line.says }} />}
+            {/* may carry inline MathML, so it is set as HTML, in the placeholder dress Ph gives the rest */}
+            {line.says && (
+              <p>
+                <span className="ph" dangerouslySetInnerHTML={{ __html: line.says }} />
+              </p>
+            )}
             {line.math && <div className="ip-eq-math" dangerouslySetInnerHTML={math(line.math, true)} />}
           </div>
         ))}
@@ -31,18 +36,26 @@ export function TermFormula({ id }: { id: string }) {
             {f.where.map(([symbol, text], k) => (
               <div key={k}>
                 <dt dangerouslySetInnerHTML={math(symbol)} />
-                <dd>{text}</dd>
+                <dd>
+                  <Ph>{text}</Ph>
+                </dd>
               </div>
             ))}
           </dl>
         )}
-        {f.note && <p>{f.note}</p>}
+        {f.note && (
+          <p>
+            <Ph>{f.note}</Ph>
+          </p>
+        )}
         {f.unsure && (
           <p>
             <Ph>{f.unsure}</Ph>
           </p>
         )}
-        <p className="ip-eq-source">{f.source}</p>
+        <p className="ip-eq-source">
+          <Ph>{f.source}</Ph>
+        </p>
       </div>
     </details>
   );

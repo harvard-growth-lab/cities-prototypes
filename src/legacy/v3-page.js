@@ -4252,7 +4252,7 @@ whenLoaded(() => document.querySelectorAll(".mi-s-place[data-place]").forEach(e 
     let on = ks[0];
     ks.forEach(k => {
       const el = topOf(SECTIONS[k].els[0]);
-      if (el && el.getBoundingClientRect().top <= line) on = k;
+      if (el && el.getClientRects().length && el.getBoundingClientRect().top <= line) on = k;   /* [port] a hidden section is not one the reader is in */
     });
     /* the band that opens part two belongs to part two: under One scroll
        too it counts as part two's first section (2026-10-05, so the bar by

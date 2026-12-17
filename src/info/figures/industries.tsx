@@ -112,8 +112,7 @@ function NaicsLevels({ digits }: { digits: Digits }) {
               <T x={31} y={y + 4.5}>
                 {s.name}
               </T>
-              {/* data-solid: a digit that is read stays solid in the Sketch style, where a hatch would run through it */}
-              <g data-solid="">
+              <g>
                 {[...s.code].map((ch, k) => (
                   <g key={k}>
                     <rect x={CODE_X + k * DIGIT} y={y - 10} width={DIGIT - 1} height={20} rx={2.5} fill={k < n ? C.teal : C.ground} />

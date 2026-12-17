@@ -23,7 +23,8 @@
      the ground pixel by pixel from a rule (what is at this point of it),
      and boxes and pitched roofs standing on it, face by face.
 
-   What a city is and how one is grown is ./city.ts; the frame that puts a
+   What a city is and how one is grown is ./city.ts; a thing drawn as itself
+   (a restaurant, a farm, a toaster) is ./things.ts; the frame that puts a
    grid on the page, under its labels, is ./PixelStage.tsx. */
 
 /** a colour, packed the way a canvas keeps a pixel (red in the low byte); 0 is nothing */
@@ -40,6 +41,15 @@ export const mix = (a: Col, b: Col, t: number): Col => {
 
 /** the page a drawing lies on: what a thing stepped back fades toward */
 export const PAPER = col("#f4f5f3");
+/** How much of its colour a thing stepped back gives up. What lies outside the area a drawing is about goes
+ *  most of the way to grey and part of the way to the paper, so the area itself, in full colour, is what the
+ *  eye finds (the user's call, 2026-12-17: the dense map made "metro/admin areas blend together"). */
+const GREYED = 0.82;
+/** a colour stepped back by `t`: greyed, then paled that far toward the paper */
+export const stepBack = (c: Col, t: number): Col => {
+  const y = Math.round((c & 255) * 0.3 + ((c >>> 8) & 255) * 0.59 + ((c >>> 16) & 255) * 0.11);
+  return mix(mix(c, ((255 << 24) | (y << 16) | (y << 8) | y) >>> 0, GREYED), PAPER, t);
+};
 
 /** every drawing of this kind is this many pixels wide */
 export const PX_W = 864;
@@ -96,14 +106,15 @@ export class Px {
     const i = y * this.w + x;
     if (near < this.near[i]) return;
     this.near[i] = near;
-    this.d[i] = this.back ? mix(c, PAPER, this.back) : c;
+    this.d[i] = this.back ? stepBack(c, this.back) : c;
     if (this.building) this.tall[i] = 1;
   }
   rect(x: number, y: number, w: number, h: number, c: Col, near: number) {
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.put(x + i, y + j, c, near);
   }
-  /** a filled shape through corners, by its pixels' middles, all of it as near the eye as `near` */
-  poly(pts: readonly Pt[], c: Col, near: number) {
+  /** a filled shape through corners, by its pixels' middles, all of it as near the eye as `near` (or each pixel
+   *  as near as a rule says, and in the colour a rule gives it) */
+  poly(pts: readonly Pt[], c: Col | ((x: number, y: number) => Col), near: number | ((x: number, y: number) => number)) {
     const ys = pts.map((p) => p[1]);
     for (let y = Math.max(0, Math.floor(Math.min(...ys))); y <= Math.min(this.h - 1, Math.ceil(Math.max(...ys))); y++) {
       const at = y + 0.5;
@@ -113,8 +124,30 @@ export class Px {
         if (ay <= at !== by <= at) xs.push(ax + ((at - ay) / (by - ay)) * (bx - ax));
       });
       xs.sort((a, b) => a - b);
-      for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.ceil(xs[k] - 0.5); x < Math.ceil(xs[k + 1] - 0.5); x++) this.put(x, y, c, near);
+      for (let k = 0; k + 1 < xs.length; k += 2) for (let x = Math.ceil(xs[k] - 0.5); x < Math.ceil(xs[k + 1] - 0.5); x++) this.put(x, y, typeof c === "number" ? c : c(x, y), typeof near === "number" ? near : near(x, y));
     }
+  }
+  /** a filled oval about (cx, cy), in one colour or by a rule from where in it (each way from -1 to 1) */
+  oval(cx: number, cy: number, rx: number, ry: number, c: Col | ((dx: number, dy: number) => Col), near: number) {
+    for (let y = Math.ceil(cy - ry); y <= cy + ry; y++)
+      for (let x = Math.ceil(cx - rx); x <= cx + rx; x++) {
+        const [dx, dy] = [(x - cx) / (rx + 0.35), (y - cy) / (ry + 0.35)];
+        if (dx * dx + dy * dy <= 1) this.put(x, y, typeof c === "number" ? c : c(dx, dy), near);
+      }
+  }
+  /** a straight run of pixels from one point to another, `wide` thick */
+  line(x0: number, y0: number, x1: number, y1: number, c: Col, near: number, wide = 1) {
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    for (let i = 0; i <= n; i++) this.rect(Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), wide, wide, c, near);
+  }
+  /** another painting laid over this one, its corner at (x, y), whatever is under it; `as` recolours it */
+  lay(from: Sprite, x: number, y: number, as?: (c: Col) => Col) {
+    for (let j = 0; j < from.h; j++)
+      for (let i = 0; i < from.w; i++) {
+        const c = from.d[j * from.w + i];
+        const [X, Y] = [x + i, y + j];
+        if (c && X >= 0 && Y >= 0 && X < this.w && Y < this.h) this.d[Y * this.w + X] = as ? as(c) : c;
+      }
   }
   /** a bitmap standing on (x, y), held by the middle of its foot, as near the eye as `near` */
   stand(s: Sprite, x: number, y: number, near: number) {
@@ -183,6 +216,20 @@ export class Iso {
       /* a point of the top is as near the eye as the ground under it */
       for (let y = far; y <= near; y++) px.put(x, y, look.rim && (y === far || y === near) ? look.rim : paintAt(look.top, x - (xf - wl), near - y, wl + wr, near - far + 1), (y + 0.5 + h + lift - this.oy) / this.th - 0.01);
     }
+  }
+  /** A flat shape lying on the ground, or z pixels over it (a marking on a roof, the deck of a boat), through
+   *  corners given on the ground: in one colour, or by a rule from the point of the ground. Each pixel is as
+   *  near the eye as the ground under it, so what stands on the shape stands in front of it. */
+  flat(px: Px, corners: readonly Pt[], c: Col | ((u: number, v: number) => Col), z = 0) {
+    const where = (x: number, y: number): [number, number] => {
+      const [a, b] = [(x + 0.5 - this.ox) / this.tw, (y + 0.5 + z - this.oy) / this.th];
+      return [(a + b) / 2, (b - a) / 2];
+    };
+    px.poly(
+      corners.map(([u, v]) => this.at(u, v, z)),
+      typeof c === "number" ? c : (x, y) => c(...where(x, y)),
+      (_x, y) => (y + 0.5 + z - this.oy) / this.th + 0.004,
+    );
   }
   /** A pitched roof over such a box, its walls h tall: the ridge runs along the left face (`along` "u") or the
    *  right one ("v"), `rise` pixels above the eaves. The near slope, the gable end, and the far slope where

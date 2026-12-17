@@ -20,9 +20,10 @@
    its industry map is tiled at the 6-digit, 4-digit, 2-digit or sector
    level and opens at 2-digit (treemap.js, DEFAULT_GRAIN), its rankings and
    its measures stay 6-digit, and the city proper's jobs exist by 2-digit
-   sector only (admin-sectors-2023.js, LODES). `tool` is where the two
-   levels say which parts of the tool are drawn at them. Admin area's `why`
-   is a draft of mine, as the other terms' are.
+   sector only (admin-sectors-2023.js, LODES). Until 2026-12-17 a `tool`
+   field on the two levels said which parts of the tool are drawn at them
+   (the "In This Tool" row); the user had it removed that day. Admin area's
+   `why` is a draft of mine, as the other terms' are.
 
    Where the first ten came from (nine of them are left):
 
@@ -83,7 +84,16 @@
 
    `at`, `seen` and `sheet` are kept as the record of where each term comes
    from; the page shows none of them (its "Appears In" and "As Seen In"
-   fields were removed on 2026-12-08, the user's call). */
+   fields were removed on 2026-12-08, the user's call).
+
+   EVERY SHOWN STRING IS A PLACEHOLDER since 2026-12-17 (the user's call:
+   "for all text in glossary, frame the current text with brackets like
+   [placeholder: TEXT HERE]. don't include structural text like headers or
+   section labels"): `def`, `why`, `measure`, `data`, the atlas
+   `note` and the tiers' `def` read "[placeholder: …]" round the words they
+   had, and the page sets them through Ph. So do the graphics' captions
+   (./figures/index.ts) and the formulas' words (./formulas.ts). Names,
+   headings, field labels and link text are not bracketed. */
 
 export const GROUPS = [
   { id: "places", name: "Places and People" },
@@ -111,8 +121,6 @@ export interface Term {
   measure?: string;
   /** what it is read from, and for which years; none: not clear yet (the placeholder stands in) */
   data?: string;
-  /** which parts of the tool are drawn at this level of detail (the two industry levels) */
-  tool?: string;
   /** the sheet's Alternate Label */
   alt?: string;
   /** the sheet's As Seen In (kept as a record; not shown) */
@@ -141,10 +149,10 @@ export const TERMS: Term[] = [
     name: "Metro area",
     group: "places",
     related: ["admin", "peers", "who-peers-admin"],
-    def: "A metropolitan statistical area (MSA) is the functional city: a dense core and the places around it that are tied to it by commuting. It is the closest official shape to a labor market.",
-    why: "A city’s economy does not stop at its limits: workers, customers and employers cross them every day, and the city proper is often a small part of the whole. That is why most measures here are read at the metro scale.",
-    measure: "Drawn county by county: a county joins a metro when commuting ties it to the core.",
-    data: "Office of Management and Budget metro delineations, 2023 (387 US metros), as the Census publishes them. Population: Census Population Estimates, 2024.",
+    def: "[placeholder: A metropolitan statistical area (MSA) is the functional city: a dense core and the places around it that are tied to it by commuting. It is the closest official shape to a labor market.]",
+    why: "[placeholder: A city’s economy does not stop at its limits: workers, customers and employers cross them every day, and the city proper is often a small part of the whole. That is why most measures here are read at the metro scale.]",
+    measure: "[placeholder: Drawn county by county: a county joins a metro when commuting ties it to the core.]",
+    data: "[placeholder: Office of Management and Budget metro delineations, 2023 (387 US metros), as the Census publishes them. Population: Census Population Estimates, 2024.]",
   },
   {
     /* added 2026-12-10. Main's name for the city proper is "the admin" ("Boston Admin", "US admins"); it is a
@@ -154,20 +162,20 @@ export const TERMS: Term[] = [
     group: "places",
     alt: "City proper",
     related: ["msa", "who-peers-admin", "naics2"],
-    def: "The city proper: the area inside a city’s own limits, under one local government. This tool calls it the admin, and reads it beside the metro area it is the core of.",
-    why: "A city’s government acts inside its limits, while its economy runs across the metro. Reading the two side by side shows what the city itself holds and what it shares with the places around it.",
-    measure: "A Census place: an incorporated city or town, by its legal boundary. Unemployment is published only for admins of about 25,000 people or more.",
-    data: "Census Population Estimates, IRS Statistics of Income (pay), Zillow Home Value Index and BLS Local Area Unemployment Statistics, 2024. Jobs and commuting: LODES, 2023, counted by the blocks inside the place.",
+    def: "[placeholder: The city proper: the area inside a city’s own limits, under one local government. This tool calls it the admin, and reads it beside the metro area it is the core of.]",
+    why: "[placeholder: A city’s government acts inside its limits, while its economy runs across the metro. Reading the two side by side shows what the city itself holds and what it shares with the places around it.]",
+    measure: "[placeholder: A Census place: an incorporated city or town, by its legal boundary. Unemployment is published only for admins of about 25,000 people or more.]",
+    data: "[placeholder: Census Population Estimates, IRS Statistics of Income (pay), Zillow Home Value Index and BLS Local Area Unemployment Statistics, 2024. Jobs and commuting: LODES, 2023, counted by the blocks inside the place.]",
   },
   {
     id: "peers",
     name: "Peer metros",
     group: "places",
     related: ["msa", "who-peers-admin"],
-    def: "The metros most like a given one, used as its yardstick. An industry’s weight in a metro is set against its weight in the peers taken together, instead of in the nation.",
-    why: "The nation is a blunt yardstick: most large metros differ from it in the same ways. Against places of similar size and pay, what is distinctive about a city shows, and so does where it trails.",
-    measure: "An industry’s share of the metro’s jobs divided by its share of the peers’ jobs taken together: 1.0× is the same share as the peers, 2.0× twice theirs.",
-    data: "BLS Quarterly Census of Employment and Wages (QCEW): private-sector jobs by industry in the metro and its peers, 2024.",
+    def: "[placeholder: The metros most like a given one, used as its yardstick. An industry’s weight in a metro is set against its weight in the peers taken together, instead of in the nation.]",
+    why: "[placeholder: The nation is a blunt yardstick: most large metros differ from it in the same ways. Against places of similar size and pay, what is distinctive about a city shows, and so does where it trails.]",
+    measure: "[placeholder: An industry’s share of the metro’s jobs divided by its share of the peers’ jobs taken together: 1.0× is the same share as the peers, 2.0× twice theirs.]",
+    data: "[placeholder: BLS Quarterly Census of Employment and Wages (QCEW): private-sector jobs by industry in the metro and its peers, 2024.]",
   },
   {
     /* main's term card "who-peers-admin" (and "who-peers-metro", "doing-peers"); the id is the card's.
@@ -177,9 +185,9 @@ export const TERMS: Term[] = [
     name: "Closest peers",
     group: "places",
     related: ["peers", "msa"],
-    def: "The few places most like a given one on several measures at once. Admins (cities proper) are matched with other admins, and metros with other metros.",
-    measure: "Every measure is standardized across all places, with population on a log scale and counted twice; the closest peers are the places at the shortest distance. Admins: population, density, home value, share of the metro and distance to its core. Metros: population, density, pay and home value.",
-    data: "Census Population Estimates, GHS-POP population density, IRS Statistics of Income (pay) and the Zillow Home Value Index, all as of 2014.",
+    def: "[placeholder: The few places most like a given one on several measures at once. Admins (cities proper) are matched with other admins, and metros with other metros.]",
+    measure: "[placeholder: Every measure is standardized across all places, with population on a log scale and counted twice; the closest peers are the places at the shortest distance. Admins: population, density, home value, share of the metro and distance to its core. Metros: population, density, pay and home value.]",
+    data: "[placeholder: Census Population Estimates, GHS-POP population density, IRS Statistics of Income (pay) and the Zillow Home Value Index, all as of 2014.]",
     at: ["page-doing"],
   },
 
@@ -190,10 +198,9 @@ export const TERMS: Term[] = [
     group: "industries",
     alt: "NAICS sector",
     related: ["naics6", "admin"],
-    def: "The broadest level of the North American Industry Classification System (NAICS): 20 sectors, each named by the first two digits of an industry’s code, such as manufacturing or health care and social assistance.",
-    tool: "The only level at which the city proper’s work can be read: its jobs by sector, who holds them (residents or commuters) and its jobs beside its working residents. The metro’s industry map also opens at this level.",
-    measure: "NAICS gives every employer a six-digit code by what it mainly does; the first two digits are its sector. Three sectors span a range of codes: 31–33 manufacturing, 44–45 retail trade and 48–49 transportation and warehousing.",
-    data: "City proper: LODES, all jobs by sector, 2013 and 2023. Metro: BLS QCEW industries summed to their sectors, 2014 and 2024.",
+    def: "[placeholder: The broadest level of the North American Industry Classification System (NAICS): 20 sectors, each named by the first two digits of an industry’s code, such as manufacturing or health care and social assistance.]",
+    measure: "[placeholder: NAICS gives every employer a six-digit code by what it mainly does; the first two digits are its sector. Three sectors span a range of codes: 31–33 manufacturing, 44–45 retail trade and 48–49 transportation and warehousing.]",
+    data: "[placeholder: City proper: LODES, all jobs by sector, 2013 and 2023. Metro: BLS QCEW industries summed to their sectors, 2014 and 2024.]",
   },
   {
     id: "naics6",
@@ -201,42 +208,41 @@ export const TERMS: Term[] = [
     group: "industries",
     alt: "NAICS industry",
     related: ["naics2", "specialization", "tradability", "complexity"],
-    def: "The finest level of NAICS: about 1,000 detailed industries, each with a full six-digit code, such as boat building or general hospitals.",
-    tool: "The metro only. Specialization, tradability and complexity are scored at this level, and the metro’s rankings list these industries; its industry map can show them or fold them into 4-digit groups, 2-digit sectors or broad sectors. Jobs inside the city proper are not published in this detail.",
-    measure: "Each further digit of the code splits the group above it: sector (2 digits), subsector (3), industry group (4), NAICS industry (5), national industry (6).",
-    data: "BLS QCEW: private-sector jobs by 6-digit NAICS industry, counties summed to metros, 2014 and 2024.",
+    def: "[placeholder: The finest level of NAICS: about 1,000 detailed industries, each with a full six-digit code, such as boat building or general hospitals.]",
+    measure: "[placeholder: Each further digit of the code splits the group above it: sector (2 digits), subsector (3), industry group (4), NAICS industry (5), national industry (6).]",
+    data: "[placeholder: BLS QCEW: private-sector jobs by 6-digit NAICS industry, counties summed to metros, 2014 and 2024.]",
   },
   {
     id: "specialization",
     name: "Specialization",
     group: "industries",
     related: ["peers", "rca"],
-    def: "An industry is a specialization when a metro does more of it than the country does. It says nothing about size: a small industry can be a strong specialization, and a large one entirely ordinary.",
-    why: "Specializations are what is distinctive about a city, not what employs the most people. They point to what it is unusually good at, and to the know-how it can build on next.",
-    measure: "The industry’s share of jobs in the metro divided by its share of jobs nationally: 1.0× is the national rate, 2.0× twice the national share.",
-    data: "BLS QCEW: private-sector jobs by 6-digit NAICS industry, counties summed to metros, 2014 and 2024.",
+    def: "[placeholder: An industry is a specialization when a metro does more of it than the country does. It says nothing about size: a small industry can be a strong specialization, and a large one entirely ordinary.]",
+    why: "[placeholder: Specializations are what is distinctive about a city, not what employs the most people. They point to what it is unusually good at, and to the know-how it can build on next.]",
+    measure: "[placeholder: The industry’s share of jobs in the metro divided by its share of jobs nationally: 1.0× is the national rate, 2.0× twice the national share.]",
+    data: "[placeholder: BLS QCEW: private-sector jobs by 6-digit NAICS industry, counties summed to metros, 2014 and 2024.]",
   },
   {
     id: "tradability",
     name: "Tradability",
     group: "industries",
     related: ["specialization", "complexity"],
-    def: "How much of what an industry makes can be sold to someone outside the metro. Each industry falls in one of three tiers.",
-    why: "What a traded industry earns is new income arriving in the metro, and it can grow past the size of the local market. A local industry grows only as the metro does.",
-    measure: "A score from 0 to 1: the probability that an industry’s output is sold outside its region, inferred from how concentrated its jobs are across metros relative to population. The tiers are cuts at 0.8 and 0.2, so an industry near a cut could fall the other way.",
-    data: "Growth Lab tradable-sector classification (J. Daboin Pacheco), estimated on BLS QCEW jobs by 6-digit industry, 2022–2025.",
+    def: "[placeholder: How much of what an industry makes can be sold to someone outside the metro. Each industry falls in one of three tiers.]",
+    why: "[placeholder: What a traded industry earns is new income arriving in the metro, and it can grow past the size of the local market. A local industry grows only as the metro does.]",
+    measure: "[placeholder: A score from 0 to 1: the probability that an industry’s output is sold outside its region, inferred from how concentrated its jobs are across metros relative to population. The tiers are cuts at 0.8 and 0.2, so an industry near a cut could fall the other way.]",
+    data: "[placeholder: Growth Lab tradable-sector classification (J. Daboin Pacheco), estimated on BLS QCEW jobs by 6-digit industry, 2022–2025.]",
   },
   {
     id: "rca",
     name: "RCA",
     group: "industries",
     related: ["specialization", "complexity"],
-    def: "Revealed Comparative Advantage (RCA) measures whether a city has more than its “fair share” of an industry: a larger share of the country’s jobs in that industry than of all the country’s jobs.",
-    why: "RCA picks out the industries a city is relatively strong in, whatever their size: the ones it does more of than its size alone would explain. Those strengths hold the know-how it can build on next.",
-    measure: "The metro’s share of the country’s jobs in the industry, divided by its share of all the country’s jobs. Above 1, the metro has more than its fair share. It is the same number as Specialization, read the other way round.",
-    data: "BLS QCEW: private-sector jobs by 6-digit NAICS industry, counties summed to metros, 2024.",
+    def: "[placeholder: Revealed Comparative Advantage (RCA) measures whether a city has more than its “fair share” of an industry: a larger share of the country’s jobs in that industry than of all the country’s jobs.]",
+    why: "[placeholder: RCA picks out the industries a city is relatively strong in, whatever their size: the ones it does more of than its size alone would explain. Those strengths hold the know-how it can build on next.]",
+    measure: "[placeholder: The metro’s share of the country’s jobs in the industry, divided by its share of all the country’s jobs. Above 1, the metro has more than its fair share. It is the same number as Specialization, read the other way round.]",
+    data: "[placeholder: BLS QCEW: private-sector jobs by 6-digit NAICS industry, counties summed to metros, 2024.]",
     seen: ["Atlas", "Greenplexity"],
-    atlas: { label: "Product Space", href: `${ATLAS}/explore/productspace`, note: "The same measure for countries, on their exports: each product’s RCA, on the network of related products." },
+    atlas: { label: "Product Space", href: `${ATLAS}/explore/productspace`, note: "[placeholder: The same measure for countries, on their exports: each product’s RCA, on the network of related products.]" },
     sheet: "Revealed Comparative Advantage (RCA) is a measure of whether a country is an exporter of a product, based on the relative advantage or disadvantage it has in the export of a certain good. A country is an effective exporter of a product if it exports more than its “fair share” or a share that is at least equal to the share of total world trade that the product represents (RCA > 1).",
   },
 
@@ -246,11 +252,11 @@ export const TERMS: Term[] = [
     name: "Complexity",
     group: "complexity",
     related: ["coi", "tradability"],
-    def: "The knowledge an industry takes to run. Work that needs many people with many different specialized skills, such as medical devices or research instruments, is complex; work that almost anywhere can do, such as food service or retail, is not.",
-    why: "Complex work is hard to copy. Places that hold it tend to pay more, to weather downturns better and to move more easily into the next complex thing, because the know-how is already there.",
-    measure: "An industry is scored by how few places host it and how capable those places are. A metro’s complexity is the mix of its industries, weighted by how much of each it does; its rank sets it against the other US metros, 1st the most complex.",
-    data: "Growth Lab complexity indices (ECI for metros, PCI for industries), computed within the US from BLS QCEW jobs by 6-digit industry, 2024.",
-    atlas: { label: "Complexity Rankings", href: `${ATLAS}/rankings`, note: "Countries and products ranked by economic complexity." },
+    def: "[placeholder: The knowledge an industry takes to run. Work that needs many people with many different specialized skills, such as medical devices or research instruments, is complex; work that almost anywhere can do, such as food service or retail, is not.]",
+    why: "[placeholder: Complex work is hard to copy. Places that hold it tend to pay more, to weather downturns better and to move more easily into the next complex thing, because the know-how is already there.]",
+    measure: "[placeholder: An industry is scored by how few places host it and how capable those places are. A metro’s complexity is the mix of its industries, weighted by how much of each it does; its rank sets it against the other US metros, 1st the most complex.]",
+    data: "[placeholder: Growth Lab complexity indices (ECI for metros, PCI for industries), computed within the US from BLS QCEW jobs by 6-digit industry, 2024.]",
+    atlas: { label: "Complexity Rankings", href: `${ATLAS}/rankings`, note: "[placeholder: Countries and products ranked by economic complexity.]" },
   },
   {
     id: "coi",
@@ -258,12 +264,12 @@ export const TERMS: Term[] = [
     group: "complexity",
     alt: "COI",
     related: ["complexity", "feasibility"],
-    def: "How many complex industries lie close to what a city already does. A high COI means many nearby, complex industries that rely on capabilities like the ones the city already has.",
-    why: "The outlook says how easy the next step up is. With many complex industries close to what it already does, a city can diversify by building on what it has; with few, each step is a longer jump.",
-    measure: "The sum, over the industries a metro does not yet have (a specialization under 1.0×), of each one’s complexity weighted by how close it lies to what the metro already does.",
-    data: "The reference tool’s outlook index for 387 US metros, built on BLS QCEW jobs by industry, 2004–2024.",
+    def: "[placeholder: How many complex industries lie close to what a city already does. A high COI means many nearby, complex industries that rely on capabilities like the ones the city already has.]",
+    why: "[placeholder: The outlook says how easy the next step up is. With many complex industries close to what it already does, a city can diversify by building on what it has; with few, each step is a longer jump.]",
+    measure: "[placeholder: The sum, over the industries a metro does not yet have (a specialization under 1.0×), of each one’s complexity weighted by how close it lies to what the metro already does.]",
+    data: "[placeholder: The reference tool’s outlook index for 387 US metros, built on BLS QCEW jobs by industry, 2004–2024.]",
     seen: ["Atlas"],
-    atlas: { label: "Country Profile: Strategic Approach", href: `${ATLAS}/countries/840/strategic-approach`, note: "The United States by its complexity and how well connected it is to new opportunities; any country can be chosen." },
+    atlas: { label: "Country Profile: Strategic Approach", href: `${ATLAS}/countries/840/strategic-approach`, note: "[placeholder: The United States by its complexity and how well connected it is to new opportunities; any country can be chosen.]" },
     sheet: "A measure of how many complex products are near a country’s current set of productive capabilities. A high COI reflects an abundance of nearby, complex products that rely on capabilities similar to a country's existing production.",
   },
   {
@@ -271,10 +277,10 @@ export const TERMS: Term[] = [
     name: "Feasibility",
     group: "complexity",
     related: ["coi", "complexity"],
-    def: "The share of the capabilities, skills and know-how a new industry needs that a city already has.",
-    why: "It separates the realistic bets from the long shots: a city grows a new industry most easily where most of what it takes is already in place.",
+    def: "[placeholder: The share of the capabilities, skills and know-how a new industry needs that a city already has.]",
+    why: "[placeholder: It separates the realistic bets from the long shots: a city grows a new industry most easily where most of what it takes is already in place.]",
     seen: ["Country Dashboards", "Greenplexity"],
-    atlas: { label: "Feasibility Chart", href: `${ATLAS}/explore/feasibility`, note: "Products by their complexity and a country’s ability to diversify into them." },
+    atlas: { label: "Feasibility Chart", href: `${ATLAS}/explore/feasibility`, note: "[placeholder: Products by their complexity and a country’s ability to diversify into them.]" },
     sheet: "Measures the share of capabilities, skills, and know-how present in a location that is necessary to jumpstart a specific activity",
   },
 ];
@@ -282,9 +288,9 @@ export const TERMS: Term[] = [
 /** Tradability's three tiers, in main's colours and (shortened, and of a metro in general) main's words:
  *  the key under the definition */
 export const TIERS = [
-  { name: "Traded", color: "#255862", def: "sells most of its output outside the metro" },
-  { name: "Partly traded", color: "#59838c", def: "sells some outside and some to the people in the metro" },
-  { name: "Local", color: "#b9ccd0", def: "serves the people in the metro; the customer has to be there" },
+  { name: "Traded", color: "#255862", def: "[placeholder: sells most of its output outside the metro]" },
+  { name: "Partly traded", color: "#59838c", def: "[placeholder: sells some outside and some to the people in the metro]" },
+  { name: "Local", color: "#b9ccd0", def: "[placeholder: serves the people in the metro; the customer has to be there]" },
 ] as const;
 
 /** the card's two sections, each under its heading and pictogram: what the term is, and why it matters */
@@ -294,7 +300,7 @@ export const WHY = "Why It Matters to a City";
 /** what stands in for an unwritten field */
 export const PLACEHOLDER = {
   measure: "[placeholder: how it is measured, and from what]",
-  data: "[dataset, years]",
+  data: "[placeholder: dataset, years]",
 };
 
 /** A to Z by name, an opening "The" set aside */

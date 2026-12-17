@@ -1,11 +1,11 @@
 /* ====================================================================
    The section study: Constraints Diagnosis told as an OVERVIEW of the
-   diagnostic tree (Dec 2026, after part 4 of the reference tool), in three
-   tellings (src/components/pages/OpenDiagnosis.tsx), and the pill that
+   diagnostic tree (Dec 2026, after part 4 of the reference tool), as
+   Guided Tests (src/components/pages/OpenDiagnosis.tsx), and the pill that
    switches the whole section (src/components/SectionVariantSwitch.tsx).
-   Dressed like the rest of City Constraints: the faint tint on the page,
-   the text bare on it, every figure in a white card with a 10px radius, a
-   hairline between a head and what follows it.
+   Dressed like the rest of City Constraints: the text bare on the page,
+   every figure in a white card with a 10px radius, and the tree in the
+   original tree's hand.
    ==================================================================== */
 
 /* ---------- the pill ----------
@@ -130,13 +130,12 @@
   }
 }
 
-/* ---------- the pages ---------- */
+/* ---------- the section ---------- */
 /* the tree's two readings: a test that reads as a constraint, and one that
    does not (the reference's own red and green) */
 .od {
   --od-bad: #a93a17;
   --od-good: #1f5a23;
-  --od-line: #aab6ba;
 }
 .od .is-bad {
   color: var(--od-bad);
@@ -147,849 +146,31 @@
 .od .is-neutral {
   color: var(--ink-soft);
 }
-/* the figure sections' measure, as the analysis and the sandbox take it */
-.tool-body .page.od-page {
-  max-width: min(
-    var(--grid-max, 1360px),
-    calc(100vw - 2 * var(--frame-pad, 40px))
-  );
-  padding-top: 28px;
-  padding-bottom: 28px;
-}
 /* a jump (the tabs, a switch of variant) lands under the tab bar, not
    behind it */
-.od .od-page,
-.od .od-scrolly,
-.od .od-anchor {
+.od .od-scrolly {
   scroll-margin-top: var(--chrome-h, 67px);
 }
-.tool-body .od > .page.od-page:first-child {
-  padding-top: 52px;
-}
-.tool-body .od > .page.od-page:last-child {
-  padding-bottom: 88px;
-}
-/* the section's title: the analysis's own heavy cut */
-.od-head h2 {
-  font-size: clamp(28px, 1.45rem + 1vw, 36px);
-  line-height: 1.1;
-  font-weight: 700;
-  letter-spacing: -0.5px;
-}
-.od-block-head {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin: 24px 0 16px;
-  padding-top: 18px;
-  border-top: 1px solid var(--border);
-}
-.od-page:not(:first-child) > .od-block-head:first-child {
-  margin-top: 0;
-}
-.od-block-head h3 {
-  margin: 0;
-  font-size: 24px;
-  line-height: 30px;
-  font-weight: 700;
-  letter-spacing: -0.2px;
-  color: var(--ink);
-}
-.od-count {
-  font-size: 14px;
-  color: var(--ink-soft);
-}
-.od-sub {
-  margin: -4px 0 18px;
-}
-/* a small label over a group: Title Case, never capitals */
-.od-k {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0 0 8px;
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-.od-k span {
-  font-weight: 500;
-}
-.od-link {
-  padding: 0;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--teal);
-  background: none;
-  border: 0;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.od-next {
-  margin-top: 20px;
-  padding: 10px 16px;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  color: #fff;
-  background: var(--teal);
-  border: 0;
-  border-radius: 8px;
-  cursor: pointer;
-}
-.od-next:hover {
-  background: #1d4b54;
-}
-/* the way out to the module tool */
-.od-out {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  margin-top: 14px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--teal);
-  text-decoration: none;
-}
-.od-out:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-/* an open node's way on: back at the left, on at the right */
-.od-nav {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
-.od-nav .od-next {
-  margin: 0 0 0 auto;
-}
-.od-nav-back {
-  padding: 8px 2px;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--teal);
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.od-nav-back:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+/* Guided Tests ends the page at its last step (the user's call,
+   2026-12-17): while it is on, none of main's page follows it, neither
+   Constraints Diagnosis's close nor Levers for Change and its close, and
+   every way to Levers goes with them (the top bar's tab, the folded menu's
+   row, the pager's stop and card, the landing's jump buttons, the journey
+   panel), so none leads to a section that is not there. 3 and 4 are the
+   two sections' places in main's sectionDefs. The Original Tree Framework
+   keeps them all. (main's section tracker skips a hidden section: a port
+   patch, scripts/v3/port.mjs.) */
+html[data-constraints="guided"] :is(#seal-3, #page-levers, #seal-4),
+html[data-constraints="guided"] .sn-tab[data-label="Levers for Change"],
+html[data-constraints="guided"] :is(.sn-mitem, .pgc)[data-go="4"],
+html[data-constraints="guided"] .pgr-stop[title="Levers for Change"],
+html[data-constraints="guided"] .pgr-seg:has(+ .pgr-stop[title="Levers for Change"]),
+html[data-constraints="guided"] button[onclick="enterTool('page-levers')"],
+html[data-constraints="guided"] .sec[data-sec="page-levers"] {
+  display: none !important;
 }
 
-/* ---------- whether the tests suggest a module ---------- */
-.od-chip {
-  flex: none;
-  display: inline-block;
-  padding: 2px 10px;
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 600;
-  color: var(--ink-soft);
-  background: var(--ground, #f9fafb);
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  white-space: nowrap;
-}
-.od-chip.look {
-  color: #fff;
-  background: var(--teal);
-  border-color: var(--teal);
-}
-.od-wait {
-  flex: none;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink-soft);
-}
-
-/* ---------- a module in a line or two ---------- */
-.od-verdicts {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-  font-size: 14.5px;
-  line-height: 21px;
-  font-weight: 600;
-}
-.od-verdicts li {
-  position: relative;
-  padding-left: 17px;
-}
-.od-verdicts li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 6.5px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-/* ---------- the tests a module is read from ---------- */
-.od-signals {
-  margin-top: 14px;
-}
-.od-signals ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.od-sig-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 132px;
-  align-items: center;
-  column-gap: 18px;
-  padding: 8px 0;
-  border-top: 1px solid var(--border);
-}
-.od-sig-txt {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.od-sig-txt b {
-  font-size: 14.5px;
-  line-height: 20px;
-  font-weight: 600;
-  color: var(--ink);
-}
-.od-sig-read {
-  font-size: 13.5px;
-  line-height: 19px;
-  color: var(--ink-soft);
-}
-/* the tests under a test: publications and patents under innovation */
-.od-sig-kids {
-  margin-left: 18px !important;
-}
-.od-sig-kids .od-sig-txt b {
-  font-size: 13.5px;
-  font-weight: 500;
-}
-.od-meter {
-  display: block;
-  width: 132px;
-  height: 20px;
-}
-.od-meter-track {
-  stroke: var(--border-strong);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-}
-.od-meter-ref {
-  stroke: var(--ink-soft);
-  stroke-width: 1.2;
-}
-/* where there is the width: a table, the name, the mark, the reading. The
-   list measures itself, and folds where it is narrow (below) */
-.od-signals--wide {
-  container-type: inline-size;
-}
-.od-signals--wide .od-sig-row {
-  grid-template-columns: minmax(150px, 0.8fr) 220px minmax(0, 1.6fr);
-  column-gap: 26px;
-  padding: 12px 0;
-}
-.od-signals--wide .od-sig-txt {
-  display: contents;
-}
-.od-signals--wide .od-sig-txt b {
-  grid-column: 1;
-  grid-row: 1;
-  font-size: 15.5px;
-  line-height: 21px;
-}
-.od-signals--wide .od-meter {
-  grid-column: 2;
-  grid-row: 1;
-  width: 220px;
-}
-.od-signals--wide .od-sig-read {
-  grid-column: 3;
-  grid-row: 1;
-  font-size: 14.5px;
-  line-height: 21px;
-}
-.od-signals--wide .od-sig-kids {
-  margin-left: 0 !important;
-}
-.od-signals--wide .od-sig-kids .od-sig-txt b {
-  padding-left: 18px;
-  font-size: 14.5px;
-}
-@container (max-width: 600px) {
-  /* back to the name over its reading, the mark beside them */
-  .od-signals--wide .od-sig-row {
-    grid-template-columns: minmax(0, 1fr) 150px;
-    column-gap: 18px;
-    padding: 8px 0;
-  }
-  .od-signals--wide .od-sig-txt {
-    display: flex;
-  }
-  .od-signals--wide .od-sig-txt b,
-  .od-signals--wide .od-sig-read {
-    grid-column: auto;
-    grid-row: auto;
-  }
-  .od-signals--wide .od-sig-txt b {
-    font-size: 14.5px;
-    line-height: 20px;
-  }
-  .od-signals--wide .od-sig-read {
-    font-size: 13.5px;
-    line-height: 19px;
-  }
-  .od-signals--wide .od-meter {
-    grid-column: 2;
-    width: 150px;
-  }
-  .od-signals--wide .od-sig-kids {
-    margin-left: 18px !important;
-  }
-  .od-signals--wide .od-sig-kids .od-sig-txt b {
-    padding-left: 0;
-    font-size: 13.5px;
-  }
-}
-@container (max-width: 400px) {
-  /* and the mark under the words */
-  .od-signals--wide .od-sig-row {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 6px;
-    padding: 9px 0;
-  }
-  .od-signals--wide .od-meter {
-    grid-column: 1;
-    grid-row: auto;
-    width: min(100%, 220px);
-  }
-}
-
-/* ---------- the first question: the plane and its five measures ---------- */
-.od-rootfig-box {
-  container-type: inline-size;
-  margin-top: 16px;
-}
-.od-rootfig {
-  display: grid;
-  grid-template-columns: minmax(0, 2.3fr) minmax(210px, 1fr);
-  align-items: center;
-  gap: 28px;
-}
-.od-rootfig-plane {
-  min-width: 0;
-  max-width: 680px;
-}
-@container (max-width: 600px) {
-  .od-rootfig {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    gap: 14px;
-  }
-  .od-rootfig-plane {
-    justify-self: center;
-    width: 100%;
-  }
-  .od-measure-cols {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-.od-measure-cols {
-  display: grid;
-  gap: 10px;
-}
-.od-measure-col {
-  padding: 11px 14px 12px;
-  background: #fcfdfd;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-.od-measure-k {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.od-measure-k svg {
-  flex: none;
-  width: 17px;
-  height: 17px;
-  color: var(--teal);
-}
-.od-measure-k b {
-  margin-left: auto;
-  font-size: 20px;
-  line-height: 22px;
-}
-.od-measure-col ul {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-  font-size: 13.5px;
-  line-height: 19px;
-  color: var(--ink);
-}
-.od-measure-col li {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-}
-.od-measure-col li.none {
-  color: var(--ink-soft);
-}
-.od-measure-col li i {
-  font-style: normal;
-  font-size: 13px;
-  color: var(--ink-soft);
-  white-space: nowrap;
-}
-.od-result {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 16px 0 0;
-}
-.od-result b {
-  font-size: 22px;
-  line-height: 1.2;
-  font-weight: 700;
-  letter-spacing: -0.2px;
-}
-.od-result b.is-neutral {
-  color: var(--ink);
-}
-.od-result span {
-  font-size: 14.5px;
-  line-height: 21px;
-  color: var(--ink-soft);
-}
-/* a question, in the tree's own words */
-.od-q {
-  margin: 0 0 12px;
-  font-size: 17px;
-  line-height: 25px;
-  font-weight: 500;
-  color: var(--ink);
-}
-/* the branch a module hangs from */
-.od-crumb {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0 0 6px;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  color: var(--teal);
-}
-.od-crumb svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
-}
-.od-covers {
-  margin: 0;
-}
-
-/* ---------- two small marks ---------- */
-/* which way a module's tests fall, beside its name in a list */
-.od-tm-dot {
-  flex: none;
-  margin-left: auto;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: currentColor;
-}
-/* the side the first question points to */
-.od-pointed {
-  flex: none;
-  margin-left: auto;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--teal);
-  box-shadow: 0 0 0 3px var(--teal-tint-deep);
-}
-
-/* ---------- the whole tree, with its summary ---------- */
-.od-tree {
-  --tr-gap: 32px;
-  --tr-drop: 24px;
-  --tr-w: 1.5px;
-}
-.od-tree-top {
-  display: flex;
-  justify-content: center;
-}
-.od-root {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 600px;
-  padding: 18px 24px 20px;
-  text-align: center;
-  background: #fff;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  scroll-margin: calc(var(--chrome-h, 67px) + 20px) 0 24px;
-}
-.od-root h4 {
-  margin: 0;
-  font-size: 19px;
-  line-height: 26px;
-  font-weight: 600;
-  color: var(--ink);
-}
-.od-root-result {
-  margin: 6px 0 0;
-  font-size: 28px;
-  line-height: 1.15;
-  font-weight: 700;
-  letter-spacing: -0.3px;
-}
-.od-root-result.is-neutral {
-  color: var(--ink-soft);
-}
-.od-root-reason {
-  margin: 4px 0 0;
-  font-size: 14.5px;
-  line-height: 21px;
-  color: var(--ink-soft);
-}
-.od-root .od-out {
-  margin-top: 10px;
-}
-.od-root--todo {
-  border-style: dashed;
-}
-/* open: the card takes the tree's width, the words beside the plane and
-   its measures, so the branches still show under it */
-.od-root--now {
-  max-width: none;
-  display: grid;
-  grid-template-columns: minmax(250px, 0.85fr) minmax(0, 2.2fr);
-  align-items: center;
-  gap: 36px;
-  padding: 20px 26px 22px;
-  text-align: left;
-  border-color: var(--teal);
-  box-shadow: 0 0 0 1px var(--teal), var(--shadow-md);
-}
-.od-root--now h4 {
-  font-size: 22px;
-  line-height: 29px;
-  margin-bottom: 10px;
-}
-.od-root--now .od-rootfig-box {
-  margin-top: 0;
-}
-.od-reopen {
-  display: block;
-  width: 100%;
-  padding: 0;
-  font: inherit;
-  text-align: inherit;
-  color: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.od-reopen:hover h4 {
-  color: var(--teal);
-}
-.od-tree-branches {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--tr-gap);
-  align-items: start;
-  margin-top: var(--tr-drop);
-  padding-top: var(--tr-drop);
-}
-/* the stem down from the first question, and the bar across the branches */
-.od-tree-branches::before {
-  content: "";
-  position: absolute;
-  top: calc(-1 * var(--tr-drop));
-  left: calc(50% - var(--tr-w) / 2);
-  width: var(--tr-w);
-  height: var(--tr-drop);
-  background: var(--od-line);
-}
-.od-tree-branches::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: calc(25% - var(--tr-gap) / 4);
-  right: calc(25% - var(--tr-gap) / 4);
-  height: var(--tr-w);
-  background: var(--od-line);
-}
-.od-branch {
-  position: relative;
-  min-width: 0;
-}
-.od-branch-card {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  background: #fff;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-}
-.od-branch-card::before {
-  content: "";
-  position: absolute;
-  top: calc(-1 * var(--tr-drop) - 1px);
-  left: calc(50% - var(--tr-w) / 2);
-  width: var(--tr-w);
-  height: var(--tr-drop);
-  background: var(--od-line);
-}
-.od-branch-card.pointed {
-  border-color: var(--teal);
-}
-.od-branch-ico svg {
-  display: block;
-  width: 22px;
-  height: 22px;
-  color: var(--teal);
-}
-.od-branch-card h3 {
-  margin: 0;
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.od-branch-card p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--ink-soft);
-}
-.od-pointed-k {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  margin-left: auto;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--teal);
-  text-align: right;
-}
-.od-pointed-k .od-pointed {
-  margin-left: 0;
-}
-/* the modules hang from a rail down the branch's left */
-.od-leaves {
-  position: relative;
-  list-style: none;
-  margin: 0 0 0 22px;
-  padding: 14px 0 0 30px;
-}
-.od-leaves > li {
-  position: relative;
-}
-.od-leaves > li:not(:last-child) {
-  padding-bottom: 14px;
-}
-.od-leaves > li::before {
-  content: "";
-  position: absolute;
-  left: -30px;
-  top: -14px;
-  width: var(--tr-w);
-  height: calc(14px + 27px);
-  background: var(--od-line);
-}
-.od-leaves > li:not(:last-child)::before {
-  height: calc(100% + 14px);
-}
-.od-leaves > li::after {
-  content: "";
-  position: absolute;
-  left: -30px;
-  top: 26px;
-  width: 30px;
-  height: var(--tr-w);
-  background: var(--od-line);
-}
-.od-other-toggle {
-  margin-top: 9px;
-  padding: 6px 12px;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink-soft);
-  background: none;
-  border: 1px dashed var(--border-strong);
-  border-radius: 8px;
-  cursor: pointer;
-}
-.od-other-toggle:hover {
-  color: var(--teal);
-  border-color: var(--teal);
-}
-.od-other-toggle + .od-mod {
-  margin-top: 12px;
-}
-/* a module on the tree */
-.od-mod {
-  padding: 14px 18px 16px;
-  background: #fff;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  scroll-margin: calc(var(--chrome-h, 67px) + 20px) 0 24px;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
-}
-/* a test reads as a constraint: the reference's darker edge */
-.od-mod.flagged {
-  border-color: var(--teal);
-}
-.od-mod--todo {
-  background: none;
-  border-style: dashed;
-}
-.od-mod--todo .od-mod-q,
-.od-mod--todo .od-mod-ico {
-  opacity: 0.6;
-}
-.od-mod--now {
-  border-color: var(--teal);
-  box-shadow: 0 0 0 1px var(--teal), var(--shadow-md);
-}
-.od-mod-h {
-  margin: 0;
-  font: inherit;
-}
-.od-mod-head {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0;
-  font: inherit;
-  text-align: left;
-  color: var(--ink);
-  background: none;
-  border: 0;
-}
-button.od-mod-head {
-  cursor: pointer;
-}
-button.od-mod-head:hover .od-mod-title {
-  color: var(--teal);
-}
-.od-mod-ico {
-  flex: none;
-}
-.od-mod-ico svg {
-  display: block;
-  width: 20px;
-  height: 20px;
-  color: var(--teal);
-}
-.od-mod-title {
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: 700;
-}
-.od-mod-head .od-chip,
-.od-mod-head .od-wait {
-  margin-left: auto;
-}
-.od-mod-q {
-  margin: 6px 0 0;
-  font-size: 14.5px;
-  line-height: 21px;
-  color: var(--ink-soft);
-}
-.od-mod--now .od-mod-q {
-  margin-bottom: 12px;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 500;
-  color: var(--ink);
-}
-.od-legend {
-  margin: 22px 0 0;
-  font-size: 13.5px;
-  line-height: 20px;
-  color: var(--ink-soft);
-}
-.od-legend .is-bad,
-.od-legend .is-good {
-  font-weight: 700;
-}
-
-/* ---------- the way out: the modules, in the order they are suggested ---------- */
-.od-outs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px 48px;
-}
-.od-outs-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.od-outchip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 700;
-  color: var(--teal);
-  text-decoration: none;
-  background: #fff;
-  border: 1px solid var(--border-strong);
-  border-radius: 9px;
-}
-.od-outchip svg {
-  width: 18px;
-  height: 18px;
-}
-.od-outchip.look {
-  color: #fff;
-  background: var(--teal);
-  border-color: var(--teal);
-}
-.od-outchip:hover {
-  box-shadow: var(--shadow-sm);
-  border-color: var(--teal);
-}
-.od-outs-none {
-  font-size: 14px;
-  color: var(--ink-soft);
-}
-
-/* ---------- guided: the scrolly ----------
+/* ---------- the scrolly ----------
    The walk's grammar: a 392px column of v3's .ct-step blocks on the left,
    the stage pinned on the right in one white card. The stage is the tree;
    a test's chart sits in the column, under the step's words. */
@@ -1039,8 +220,18 @@ button.od-mod-head:hover .od-mod-title {
   padding: 20px 0;
 }
 
-/* ---------- the stage: the tree, and the view onto it ---------- */
+/* ---------- the stage: the tree, and the view onto it ----------
+   The tree is drawn in the original tree's hand (figures.css, .nv-card and
+   .nv-edge): a white card on a thin border, 2.2px where it is the one being
+   read; the first question's card dashed; the lines at three quarters of
+   the border's strength, 1.7px, drop, bus, drop. But all in ONE grey
+   (--od-tree, the original's question-card grey), not the original's teal
+   and rust for its two sides (the user's call, 2026-12-17: those sat too
+   near the flags' green and red), so the flags alone carry colour. The
+   border is 1px, not the original's 1.3: a browser draws a border on whole
+   device pixels, so 1.3px is drawn as 1px anyway. */
 .od-treestage {
+  --od-tree: #8a867e;
   position: relative;
   height: 100%;
   box-sizing: border-box;
@@ -1069,14 +260,24 @@ button.od-mod-head:hover .od-mod-title {
 /* a line draws itself from the parent down (its length is set to 1) */
 .od-edge {
   fill: none;
-  stroke: var(--od-line);
-  stroke-width: 1.5;
+  stroke: color-mix(in srgb, var(--od-tree) 75%, #fff);
+  stroke-width: 1.7;
+  stroke-linecap: round;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  transition: stroke-dashoffset 0.55s ease;
+  transition:
+    stroke-dashoffset 0.55s ease,
+    opacity 0.3s ease;
+}
+/* an undrawn line leaves no cap behind at its start */
+.od-edge:not(.on) {
+  stroke-linecap: butt;
 }
 .od-edge.on {
   stroke-dashoffset: 0;
+}
+.od-edge.dim {
+  opacity: 0.42;
 }
 .od-n {
   position: absolute;
@@ -1088,35 +289,54 @@ button.od-mod-head:hover .od-mod-title {
   color: var(--ink);
   text-decoration: none;
   background: #fff;
-  border: 1px solid var(--border-strong);
-  border-radius: 9px;
+  border: 1px solid var(--od-tree);
+  border-radius: 6px;
   opacity: 0;
   transform: translateY(-8px) scale(0.96);
   pointer-events: none;
-  transition: opacity 0.4s ease, transform 0.4s ease, border-color 0.3s ease,
-    box-shadow 0.3s ease, background 0.3s ease;
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease,
+    box-shadow 0.3s ease,
+    background 0.3s ease;
 }
 /* a node grows once its line has reached it */
 .od-n.on {
   opacity: 1;
   transform: none;
-  transition-delay: 0.3s, 0.3s, 0s, 0s, 0s;
+  transition-delay: 0.3s, 0.3s, 0s, 0s;
 }
 .od-n.on.dim {
   opacity: 0.42;
 }
-/* the node the step is about: lit after the tree has settled */
+/* the node the step is about: the original's lit card (2.2px in all),
+   after the tree has settled */
 .od-n.hot {
-  background: var(--teal-tint);
-  border-color: var(--teal);
-  box-shadow: 0 0 0 2px var(--teal);
-  transition-delay: 0.3s, 0.3s, 0.45s, 0.45s, 0.45s;
+  background: color-mix(in srgb, var(--od-tree) 7%, #fff);
+  box-shadow: inset 0 0 0 1.2px var(--od-tree);
+  transition-delay: 0.3s, 0.3s, 0.45s, 0.45s;
 }
+/* the first question: dashed, in the original's grey, its outline drawn to
+   the card's size (OpenDiagnosis.tsx) */
 .od-n--root {
   justify-content: center;
   padding: 0 18px;
   text-align: center;
-  border-top: 3px solid var(--teal);
+  border-color: transparent;
+}
+.od-n-box {
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  overflow: visible;
+  pointer-events: none;
+}
+.od-n-box rect {
+  fill: none;
+  stroke: var(--od-tree);
+  stroke-width: 1;
+  stroke-opacity: 0.85;
+  stroke-dasharray: 5 4;
 }
 .od-n--root b {
   font-size: 16px;
@@ -1137,11 +357,6 @@ button.od-mod-head:hover .od-mod-title {
   line-height: 20px;
   font-weight: 700;
 }
-.od-n--test,
-.od-n--sub {
-  border-color: var(--border);
-  border-radius: 8px;
-}
 .od-n--test b,
 .od-n--sub b {
   font-size: 13px;
@@ -1158,7 +373,7 @@ button.od-mod-head:hover .od-mod-title {
   display: block;
   width: 19px;
   height: 19px;
-  color: var(--teal);
+  color: var(--od-tree);
 }
 .od-n--branch .od-n-ico svg {
   width: 22px;
@@ -1198,7 +413,9 @@ button.od-mod-head:hover .od-mod-title {
   opacity: 0;
   transform: scale(0.4);
   transform-origin: 20% 100%;
-  transition: opacity 0.3s ease 0.5s, transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) 0.5s;
+  transition:
+    opacity 0.3s ease 0.5s,
+    transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) 0.5s;
 }
 .od-n-flag.on,
 .od-n-tally.on {
@@ -1219,15 +436,16 @@ button.od-mod-head:hover .od-mod-title {
 .od-n-tally .od-flag {
   vertical-align: 0;
 }
-/* the whole tree: a node that opens in the module tool */
+/* the whole tree: a node that opens in the module tool, lit as the one
+   being read is */
 .od-treestage.is-end .od-n[href] {
   pointer-events: auto;
   cursor: pointer;
 }
 .od-treestage.is-end .od-n[href]:hover,
 .od-treestage.is-end .od-n[href]:focus-visible {
-  background: var(--teal-tint);
-  border-color: var(--teal);
+  background: color-mix(in srgb, var(--od-tree) 7%, #fff);
+  box-shadow: inset 0 0 0 1.2px var(--od-tree);
   outline: none;
 }
 .od-treestage.is-end .od-n[href]:hover b {
@@ -1433,6 +651,12 @@ button.od-mod-head:hover .od-mod-title {
   color: var(--ink-soft);
   white-space: nowrap;
 }
+/* a test's reading, after its flag */
+.od-sig-read {
+  font-size: 13.5px;
+  line-height: 19px;
+  color: var(--ink-soft);
+}
 @media (prefers-reduced-motion: reduce) {
   .od-world.ready,
   .od-edge,
@@ -1445,229 +669,11 @@ button.od-mod-head:hover .od-mod-title {
   }
 }
 
-/* ---------- unfold: the guide's bar over the tree ---------- */
-.od-guidebar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-  margin: 22px 0 26px;
-  padding: 12px 0;
-  border-block: 1px solid var(--border);
-}
-.od-dots {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  gap: 6px;
-}
-.od-dots button {
-  display: block;
-  width: 34px;
-  height: 8px;
-  padding: 0;
-  background: var(--border-strong);
-  border: 0;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-/* a taller target than the bar it draws */
-.od-dots button::before {
-  content: "";
-  display: block;
-  height: 28px;
-  margin-top: -10px;
-}
-.od-dots button.done {
-  background: var(--teal-soft);
-}
-.od-dots button.now {
-  background: var(--teal);
-}
-.od-guidebar-k {
-  font-size: 14.5px;
-  color: var(--ink-soft);
-}
-.od-guidebar-k b {
-  margin-left: 6px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.od-guidebar-k b:first-child {
-  margin-left: 0;
-}
-.od-guidebar .od-link {
-  margin-left: auto;
-}
-
-/* ---------- briefs: the list of them beside the one being read ---------- */
-.od-xbody {
-  display: grid;
-  grid-template-columns: 330px minmax(0, 1fr);
-  gap: 56px;
-  align-items: start;
-  margin-top: 26px;
-}
-.od-xlist {
-  position: sticky;
-  top: calc(var(--chrome-h, 67px) + 20px);
-  max-height: calc(100dvh - var(--chrome-h, 67px) - 40px);
-  overflow: auto;
-}
-.od-xlist ul {
-  list-style: none;
-  margin: 0 0 18px;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.od-xrow {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 16px 22px minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 10px;
-  padding: 9px 12px 9px 8px;
-  font: inherit;
-  text-align: left;
-  color: var(--ink);
-  background: none;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-.od-xrow:hover {
-  background: #fff;
-  border-color: var(--border);
-}
-.od-xrow.on {
-  background: #fff;
-  border-color: var(--teal);
-  box-shadow: var(--shadow-sm);
-}
-.od-xrow-n {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-soft);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.od-xrow-txt {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.od-xrow-txt b {
-  font-size: 15.5px;
-  line-height: 20px;
-  font-weight: 700;
-}
-.od-xrow-txt span,
-.od-xrow-seen {
-  font-size: 13px;
-  line-height: 17px;
-  color: var(--ink-soft);
-}
-.od-xmain {
-  min-width: 0;
-  scroll-margin-top: calc(var(--chrome-h, 67px) + 20px);
-}
-.od-brief {
-  padding: 22px 28px 24px;
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-.od-brief-head {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--border);
-}
-.od-brief-title {
-  min-width: 0;
-}
-.od-brief-title .od-crumb {
-  margin-bottom: 2px;
-}
-.od-brief-head h3 {
-  margin: 0;
-  font-size: 26px;
-  line-height: 32px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
-  color: var(--ink);
-}
-.od-brief-head .od-chip {
-  margin-left: auto;
-}
-.od-brief > .od-q,
-.od-brief > .od-covers {
-  max-width: 720px;
-}
-/* where the brief sits on the tree */
-.od-locator {
-  flex: none;
-  width: 76px;
-  height: 46px;
-}
-.od-locator line {
-  stroke: var(--border-strong);
-  stroke-width: 1.3;
-}
-.od-locator line.on {
-  stroke: var(--teal);
-  stroke-width: 1.6;
-}
-.od-locator circle {
-  fill: #fff;
-  stroke: var(--border-strong);
-  stroke-width: 1.3;
-}
-.od-locator circle.via {
-  stroke: var(--teal);
-}
-.od-locator circle.at {
-  fill: var(--teal);
-  stroke: var(--teal);
-}
-
 /* ---------- a small laptop: the text gives the stage some of its width ---------- */
 @media (max-width: 1180px) {
   .od-scrolly {
     grid-template-columns: 330px minmax(0, 1fr);
     gap: 36px;
-  }
-  .od-xbody {
-    grid-template-columns: 280px minmax(0, 1fr);
-    gap: 32px;
-  }
-  /* the open first question, stacked: its words, the plane and the
-     measures, the result, then the way on */
-  .od-root--now {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-  }
-  .od-root--now .od-root-say {
-    display: contents;
-  }
-  .od-root--now .od-rootfig-box {
-    order: 1;
-    margin-top: 16px;
-  }
-  .od-root--now .od-result {
-    order: 2;
-  }
-  .od-root--now .od-nav {
-    order: 3;
   }
 }
 
@@ -1707,42 +713,6 @@ button.od-mod-head:hover .od-mod-title {
     right: 8px;
     bottom: 6px;
   }
-  .od-root--now {
-    padding: 16px 16px 18px;
-  }
-  /* the tree in one column: the branches one under the other, each under
-     the stem from the first question */
-  .od-tree-branches {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-  }
-  .od-tree-branches::after,
-  .od-branch:first-child .od-branch-card::before {
-    display: none;
-  }
-  .od-leaves {
-    margin-left: 12px;
-    padding-left: 22px;
-  }
-  .od-leaves > li::before,
-  .od-leaves > li::after {
-    left: -22px;
-  }
-  .od-leaves > li::after {
-    width: 22px;
-  }
-  .od-xbody {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-  }
-  .od-xlist {
-    position: static;
-    max-height: none;
-    overflow: visible;
-  }
-  .od-brief {
-    padding: 18px 18px 20px;
-  }
 }
 @media (max-width: 640px) {
   .od-steps {
@@ -1754,29 +724,5 @@ button.od-mod-head:hover .od-mod-title {
   /* the stage's two notes would meet: the key alone, the hint in the step */
   .od-stagehint {
     display: none;
-  }
-  /* a reading's mark goes under its words */
-  .od-sig-row {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 6px;
-    padding: 9px 0;
-  }
-  .od-sig-row .od-meter {
-    width: min(100%, 220px);
-  }
-  .od-mod-head {
-    flex-wrap: wrap;
-  }
-  .od-pointed-k {
-    display: none;
-  }
-  .od-brief-head {
-    flex-wrap: wrap;
-  }
-  .od-locator {
-    display: none;
-  }
-  .od-guidebar .od-link {
-    margin-left: 0;
   }
 }

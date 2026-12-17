@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { DEF, GROUPS, PLACEHOLDER, TERMS, TIERS, WHY, byName, type Term } from "./glossaryContent";
 import { Ph } from "./Ph";
-import { FigureDefs, TermFigure } from "./TermFigure";
+import { TermFigure } from "./TermFigure";
 import { TermFormula } from "./TermFormula";
 import { VariantPill } from "../components/VariantPill";
 import { KINDS, LAYOUTS, readKind, readLayout, writeKind, writeLayout, type Kind, type LayoutId } from "./figures/look";
@@ -25,16 +25,16 @@ import { IconSvg } from "./figures/icons";
    Browser, the default since 2026-12-04, became the page (the user's
    call), and every Glossary link now opens it.
 
-   Two things were added to the facts on 2026-12-10 (the user's calls): on
-   six terms a "Show the Formula" toggle under How It's Measured, closed
-   until asked for (./TermFormula.tsx, ./formulas.ts), and on the two
-   industry levels an "In This Tool" line saying which parts of the tool
-   are drawn at that level.
+   On 2026-12-10 six terms gained a "Show the Formula" toggle under How
+   It's Measured, closed until asked for (./TermFormula.tsx,
+   ./formulas.ts). The two industry levels' "In This Tool" row, added the
+   same day, was removed on 2026-12-17, when "In the Data" became "Where
+   the Data Comes From" (the user's calls).
 
    A term's small graphic is a study of its own since 2026-12-09
    (./figures/look.ts), in two parts since 2026-12-10 (the user's call):
-   which kind of graphic a card shows is chosen on the card (pixel art, an
-   illustration, the same sketched); where the graphic sits and how much of
+   which kind of graphic a card shows is chosen on the card (pixel art or
+   an illustration); where the graphic sits and how much of
    the card it takes is the pill's at the bottom left, written on the
    page's root as data-card for the stylesheet. Every term's sign stands by
    its name in the list. */
@@ -55,14 +55,18 @@ const termOf = (id: string | null) => TERMS.find((t) => t.id === id) ?? null;
 function EntryBody({ term }: { term: Term }) {
   return (
     <div className="gl-entry ip-entry">
-      <p>{term.def}</p>
+      <p>
+        <Ph>{term.def}</Ph>
+      </p>
       {term.id === "tradability" && (
         <dl className="tier-gloss">
           {TIERS.map((t) => (
             <div key={t.name}>
               <i style={{ background: t.color }} />
               <dt>{t.name}</dt>
-              <dd>{t.def}</dd>
+              <dd>
+                <Ph>{t.def}</Ph>
+              </dd>
             </div>
           ))}
         </dl>
@@ -104,22 +108,17 @@ function Browser({
       <div>
         <dt>How It's Measured</dt>
         <dd>
-          {term.measure ?? <Ph>{PLACEHOLDER.measure}</Ph>}
+          <Ph>{term.measure ?? PLACEHOLDER.measure}</Ph>
           {/* the equations, for the terms that have them: closed until asked for. Keyed: a term opens with its own closed */}
           <TermFormula key={term.id} id={term.id} />
         </dd>
       </div>
       <div>
-        <dt>In the Data</dt>
-        <dd>{term.data ?? <Ph>{PLACEHOLDER.data}</Ph>}</dd>
+        <dt>Where the Data Comes From</dt>
+        <dd>
+          <Ph>{term.data ?? PLACEHOLDER.data}</Ph>
+        </dd>
       </div>
-      {/* the two industry levels: which parts of the tool are drawn at this level */}
-      {term.tool && (
-        <div>
-          <dt>In This Tool</dt>
-          <dd>{term.tool}</dd>
-        </div>
-      )}
       <div>
         <dt>Related Terms</dt>
         <dd className="ip-chips">
@@ -143,7 +142,9 @@ function Browser({
             <a href={term.atlas.href} target="_blank" rel="noopener">
               {term.atlas.label}, in the Atlas of Economic Complexity
             </a>
-            <span>{term.atlas.note}</span>
+            <span>
+              <Ph>{term.atlas.note}</Ph>
+            </span>
           </dd>
         </div>
       )}
@@ -239,7 +240,9 @@ function Browser({
                     <IconSvg name="skyline" size={22} />
                     {WHY}
                   </h3>
-                  <p>{term.why}</p>
+                  <p>
+                    <Ph>{term.why}</Ph>
+                  </p>
                 </section>
               )}
             </div>
@@ -314,8 +317,7 @@ export function GlossaryPage({ scroller, target, onAnchor }: GlossaryPageProps) 
   };
 
   return (
-    <main className="ip-main ip-glossary ip-glossary--browser" data-fig-style={kind === "sketch" ? "sketch" : "panel"} data-card={layout}>
-      <FigureDefs />
+    <main className="ip-main ip-glossary ip-glossary--browser" data-card={layout}>
       <Browser here={here} onPick={pick} kind={kind} onKind={setKind} />
       <VariantPill name="Glossary Layout" className="gs" options={LAYOUTS.map((l, i) => ({ id: l.id, label: `${i + 1}. ${l.label}`, note: l.note }))} value={layout} onChange={setLayout} />
     </main>

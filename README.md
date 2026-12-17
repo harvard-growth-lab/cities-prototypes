@@ -40,22 +40,30 @@ tool, so this section only introduces each one.
 
 The tree is the reference's: one first question (is growth constrained by labor demand or labor
 supply?), two branches, and the modules on each: Shocks and Dynamism under Labor Demand,
-Housing and Amenities under Labor Supply (the reference's Input Intensity, kept under "Other
-Tests" there, shows only in the last two tellings below). Each module is read from a few tests.
-A test gives a signal, not a verdict.
+Housing and Amenities under Labor Supply, each read from the tests the team's script names (the
+reference's Input Intensity, kept under "Other Tests" there, is not among them). A test gives a
+signal, not a verdict.
 
 `?constraints=` swaps the whole section. A dark pill, **Constraints Diagnosis**, at the
 bottom-left while the section is on screen, switches between them.
 
 | `?constraints=` | what it tries |
 | --- | --- |
-| *(none)* | **Guided Tests**, the team's script of 2026-12-17 and the default since: a scrolly whose stage is the tree. Twenty steps for Boston: how the constraint is found (the tree's first layer); then for each branch a step that grows its modules and closes the view in on them, for each module a step that grows its tests, and for each test a step with its chart under the words and a green, gray or red flag set on its leaf; last, the view opens to the whole tree, each side's flags are counted, and every leaf opens its module |
-| `pathway` | **Original Tree Framework**: the section as first built, unchanged: the walk, the analysis, the sandbox. It was the default until 2026-12-17 |
-| `unfold` | **Unfolding Tree**: the whole tree is the page from the start, closed; it opens a question at a time, in place, and what has been read folds to its summary |
-| `briefs` | **Module Briefs**: a brief on each module beside the list of them, the ones the tests flag first; then the whole tree |
+| *(none)* | **Guided Tests**, the team's script of 2026-12-17 and the default since: a scrolly whose stage is the tree. Twenty steps for Boston: how the constraint is found (the tree's first layer); then for each branch a step that grows its modules and closes the view in on them, for each module a step that grows its tests, and for each test a step with its chart under the words and a green, gray or red flag set on its leaf; last, the view opens to the whole tree, each side's flags are counted, and every leaf opens its module. **The page ends there**: while it is on, main's close for the section, Levers for Change and its close are hidden, with every way to Levers (top bar, menu, pager, landing, journey panel) |
+| `pathway` | **Original Tree Framework**: the section as first built, unchanged: the walk, the analysis, the sandbox, then Levers for Change. It was the default until 2026-12-17 |
 
-- The tree, its figures and the link out are in `src/data/diagTree.ts`; the tellings in
+- The tree, its figures and the link out are in `src/data/diagTree.ts`; the telling in
   `src/components/pages/OpenDiagnosis.tsx`; the charts in `src/components/pages/diagCharts.tsx`.
+- **The tree is drawn in the original's hand** (the walk's `.nv-card` / `.nv-edge`): white cards
+  on a thin border, the first question's card dashed, elbow lines at 1.7px, and the card being
+  read at 2.2px. But the whole tree is one grey (`#8a867e`, the walk's question-card grey), not
+  the walk's teal and rust for the two sides, which sat too near the flags' green and red: the
+  flags alone carry colour. The view keeps the tree above the flag key at the
+  stage's foot, so a short window does not run the lowest cards under it.
+- **What follows the section is hidden by CSS**, keyed on `html[data-constraints="guided"]`
+  (set by `ConstraintsSection.tsx`, rules in `open-diagnosis.css`). Main's section tracker read
+  a hidden section's top as 0, "scrolled past", so a port patch makes it skip a section that is
+  not drawn.
 - **When a test is flagged** is the reference tool's own rule, ported into
   `src/data/diagSignals.ts` from `~/Desktop/cities-tool` (origin/main `1516384`, 2026-12-15:
   `DiagnosisHub.tsx`, `lib/demandSignals.ts`, `lib/amenityVerdicts.ts`). Red: the test reads as
@@ -79,10 +87,10 @@ bottom-left while the section is on screen, switches between them.
 - To confirm with the team: the guided telling as the default (one constant,
   `DEFAULT_CD_VARIANT`); its last step's header, "The Likely Constraint"; that the reference's
   own amenities test (the premium of home values over pay) is not one of the five tests the
-  script lists, so it is not a step; and, in the last two tellings, which modules count as
-  "Worth a Look" and the order they are suggested in (`suggest` in `diagTree.ts`).
-- Two earlier tellings, "Test Bench" and "Module Explorer" (October 2026), went with the new
-  framework; they are in git history, last in commit `334f13d`.
+  script lists, so it is not a step.
+- Earlier tellings of the overview are in git history: "Test Bench" and "Module Explorer"
+  (October 2026, last in commit `334f13d`), and "Unfolding Tree" and "Module Briefs"
+  (2026-12-16, removed the next day; last in `19ccdd8`).
 
 ## Part 2 opening
 

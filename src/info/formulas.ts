@@ -89,40 +89,40 @@ export const FORMULAS: Record<string, TermFormula> = {
   rca: {
     lines: [{ math: row(RCA, mo("="), frac(row(E(mi_), mo("/"), sum(m), E(mi_)), row(sum(i), E(mi_), mo("/"), sum(m), sum(i), E(mi_)))) }],
     where: [
-      [E(mi_), "jobs in industry i in metro m"],
-      [row(sum(m), mo(","), sum(i)), "sums over every metro, and over every industry"],
+      [E(mi_), "[placeholder: jobs in industry i in metro m]"],
+      [row(sum(m), mo(","), sum(i)), "[placeholder: sums over every metro, and over every industry]"],
     ],
-    note: "The top is the metro’s share of the country’s jobs in the industry; the bottom is its share of all the country’s jobs, its fair share. It is the same number as Specialization, read the other way round. Above 1, the metro has more than its fair share of the industry.",
-    source: `${ATLAS} (Revealed Comparative Advantage), after Balassa, ${AS_HERE}.`,
+    note: "[placeholder: The top is the metro’s share of the country’s jobs in the industry; the bottom is its share of all the country’s jobs, its fair share. It is the same number as Specialization, read the other way round. Above 1, the metro has more than its fair share of the industry.]",
+    source: `[placeholder: ${ATLAS} (Revealed Comparative Advantage), after Balassa, ${AS_HERE}.]`,
   },
   specialization: {
     lines: [{ math: row(sub(mi("S"), mi_), mo("="), frac(row(E(mi_), mo("/"), E(m)), row(E(i), mo("/"), mi("E")))) }],
     where: [
-      [E(mi_), "jobs in industry i in metro m"],
-      [E(m), "all jobs in metro m"],
-      [row(E(i), mo(","), mi("E")), "jobs in industry i, and all jobs, in the nation"],
+      [E(mi_), "[placeholder: jobs in industry i in metro m]"],
+      [E(m), "[placeholder: all jobs in metro m]"],
+      [row(E(i), mo(","), mi("E")), "[placeholder: jobs in industry i, and all jobs, in the nation]"],
     ],
-    note: "The RCA ratio, read the other way round. At 1 the metro does as much of the industry as the country does.",
-    source: "RCA as the Atlas of Economic Complexity defines it, applied to jobs.",
+    note: "[placeholder: The RCA ratio, read the other way round. At 1 the metro does as much of the industry as the country does.]",
+    source: "[placeholder: RCA as the Atlas of Economic Complexity defines it, applied to jobs.]",
   },
   peers: {
     lines: [{ math: row(frac(row(E(mi_), mo("/"), E(m)), row(E(row(mi("P"), i)), mo("/"), E(mi("P"))))) }],
     where: [
-      [row(E(mi_), mo(","), E(m)), "jobs in industry i, and all jobs, in metro m"],
-      [row(E(row(mi("P"), i)), mo(","), E(mi("P"))), "the same in the metro’s peers, taken together"],
+      [row(E(mi_), mo(","), E(m)), "[placeholder: jobs in industry i, and all jobs, in metro m]"],
+      [row(E(row(mi("P"), i)), mo(","), E(mi("P"))), "[placeholder: the same in the metro’s peers, taken together]"],
     ],
-    note: "The specialization ratio with the peers as the yardstick in place of the nation.",
-    source: "This tool’s own measure, in symbols.",
+    note: "[placeholder: The specialization ratio with the peers as the yardstick in place of the nation.]",
+    source: "[placeholder: This tool’s own measure, in symbols.]",
   },
   complexity: {
     lines: [
-      { says: "How strongly metro m is present in industry i:", math: row(M(m, i), mo("="), frac(RCA, row(mn("1"), mo("+"), RCA))) },
+      { says: "[placeholder: How strongly metro m is present in industry i:]", math: row(M(m, i), mo("="), frac(RCA, row(mn("1"), mo("+"), RCA))) },
       {
-        says: "A metro’s diversity and an industry’s ubiquity:",
+        says: "[placeholder: A metro’s diversity and an industry’s ubiquity:]",
         math: row(k0(m), mo("="), sum(i), M(m, i), `<mspace width="2em"/>`, k0(i), mo("="), sum(m), M(m, i)),
       },
       {
-        says: "Metros, linked through the industries they share:",
+        says: "[placeholder: Metros, linked through the industries they share:]",
         math: row(
           `<msubsup>${tilde(mi("M"))}${row(m, mo(","), prime("m"))}${mi("M")}</msubsup>`,
           mo("≡"),
@@ -131,7 +131,7 @@ export const FORMULAS: Record<string, TermFormula> = {
         ),
       },
       {
-        says: `The Economic Complexity Index is the eigenvector of ${inline(`<msup>${tilde(mi("M"))}${mi("M")}</msup>`)} with the second-largest eigenvalue. The Product Complexity Index is the same for industries, from:`,
+        says: `[placeholder: The Economic Complexity Index is the eigenvector of ${inline(`<msup>${tilde(mi("M"))}${mi("M")}</msup>`)} with the second-largest eigenvalue. The Product Complexity Index is the same for industries, from:]`,
         math: row(
           `<msubsup>${tilde(mi("M"))}${row(i, mo(","), prime("i"))}${mi("I")}</msubsup>`,
           mo("≡"),
@@ -140,33 +140,33 @@ export const FORMULAS: Record<string, TermFormula> = {
         ),
       },
     ],
-    note: "Computed among US metros, on jobs by industry.",
-    source: `${ATLAS} (Economic Complexity Index, Product Complexity Index), ${AS_HERE}.`,
+    note: "[placeholder: Computed among US metros, on jobs by industry.]",
+    source: `[placeholder: ${ATLAS} (Economic Complexity Index, Product Complexity Index), ${AS_HERE}.]`,
   },
   coi: {
     lines: [
       {
         math: row(sub(word("COI"), m), mo("="), sum(i), paren(mn("1"), mo("−"), sub(mi("d"), mi_)), paren(mn("1"), mo("−"), M(m, i)), sub(word("PCI"), i)),
       },
-      { says: "The distance of industry i from what metro m already does, from 0 to 1:", math: distance },
+      { says: "[placeholder: The distance of industry i from what metro m already does, from 0 to 1:]", math: distance },
     ],
     where: [
-      [phi, "the proximity of industries i and i′: how likely a metro strong in one is also strong in the other"],
-      [M(m, i), "how strongly metro m is present in industry i (see Complexity); 1 − M keeps the sum to the industries it does not yet have"],
-      [sub(word("PCI"), i), "the complexity of industry i"],
+      [phi, "[placeholder: the proximity of industries i and i′: how likely a metro strong in one is also strong in the other]"],
+      [M(m, i), "[placeholder: how strongly metro m is present in industry i (see Complexity); 1 − M keeps the sum to the industries it does not yet have]"],
+      [sub(word("PCI"), i), "[placeholder: the complexity of industry i]"],
     ],
-    source: `${ATLAS} (Complexity Outlook Index, Distance), ${AS_HERE}.`,
+    source: `[placeholder: ${ATLAS} (Complexity Outlook Index, Distance), ${AS_HERE}.]`,
   },
   feasibility: {
     lines: [
-      { says: "The Atlas measures the same idea turned round, as a distance from 0 (all of it in place) to 1:", math: distance },
-      { says: "Feasibility is then the share that is in place:", math: row(mn("1"), mo("−"), sub(mi("d"), mi_), mo("="), frac(row(sum(prime("i")), M(m, prime("i")), phi), row(sum(prime("i")), phi))) },
+      { says: "[placeholder: The Atlas measures the same idea turned round, as a distance from 0 (all of it in place) to 1:]", math: distance },
+      { says: "[placeholder: Feasibility is then the share that is in place:]", math: row(mn("1"), mo("−"), sub(mi("d"), mi_), mo("="), frac(row(sum(prime("i")), M(m, prime("i")), phi), row(sum(prime("i")), phi))) },
     ],
     where: [
-      [phi, "the proximity of industries i and i′: how likely a metro strong in one is also strong in the other"],
-      [M(m, prime("i")), "how strongly metro m is present in industry i′"],
+      [phi, "[placeholder: the proximity of industries i and i′: how likely a metro strong in one is also strong in the other]"],
+      [M(m, prime("i")), "[placeholder: how strongly metro m is present in industry i′]"],
     ],
     unsure: "[to confirm: feasibility taken as 1 less the Atlas’s distance, the reference tool’s “relatedness density”]",
-    source: `${ATLAS} (Distance), ${AS_HERE}.`,
+    source: `[placeholder: ${ATLAS} (Distance), ${AS_HERE}.]`,
   },
 };

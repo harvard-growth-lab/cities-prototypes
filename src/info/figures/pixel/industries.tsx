@@ -1,138 +1,153 @@
 import { useState } from "react";
 import { IconSvg, type IconName } from "../icons";
-import { C, Fig, Key, Read, Seg, Sprite, T, hot, useAutoAdvance } from "../kit";
+import { C, Fig, Key, Read, Seg, T, hot, useAutoAdvance } from "../kit";
 import { BUYERS, DIGITS, FAIR, FAIR_KEY, LEVELS, SHOPS, SPEC_EG, TITLES, groupsAt, type Digits } from "../industries";
-import { NOTE, PixelStage } from "./PixelStage";
-import { dyed, growCity, hash, paintCity, paintRim, paintTile, shows, standsAt, type Build, type City } from "./city";
+import { NOTE, PixelStage, pictureOf } from "./PixelStage";
+import { K, growCity, hash, lift, paintTile, shade, standsAt, type Build, type City } from "./city";
 import { COUNTY, LAND_H, METRO, MID, WIDE, off, painted } from "./land";
-import { Cased, Flow, Leader, Pin, Plate, Sign, Tag, shape, spot, type XY } from "./note";
-import { Iso, PX_W, Px, col } from "./px";
+import { Cased, Flow, Leader, Named, Pin, shape, spot, type XY } from "./note";
+import { Iso, PAPER, PX_W, Px, col, mix } from "./px";
+import { LOT, STEP, objectShown, place, placeAlone, type ObjectName, type PlaceName } from "./things";
 
-/* Industries, as pixel maps: the two levels of detail as six businesses
-   picked out of a city district under the signs of their groups, specialization as the same industry's
-   workplaces in a city and across the country, tradability as where a
-   firm's buyers are on the region's map, RCA as the city's share of the
-   country's workers in an industry against its share of all of them.
+/* Industries, in pixels: the two levels of detail as six businesses each
+   on its own table, sorted onto trays by the digits read; specialization
+   as the same industry's workplaces in a city and across the country;
+   tradability as where a firm's buyers are on the region's map; RCA as the
+   city's share of the country's workers in an industry against its share
+   of all of them.
 
-   Each is a dense made-up city (./city.ts) with what the term says written
-   over it (./note.tsx). They say what the illustrations say
-   (../industries.tsx) and read out the same lines, with the same examples
-   and the same toggles (the three that play by themselves there play here
-   too). Nothing is counted out in figures: marks only show more, the same
-   or fewer. */
+   Only what is about a place is a map (the user's call, 2026-12-17: a
+   dense map "really only makes sense" for the terms about places). The
+   two levels are six things drawn as themselves (./things.ts);
+   specialization and RCA keep their two small cities (./city.ts) and show
+   the industry itself between them; tradability keeps the region's map and
+   shows the firm on a card. What a drawing says is written over it
+   (./note.tsx). They say what the illustrations say (../industries.tsx)
+   and read out the same lines, with the same examples and the same toggles
+   (the three that play by themselves there play here too). Nothing is
+   counted out in figures: marks only show more, the same or fewer. */
 
 /* ---------- 2-digit and 6-digit industries ---------- */
 
-/* A district of a city in full colour, and six businesses in it picked out, each named with its six-digit code.
-   The ones whose codes agree in the digits read are one group, and a group is shown three ways at once (the
-   user's call, 2026-12-14: "add some icons or some other styling to make the categories in 2 and 6 digit
-   industries more clear"):
+/* Six businesses, each drawn as itself on its own small table (./things.ts): its name and its six-digit code
+   under it. Until 2026-12-17 they were six buildings picked out of a district's map; the user's call that day:
+   "separate out locations in 2 digit and 6 digit industries instead of having them blend together on a map".
 
-   - a SIGN stands on each business, the group's pictogram on the group's colour. Read two digits and five of
-     the six are under one sign; read four and the places to eat keep a sign between them while the bar and
-     the hotel get their own; read six and no two share one;
-   - the building is the group's colour too, inside a white rim, so it is found in a city that is no longer
-     stepped back round it;
-   - the key under the drawing lists each group by its sign and NAICS's name for it.
+   The businesses whose codes agree in the digits read are one group, and a group is shown three ways at once:
+
+   - its businesses stand together on ONE tray, a ground in a tint of the group's colour. Read two digits and
+     five of the six share a tray while the hospital has its own; read four and the places to eat keep theirs
+     while the bar and the hotel are set apart; read six and each stands alone. So reading more digits is
+     seen to sort the six more finely;
+   - each business's table has the group's colour for its side, and its name is beside the group's pictogram
+     (the user's call, 2026-12-14: "add some icons or some other styling to make the categories ... more
+     clear");
+   - the key under the drawing lists each group by its pictogram and NAICS's name for it.
 
    A group keeps the colour of the first business in it, so when reading more digits splits a group the first
-   part stays as it was and only what left it changes. The term's own level is the one it opens on. */
-let district: City | null = null;
-const DISTRICT = () => (district ??= growCity({ size: 124, seed: 31, centres: [{ at: [62, 62], w: 0.52, r: 46 }] }));
-const BLOCKS = new Iso(PX_W / 2, LAND_H / 2 + 34 - 62 * 8, 8);
-/** Where the six are looked for: how far across the picture each stands (in steps of the ground, from the
- *  district's middle), so their names have room side by side, and the least each is drawn tall (a hotel and a
- *  hospital are large). */
-const SOUGHT: { across: number; tall: number }[] = [
-  { across: -35, tall: 2.4 },
-  { across: -22, tall: 2 },
-  { across: -6, tall: 2.4 },
-  { across: 8, tall: 2.6 },
-  { across: 23, tall: 6 },
-  { across: 35, tall: 4.4 },
-];
-/** The district as painted without the six, and the six picked out of it. Each is the building in its part of
- *  the picture that is most in sight (on a corner, behind a park or a yard), a little way under the names, so
- *  none has to tower over its neighbours to be seen. */
-const scene = (() => {
-  let found: { base: Px; six: Build[] } | null = null;
-  return () => {
-    if (!found) {
-      const whole = new Px(PX_W, LAND_H);
-      paintCity(whole, BLOCKS, DISTRICT());
-      const lone = DISTRICT().builds.filter((b) => b.parts.length === 1 && !b.parts[0].gable);
-      /* how far across and how far down the picture a building stands, in steps from the district's middle */
-      const [x, y] = [(b: Build) => standsAt(b).u - standsAt(b).v, (b: Build) => standsAt(b).u + standsAt(b).v - 124];
-      const six = SOUGHT.map(({ across }, k) => {
-        /* most in sight first; then the larger, and the nearer its row (the six stand in two staggered rows) */
-        const score = (b: Build) =>
-          (Math.abs(x(b) - across) < 1.3 && y(b) > -4 && y(b) < 26 ? shows(whole, BLOCKS, b) : -Math.abs(x(b) - across)) + Math.min(6, (b.parts[0].u1 - b.parts[0].u0) * (b.parts[0].v1 - b.parts[0].v0)) * 0.03 - Math.abs(y(b) - (k % 2 ? 14 : 4)) * 0.004;
-        return lone.reduce((best, b) => (score(b) > score(best) ? b : best));
-      });
-      const base = new Px(PX_W, LAND_H);
-      paintCity(base, BLOCKS, DISTRICT(), { build: (b) => (six.includes(b) ? null : b) });
-      found = { base, six: six.map((b, k) => ({ ...b, parts: b.parts.map((p) => ({ ...p, h: Math.max(p.h, SOUGHT[k].tall), plant: 0, mast: false })) })) };
-    }
-    return found;
-  };
-})();
+   part stays as it was and only what left it changes. The term's own level is the one it opens on.
+
+   The six are not a map, so the grid is narrower than a map's (NAICS_W): fewer, larger pixels, and each
+   business is seen. */
+const NAICS_W = 720;
+const NAICS_H = 568;
+/** three to a row: how wide a business's cell is, and where each row's cell begins and ends */
+const CELL = NAICS_W / 3;
+const ROWS: readonly (readonly [number, number])[] = [[4, 246], [250, 564]];
+/** how far under a cell's top the far corner of its table falls, by row: room over it for what stands there */
+const HEAD = [58, 128];
+const SLAB = 9;
+/** what is drawn for each business, in the order of SHOPS */
+const STANDS: PlaceName[] = ["restaurant", "fastFood", "coffeeShop", "bar", "hotel", "hospital"];
 /** each business's own colour, in the order of SHOPS; a group wears its first business's. The first is the
  *  teal and the last the accent, so two digits read as the site's own pair. */
 const SHOP_COLOR = ["#255862", "#6b5b95", "#7d4e00", "#a97c1e", "#3f6f9a", "#e76565"];
 /** the pictogram of each group that holds more than one kind of business; a six-digit industry's is its business's own */
 const GROUP_ICON: Record<string, IconName> = { "72": "bell", "62": "cross", "7225": "fork", "7224": "glass", "7211": "bed", "6221": "cross" };
-const WHITE = col("#ffffff");
+/** the ground a business's table stands on: its far corner under the head of its cell */
+const tableOf = (k: number) => new Iso((k % 3) * CELL + CELL / 2 + (LOT[1] - LOT[0]) * STEP * 0.5, ROWS[Math.floor(k / 3)][0] + HEAD[Math.floor(k / 3)], STEP);
+const TABLES = SHOPS.map((_, k) => tableOf(k));
+const sorted = new Map<number, Px>();
+/** the six as sorted with so many digits read: a tray to each group, the tables on them */
+function sortedBy(n: Digits): Px {
+  let px = sorted.get(n);
+  if (!px) {
+    px = new Px(NAICS_W, NAICS_H);
+    const board = px;
+    const groupOf = (k: number) => groupsAt(n).find((g) => k >= g.from && k < g.from + g.rows)!.from;
+    /* the trays: each cell's own, and a bridge to the next cell where both are of one group */
+    const INSET = 5;
+    const boxes: [number, number, number, number, number][] = [];
+    SHOPS.forEach((_, k) => {
+      const [c, r] = [k % 3, Math.floor(k / 3)];
+      boxes.push([c * CELL + INSET, ROWS[r][0], (c + 1) * CELL - INSET, ROWS[r][1], groupOf(k)]);
+      if (c < 2 && groupOf(k + 1) === groupOf(k)) boxes.push([(c + 0.5) * CELL, ROWS[r][0], (c + 1.5) * CELL, ROWS[r][1], groupOf(k)]);
+      if (r === 0 && groupOf(k + 3) === groupOf(k)) boxes.push([c * CELL + INSET, ROWS[0][0] + 40, (c + 1) * CELL - INSET, ROWS[1][1] - 40, groupOf(k)]);
+      /* and where four cells of one group meet, the place between them */
+      if (r === 0 && c < 2 && [k + 1, k + 3, k + 4].every((o) => groupOf(o) === groupOf(k))) boxes.push([(c + 0.5) * CELL, ROWS[0][0] + 40, (c + 1.5) * CELL, ROWS[1][1] - 40, groupOf(k)]);
+    });
+    /* how far inside the nearest edge of a group's tray a pixel is: its corners rounded */
+    const ROUND = 14;
+    const depth = (x: number, y: number, g: number) =>
+      Math.max(
+        ...boxes
+          .filter((b) => b[4] === g)
+          .map(([x0, y0, x1, y1]) => {
+            const [dx, dy] = [Math.max(x0 + ROUND - x, x - (x1 - ROUND), 0), Math.max(y0 + ROUND - y, y - (y1 - ROUND), 0)];
+            return dx || dy ? ROUND - Math.hypot(dx, dy) : Math.min(x - x0, x1 - x, y - y0, y1 - y);
+          }),
+      );
+    for (const g of new Set(SHOPS.map((_, k) => groupOf(k)))) {
+      const c = col(SHOP_COLOR[g]);
+      for (let y = 0; y < NAICS_H; y++)
+        for (let x = 0; x < NAICS_W; x++) {
+          const d = depth(x + 0.5, y + 0.5, g);
+          if (d > 0) board.put(x, y, d < 2 ? mix(c, PAPER, 0.35) : mix(c, PAPER, 0.86), -1e8);
+        }
+    }
+    SHOPS.forEach((_, k) => {
+      const [iso, c] = [TABLES[k], col(SHOP_COLOR[groupOf(k)])];
+      iso.box(board, 0, 0, LOT[0], LOT[1], SLAB, { left: (_a, z, _w, h) => (z >= h - 2 ? lift(c, 0.5) : c), right: (_a, z, _w, h) => (z >= h - 2 ? lift(c, 0.35) : shade(c, 0.22)) }, -SLAB);
+      iso.ground(board, 0, 0, LOT[0], LOT[1], () => K.lot);
+      place(board, iso, STANDS[k], 0, 0);
+    });
+    sorted.set(n, px);
+  }
+  return px;
+}
 
 function PxNaics({ digits }: { digits: Digits }) {
   const [n, setN] = useState<Digits>(digits);
   const [at, setAt] = useState<number | null>(null);
   const groups = groupsAt(n).map((g) => ({ ...g, color: SHOP_COLOR[g.from], icon: GROUP_ICON[g.code] ?? SHOPS[g.from].icon }));
   const groupOf = (k: number) => groups.find((g) => k >= g.from && k < g.from + g.rows)!;
-  const { base, six } = scene();
-  /* the district, then the six in their groups' colours, each inside a white rim */
-  const paint = (px: Px) => {
-    px.d.set(base.d);
-    px.near.set(base.near);
-    const mine = six.map((b, k) => dyed(b, col(groupOf(k).color)));
-    paintCity(px, BLOCKS, { ...DISTRICT(), builds: mine, trees: [], cars: [] }, { ground: false });
-    paintRim(px, BLOCKS, mine, WHITE);
-  };
   const level = LEVELS[n];
   const names = (g: { from: number; rows: number }) => SHOPS.slice(g.from, g.from + g.rows).map((s) => s.name.toLowerCase());
   const mine = at == null ? null : groupOf(at);
-  /* the top of each business, in the notes' units */
-  const tops = six.map((b) => spot(BLOCKS, standsAt(b).u, standsAt(b).v, standsAt(b).h * BLOCKS.tw));
   return (
     <Fig>
       <Seg label="Digits read" value={String(n)} options={DIGITS.map((d) => [String(d), LEVELS[d].label] as const)} onChange={(v) => setN(+v as Digits)} />
       <PixelStage
-        h={LAND_H}
+        h={NAICS_H}
+        w={NAICS_W}
         stamp={n}
-        paint={paint}
-        label={`A city district with six businesses picked out, each under its six-digit NAICS code and the sign of its group by the first ${n} digits: ${groups.map((g) => `${g.code}, ${TITLES[g.code].join(" ")}: ${names(g).join(", ")}`).join("; ")}`}
+        paint={(px: Px) => px.d.set(sortedBy(n).d)}
+        label={`Six businesses, each on its own small table with its name and six-digit NAICS code under it. Sorted by the first ${n} digits they stand on ${groups.length} trays: ${groups.map((g) => `${g.code}, ${TITLES[g.code].join(" ")}: ${names(g).join(", ")}`).join("; ")}`}
       >
-        {/* a line down to each business and the sign on it; then the names over the lines, in two rows from the
-            head of the district so none lies on another */}
-        {SHOPS.map((s, k) => (
-          <g key={s.code} {...hot(setAt, k)} aria-label={`${s.name}, ${s.code}: ${TITLES[groupOf(k).code].join(" ")}`}>
-            <Leader from={[tops[k][0], 4]} to={[tops[k][0], tops[k][1] - 12]} color={groupOf(k).color} />
-            <Sign at={[tops[k][0], tops[k][1] + 0.5]} icon={groupOf(k).icon} color={groupOf(k).color} lit={mine === groupOf(k)} />
-          </g>
-        ))}
         {SHOPS.map((s, k) => {
           const g = groupOf(k);
+          const [c, r] = [k % 3, Math.floor(k / 3)];
+          const foot = spot(TABLES[k], LOT[0], LOT[1]);
           return (
-            <g key={s.code} {...hot(setAt, k)} aria-hidden="true">
-              {/* pointing at one business lights every business of its group */}
-              <Tag at={[tops[k][0], 2]} ch={Math.max(s.name.length, 6.4)} stripe={g.color} lit={mine === g} hang={k % 2}>
-                <tspan fontWeight={600}>{s.name}</tspan>
-                <>
-                  <tspan fontWeight={600} fill={g.color}>
-                    {s.code.slice(0, n)}
-                  </tspan>
-                  <tspan fill={C.edge}>{s.code.slice(n)}</tspan>
-                </>
-              </Tag>
+            <g key={s.code} {...hot(setAt, k)} aria-label={`${s.name}, ${s.code}: ${TITLES[g.code].join(" ")}`}>
+              {/* the whole cell answers to the pointer; pointing at one business lights every business of its group */}
+              <rect x={(c * CELL) / NOTE} y={ROWS[r][0] / NOTE} width={CELL / NOTE} height={(ROWS[r][1] - ROWS[r][0]) / NOTE} fill="transparent" />
+              <Named at={[(c + 0.5) * (CELL / NOTE) + 1.5, foot[1] + SLAB / NOTE + 3]} ch={Math.max(s.name.length, 6)} icon={g.icon} color={g.color} lit={mine === g} name={s.name}>
+                <tspan fontWeight={700} fill={g.color}>
+                  {s.code.slice(0, n)}
+                </tspan>
+                <tspan fill={C.edge}>{s.code.slice(n)}</tspan>
+              </Named>
             </g>
           );
         })}
@@ -148,7 +163,7 @@ function PxNaics({ digits }: { digits: Digits }) {
           </li>
         ))}
       </ul>
-      <Read>{mine ? `${mine.code}, ${level.head.toLowerCase()}: ${TITLES[mine.code].join(" ")}. In this district: the ${names(mine).join(", ")}.` : level.read}</Read>
+      <Read>{mine ? `${mine.code}, ${level.head.toLowerCase()}: ${TITLES[mine.code].join(" ")}. Here: the ${names(mine).join(", ")}.` : level.read}</Read>
     </Fig>
   );
 }
@@ -159,11 +174,17 @@ export const PxSixDigits = () => <PxNaics digits={6} />;
 
 /* Two models side by side: a city, and the country at large (towns among farmland). In each a dozen
    workplaces are marked; the ones that are the industry's are filled. More of them filled in the city than in
-   the country is a specialization. */
-const SPEC_H = 384;
+   the country is a specialization. Between the two, over them, the industry itself as a small model of its
+   own: a boatyard, a restaurant, a farm (the user's call, 2026-12-17: "keep the map but add a dense pixel icon
+   representing the thing being discussed (i.e. boats, restaurants, farms ...)"). */
+const SPEC_H = 464;
 const CITY_A = growCity({ size: 34, seed: 41, bare: true, centres: [{ at: [17, 17], w: 0.9, r: 14 }] });
 const COUNTRY = growCity({ size: 34, seed: 43, centres: [{ at: [9, 10], w: 0.5, r: 5 }, { at: [25, 13], w: 0.44, r: 4.6 }, { at: [14, 26], w: 0.46, r: 4.8 }, { at: [27, 27], w: 0.4, r: 4 }] });
-const SPEC_AT: XY[] = [[212, 326], [652, 326]];
+const SPEC_AT: XY[] = [[212, 368], [652, 368]];
+/** the industry's own model stands at the head of the drawing, between the two: its foot's middle */
+const SHOWN_AT: XY = [PX_W / 2, 152];
+/** what is drawn for each industry, in the order of SPEC_EG */
+const SPEC_PLACE: PlaceName[] = ["boatyard", "restaurant", "farm"];
 /** a dozen workplaces in each, spread over it: the same ones every time */
 const marked = (city: City, salt: number) =>
   [...city.builds]
@@ -179,6 +200,32 @@ function specPainted() {
   }
   return specDone;
 }
+/** the two models, and one thing shown at the head of the drawing between them */
+const withShown = (models: Px, shown: Px) => (px: Px) => {
+  px.d.set(models.d);
+  px.lay(shown, SHOWN_AT[0] - (shown.w >> 1), SHOWN_AT[1] - shown.h);
+};
+/** under each model, what it counts and what comes of it (two lines, set apart by the words' own size, so
+ *  they keep clear of each other at any width of the panel); over the two, the name of what is shown */
+function Says({ heads, says, shown }: { heads: readonly string[]; says: readonly string[]; shown: string }) {
+  return (
+    <>
+      {heads.map((head, side) => (
+        <T key={side} x={SPEC_AT[side][0] / NOTE} y={SPEC_H / NOTE - 2} a="middle" b>
+          <tspan x={SPEC_AT[side][0] / NOTE} dy="-1.2em" fill={C.soft} fontWeight={400}>
+            {head}
+          </tspan>
+          <tspan x={SPEC_AT[side][0] / NOTE} dy="1.2em">
+            {says[side]}
+          </tspan>
+        </T>
+      ))}
+      <T x={SHOWN_AT[0] / NOTE} y={SHOWN_AT[1] / NOTE + 10} a="middle" b>
+        {shown}
+      </T>
+    </>
+  );
+}
 
 export function PxSpecial() {
   const [i, setI] = useState(0);
@@ -188,21 +235,16 @@ export function PxSpecial() {
   return (
     <Fig hold={play.hold}>
       <Seg label="Industry" value={String(i)} options={SPEC_EG.map((x, k) => [String(k), x.name] as const)} onChange={(v) => play.pick(+v)} auto={play.auto} />
-      <PixelStage h={SPEC_H} paint={(px: Px) => px.d.set(specPainted().px.d)} label={`${eg.name}: ${eg.says[0]} of the workers in the city, ${eg.says[1]} of the workers in the country`}>
+      <PixelStage h={SPEC_H} stamp={i} paint={withShown(specPainted().px, placeAlone(SPEC_PLACE[i]))} label={`${eg.name}: ${eg.says[0]} of the workers in the city, ${eg.says[1]} of the workers in the country`}>
         {[eg.here, eg.nat].map((count, side) => (
           <g key={side}>
             {WORK[side].map((b, k) => {
               const s = standsAt(b);
               return <Pin key={k} at={spot(isos[side], s.u, s.v, s.h * 6 + 4)} color={k < count ? C.teal : C.edge} hollow={k >= count} r={k < count ? 2.6 : 1.9} />;
             })}
-            <T x={SPEC_AT[side][0] / NOTE} y={9} a="middle" soft>
-              {side ? "Of the country’s workers" : "Of a city’s workers"}
-            </T>
-            <T x={SPEC_AT[side][0] / NOTE} y={SPEC_H / NOTE - 2} a="middle" b>
-              {eg.says[side]}
-            </T>
           </g>
         ))}
+        <Says heads={["Of a city’s workers", "Of the country’s workers"]} says={eg.says} shown={eg.name} />
       </PixelStage>
       <Key
         items={[
@@ -217,35 +259,55 @@ export function PxSpecial() {
 
 /* ---------- Tradability ---------- */
 
-/* The region of the Metro area drawing (./land.ts), in full colour as it is there, and a firm in the middle of
-   its city. Its buyers in the metro are marked where they are and joined to it; its buyers outside are marked
-   beyond the metro's line, and what they pay comes in across it. */
+/* The region of the Metro area drawing (./land.ts), the metro in full colour and what lies outside its line
+   stepped back as it is there, and a firm at the middle of its city: drawn as itself (./things.ts) on a card,
+   what it is named under it (the user's call, 2026-12-17: "add the label for restaurant, hospital etc
+   underneath the building itself"). Its buyers in the metro are marked where they are and joined to it; its
+   buyers outside are marked beyond the metro's line, and what they pay comes in across it. */
 const on = (du: number, dv: number, z = 0): XY => spot(WIDE, MID + du, MID + dv, z);
 /** where the buyers in the metro are, and the ones outside it, each list in the order they come on */
 const HERE: XY[] = [[-40, 0], [1, 42], [0, -40], [-36, 38], [38, 37], [-37, -37]];
 const AWAY: XY[] = [[80, 8], [-78, -10], [10, -80], [-12, 82], [39, -36], [-64, 30], [62, 56], [-58, -64]];
+/** each tier's firm, in the order of BUYERS: what is drawn, and its name */
+const FIRMS: { place: PlaceName; name: string }[] = [
+  { place: "restaurant", name: "Restaurant" },
+  { place: "hospital", name: "Hospital" },
+  { place: "office", name: "Software firm" },
+];
+/** the firm's card, in the notes' units: so wide, room for the tallest firm, a line of words under it */
+const CARD = { w: 64, pic: 43, words: 11, pad: 2.5 };
 
 export function PxTrade() {
   const [tier, setTier] = useState(0);
   const play = useAutoAdvance(BUYERS.length, tier, setTier);
   const b = BUYERS[tier];
-  const firm = on(0, 0, 30);
   const metro = shape(WIDE, METRO.map(([du, dv]) => off(du, dv)));
+  const pic = placeAlone(FIRMS[tier].place, 0);
+  /* the card stands over the middle of the city; a line to the firm stops at the card's edge */
+  const [cx, cy] = on(0, 0, 18);
+  const tall = CARD.pic + CARD.words + CARD.pad * 2;
+  const edge = (from: XY): XY => {
+    const [dx, dy] = [from[0] - cx, from[1] - cy];
+    const k = Math.min((CARD.w / 2 + 1.5) / Math.abs(dx || 1e-6), (tall / 2 + 1.5) / Math.abs(dy || 1e-6));
+    return [cx + dx * k, cy + dy * k];
+  };
   return (
     <Fig hold={play.hold}>
       <Seg label="Tier" value={String(tier)} options={BUYERS.map((x, k) => [String(k), x.tier] as const)} onChange={(v) => play.pick(+v)} auto={play.auto} />
-      <PixelStage h={LAND_H} paint={(px: Px) => px.take(painted(WIDE))} label={`${b.eg}. ${b.read}`} under={<Cased d={metro} color={C.soft} w={1.5} dash="4 2.4" />}>
-        {HERE.map(([du, dv], k) => k < b.inside && <Cased key={k} d={`M${on(du, dv).join(" ")}L${firm.join(" ")}`} color={C.soft} w={0.8} />)}
-        {AWAY.map(([du, dv], k) => k < b.outside && <Flow key={k} from={on(du, dv)} to={on(du * 0.08, dv * 0.08, 24)} bow={k % 2 ? 0.08 : -0.08} color={C.orange} w={1.3} />)}
+      <PixelStage h={LAND_H} paint={(px: Px) => px.take(painted(WIDE, "metro"))} label={`${b.eg}. ${b.read}`} under={<Cased d={metro} color={C.soft} w={1.5} dash="4 2.4" />}>
+        {HERE.map(([du, dv], k) => k < b.inside && <Cased key={k} d={`M${on(du, dv).join(" ")}L${edge(on(du, dv)).join(" ")}`} color={C.soft} w={0.8} />)}
+        {AWAY.map(([du, dv], k) => k < b.outside && <Flow key={k} from={on(du, dv)} to={edge(on(du, dv))} bow={k % 2 ? 0.06 : -0.06} color={C.orange} w={1.3} />)}
         {HERE.map(([du, dv], k) => (
           <Pin key={k} at={on(du, dv)} color={C.soft} hollow={k >= b.inside} r={2.4} />
         ))}
         {AWAY.map(([du, dv], k) => (
           <Pin key={k} at={on(du, dv)} color={C.orange} hollow={k >= b.outside} r={2.4} />
         ))}
-        <Plate at={firm} w={30} h={30} up={2} lit>
-          <Sprite name={b.sprite} x={15} base={27} h={b.sprite === "office" ? 25 : 22} w={26} />
-        </Plate>
+        <rect x={cx - CARD.w / 2} y={cy - tall / 2} width={CARD.w} height={tall} rx={2.5} fill={C.white} stroke={C.ink} strokeWidth={0.8} />
+        <image className="gp-pic" href={pictureOf(pic)} x={cx - pic.w / NOTE / 2} y={cy - tall / 2 + CARD.pad + CARD.pic - pic.h / NOTE} width={pic.w / NOTE} height={pic.h / NOTE} />
+        <text className="gp-fit" x={cx} y={cy + tall / 2 - CARD.pad - 1.6} textAnchor="middle" fontWeight={600} fill={C.ink}>
+          {FIRMS[tier].name}
+        </text>
         <Leader from={[24, 11]} to={on(-1.5 * COUNTY, -0.2 * COUNTY)} color={C.soft} />
         <T x={1} y={9} soft halo={C.white}>
           the metro
@@ -288,6 +350,8 @@ const pool = (salt: number) => {
 const POOLS = [pool(7), pool(11)];
 /** of a dozen, the ones in the city: in each industry (FAIR's order), and in all of them (the fair share) */
 const IN_CITY = [7, 3, 1];
+/** what each industry makes, shown at the head of the drawing: in FAIR's order */
+const MAKES: ObjectName[] = ["monitor", "soap", "corn"];
 const IN_CITY_ALL = 3;
 const dozen = (side: number, on: number) => [...POOLS[side].inside.slice(0, on), ...POOLS[side].outside.slice(0, 12 - on)];
 let rcaDone: { px: Px; isos: Iso[] } | null = null;
@@ -304,29 +368,21 @@ export function PxRca() {
   const play = useAutoAdvance(FAIR.length, i, setI, 6500);
   const eg = FAIR[i];
   const { isos } = rcaPainted();
-  const sides = [
-    { on: IN_CITY[i], head: `In ${eg.name.toLowerCase()}`, says: eg.says },
-    { on: IN_CITY_ALL, head: "In all industries", says: "its fair share" },
-  ];
+  const sides = [IN_CITY[i], IN_CITY_ALL];
   return (
     <Fig hold={play.hold}>
       <Seg label="Industry" value={String(i)} options={FAIR.map((f, n) => [String(n), f.name] as const)} onChange={(v) => play.pick(+v)} auto={play.auto} />
-      <PixelStage h={SPEC_H} paint={(px: Px) => px.d.set(rcaPainted().px.d)} label={`${eg.name}: of the country’s workers in it, the city holds ${eg.says}; of all the country’s workers, its fair share`}>
-        {sides.map((side, k) => (
+      <PixelStage h={SPEC_H} stamp={i} paint={withShown(rcaPainted().px, objectShown(MAKES[i]))} label={`${eg.name}: of the country’s workers in it, the city holds ${eg.says}; of all the country’s workers, its fair share`}>
+        {sides.map((count, k) => (
           <g key={k}>
-            {dozen(k, side.on).map((b, n) => {
+            {dozen(k, count).map((b, n) => {
               const s = standsAt(b);
-              const here = n < side.on;
+              const here = n < count;
               return <Pin key={n} at={spot(isos[k], s.u, s.v, s.h * 6 + 4)} color={here ? C.teal : C.edge} hollow={!here} r={here ? 2.6 : 1.9} />;
             })}
-            <T x={SPEC_AT[k][0] / NOTE} y={9} a="middle" soft>
-              {side.head}
-            </T>
-            <T x={SPEC_AT[k][0] / NOTE} y={SPEC_H / NOTE - 2} a="middle" b>
-              {side.says}
-            </T>
           </g>
         ))}
+        <Says heads={[`In ${eg.name.toLowerCase()}`, "In all industries"]} says={[eg.says, "its fair share"]} shown={eg.name} />
       </PixelStage>
       <Key
         items={[

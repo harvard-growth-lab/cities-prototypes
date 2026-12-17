@@ -509,6 +509,16 @@ const PAGE_PATCHES = [
     `        '<p class="seam-diag">Boston’s data lands on <b>' + wall + 'Negative supply shock</b>. Part 2 reads what sits behind it, and what to do about it.</p></header>' +`,
     `        '<p class="seam-diag">Now that we’ve taken a look at who you and your metro are, we can move onto finding the most likely constraints to growth here.</p></header>' +   /* [port] the intro line */`],
 
+  /* The scroll's section tracker skips a section that is not drawn
+     (2026-12-17). Guided Tests ends the page at its last step, so while it
+     is on, the React layer hides Levers for Change (open-diagnosis.css,
+     html[data-constraints="guided"]). A hidden element's top reads 0, which
+     the tracker took for "scrolled past", so part two would have read as
+     Levers from its first line. */
+  ["sub", "the section tracker skips a hidden section",
+    `      if (el && el.getBoundingClientRect().top <= line) on = k;`,
+    `      if (el && el.getClientRects().length && el.getBoundingClientRect().top <= line) on = k;   /* [port] a hidden section is not one the reader is in */`],
+
   ["sub", "intro skip button init runs now",
     lines('  document.addEventListener("DOMContentLoaded", ()=>{',
           "    const skipBtn=document.querySelector('.intro-skip');"),

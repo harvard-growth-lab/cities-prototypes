@@ -38,10 +38,9 @@ interface ConstraintsSectionProps {
  *  Since Oct 2026 the WHOLE section is also the subject of a study, and
  *  since Dec 2026 that study follows the team's new framework: the tree as
  *  an overview, with a flag on each test that reads as a possible
- *  constraint and a way out to the module tool, told three ways
- *  (constraintsVariants.ts, ?constraints=). The first of them, the team's
- *  own script, is the default; the walk is kept as the "Original Tree
- *  Framework". */
+ *  constraint and a way out to the module tool, told on the team's own
+ *  script (constraintsVariants.ts, ?constraints=). That telling is the
+ *  default; the walk is kept as the "Original Tree Framework". */
 export function ConstraintsSection({
   city,
   treeVariant,
@@ -98,6 +97,16 @@ export function ConstraintsSection({
       .getElementById("page-constraints")
       ?.scrollIntoView({ behavior: "instant", block: "start" });
   }, [cdVariant]);
+  /* the telling up, on the page's root, for what main's page around the
+     section does with it: under Guided Tests the page ends at its last
+     step (open-diagnosis.css) */
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.constraints = cdVariant;
+    return () => {
+      delete root.dataset.constraints;
+    };
+  }, [cdVariant]);
   const switchVariant = (v: CdVariant) => {
     switched.current = true;
     writeCdVariant(v);
@@ -108,11 +117,11 @@ export function ConstraintsSection({
     <SectionVariantSwitch variant={cdVariant} onChange={switchVariant} />
   );
 
-  if (cdVariant !== "pathway")
+  if (cdVariant === "guided")
     return (
       <>
         {studySwitch}
-        <OpenDiagnosis variant={cdVariant} cityShort={cityShort} country={country} />
+        <OpenDiagnosis cityShort={cityShort} />
       </>
     );
 

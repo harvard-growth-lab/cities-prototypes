@@ -3,8 +3,9 @@
    should hold the current version that has become more isometric/dense").
    This folder is the Pixel Art kind's first round as she committed it
    ("add pixel variant rough draft", 334f13d), file for file, offered as
-   the frame's second tab ("Rough Draft") beside the dense city of ../pixel
-   ("Dense"). Two changes only: it now lives in ./pixel-draft, and its RCA
+   the frame's first tab ("Rough Draft", the one a card opens on since
+   2026-12-17) beside the dense city of ../pixel ("Denser Pixel Style").
+   Two changes only: it now lives in ./pixel-draft, and its RCA
    keeps its own copy of the examples it was drawn with (./industries.tsx),
    since the illustrations' RCA has spoken of a city and an industry since
    that day. Do not restyle it: it is kept to compare. */

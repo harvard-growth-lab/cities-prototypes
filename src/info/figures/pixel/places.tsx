@@ -22,9 +22,10 @@ import { PX_W, Px, type Iso } from "./px";
    which lies on the ground and passes behind the buildings in front of it
    (2026-12-15: "make it so the boundary lines are hidden behind the
    buildings"). In Metro area and Admin area what stands outside the line
-   is also stepped back a little, in the painting itself (the same day:
-   "slightly reduce the opacity of things outside"; `painted` in
-   ./land.ts). */
+   is also stepped back, in the painting itself: greyed and paled, so the
+   area is the one part of the map in colour (2026-12-15, "slightly reduce
+   the opacity of things outside"; 2026-12-17, the areas still "blend
+   together - revise to be more distinct"; `painted` in ./land.ts). */
 
 const H = LAND_H / NOTE;
 /** a point given from the city's middle, where a view shows it */

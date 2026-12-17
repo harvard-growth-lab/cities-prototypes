@@ -1,4 +1,4 @@
-import { Iso, PAPER, Px, col, mix, sprite, type Col, type Paint, type Sprite } from "./px";
+import { Iso, Px, col, mix, sprite, stepBack, type Col, type Paint, type Sprite } from "./px";
 
 /* A made-up city, grown from a few numbers and painted building by
    building (2026-12-14, the user's call after the first pixel drawings:
@@ -42,7 +42,7 @@ const pick = <T,>(list: readonly T[], r: number): T => list[Math.min(list.length
 
 const DARK = col("#27323a");
 const LIGHT = col("#ffffff");
-const K = {
+export const K = {
   grass: col("#bdd0a8"),
   grassDeep: col("#b1c69c"),
   grassPale: col("#c8d8b4"),
@@ -93,8 +93,8 @@ const LEAVES = [
   { l: col("#93bd6e"), L: col("#6fa353"), D: col("#52873f"), t: col("#7a6248") },
   { l: col("#78ad73"), L: col("#4f8d55"), D: col("#3b7246"), t: col("#7a6248") },
 ];
-const shade = (c: Col, t = 0.24) => mix(c, DARK, t);
-const lift = (c: Col, t = 0.14) => mix(c, LIGHT, t);
+export const shade = (c: Col, t = 0.24) => mix(c, DARK, t);
+export const lift = (c: Col, t = 0.14) => mix(c, LIGHT, t);
 
 /** trees by size, smallest first, each in the three greens */
 const TREE_ROWS = [
@@ -104,7 +104,7 @@ const TREE_ROWS = [
   ["..lL...", ".lLLD..", "lLLLDD.", "lLLLDDD", "LLLDDD.", ".LDDD..", "...t..."],
   ["...lL....", "..lLLD...", ".lLLLLDD.", "lLLLLDDD.", "lLLLLDDDD", "LLLLDDDD.", ".LLDDDD..", "..DDD....", "....t....", "....t...."],
 ];
-const TREES: Sprite[][] = TREE_ROWS.map((rows) => LEAVES.map((pal) => sprite(rows, pal)));
+export const TREES: Sprite[][] = TREE_ROWS.map((rows) => LEAVES.map((pal) => sprite(rows, pal)));
 
 /* ---------- what a city is ---------- */
 
@@ -128,8 +128,6 @@ export interface CitySpec {
   riverW?: number;
   /** roads across the country, from place to place */
   roads?: readonly (readonly Pt[])[];
-  /** ground kept clear of buildings, for what a scene stands there itself: [u0, v0, u1, v1] */
-  keep?: readonly (readonly [number, number, number, number])[];
   /** water from here on: a shore */
   sea?: (u: number, v: number) => boolean;
   /** no country: everything past the last street is left as grass (a small island of a city) */
@@ -160,8 +158,6 @@ export interface Build {
   parts: Part[];
   /** how built-up its lot is: a scene can tell a tower from a house */
   dense: number;
-  /** a scene's own name for it, where it placed it itself */
-  tag?: string;
 }
 export interface City {
   spec: CitySpec;
@@ -218,7 +214,6 @@ export function growCity(spec: CitySpec): City {
         tone[j * n + i] = t;
       }
   };
-  const kept = (u0: number, v0: number, u1: number, v1: number) => !!spec.keep?.some(([a, b, c, d]) => u0 < c && u1 > a && v0 < d && v1 > b);
   const wet = (u: number, v: number) => inside(u, v) && land[cell(u, v)] === G.water;
   const tree = (u: number, v: number, s: number) => {
     if (inside(u, v) && !wet(u, v)) trees.push({ u, v, s, c: Math.floor(rnd(u * 9.1, v * 7.3, 5) * 3) });
@@ -331,7 +326,6 @@ export function growCity(spec: CitySpec): City {
       for (let c = 0; c < nv; c++) {
         const [l0, m0] = [u0 + ((u1 - u0) / nu) * a, v0 + ((v1 - v0) / nv) * c];
         const [l1, m1] = [l0 + (u1 - u0) / nu, m0 + (v1 - v0) / nv];
-        if (kept(l0, m0, l1, m1)) continue;
         const r = rnd(l0, m0, 31);
         if (r < 0.1) {
           /* a square: paving and trees */
@@ -356,7 +350,6 @@ export function growCity(spec: CitySpec): City {
       for (let c = 0; c < nv; c++) {
         const [l0, m0] = [u0 + ((u1 - u0) / nu) * a, v0 + ((v1 - v0) / nv) * c];
         const [l1, m1] = [l0 + (u1 - u0) / nu, m0 + (v1 - v0) / nv];
-        if (kept(l0, m0, l1, m1)) continue;
         const r = rnd(l0, m0, 41);
         if (r < 0.08) {
           for (let k = 0; k < 3; k++) tree(l0 + 0.5 + rnd(k, l0, 42) * (l1 - l0 - 1), m0 + 0.5 + rnd(k, m0, 43) * (m1 - m0 - 1), 1);
@@ -375,7 +368,7 @@ export function growCity(spec: CitySpec): City {
       while (t < to - 1.2) {
         const w = Math.min(to - t, 1.3 + rnd(t, salt, 51) * 1.4);
         const [a0, b0, a1, b1] = at(t, t + w);
-        if (!kept(a0, b0, a1, b1) && rnd(t, salt, 52) > 0.06) builds.push({ parts: [{ u0: a0 + 0.06, v0: b0 + 0.06, u1: a1 - 0.06, v1: b1 - 0.06, h: 1.5 + rnd(t, salt, 53) * 1.9, style: rnd(t, salt, 54) < 0.7 ? 1 : 3, wall: pick(WALLS, rnd(t, salt, 55)), glass: GLASS[3], roof: flat(rnd(t, salt, 56)), plant: rnd(t, salt, 57) > 0.6 ? 1 : 0 }], dense: b.dense });
+        if (rnd(t, salt, 52) > 0.06) builds.push({ parts: [{ u0: a0 + 0.06, v0: b0 + 0.06, u1: a1 - 0.06, v1: b1 - 0.06, h: 1.5 + rnd(t, salt, 53) * 1.9, style: rnd(t, salt, 54) < 0.7 ? 1 : 3, wall: pick(WALLS, rnd(t, salt, 55)), glass: GLASS[3], roof: flat(rnd(t, salt, 56)), plant: rnd(t, salt, 57) > 0.6 ? 1 : 0 }], dense: b.dense });
         t += w;
       }
     };
@@ -397,7 +390,7 @@ export function growCity(spec: CitySpec): City {
       for (let k = 0; k < lots; k++) {
         const t = from + ((to - from) / lots) * (k + 0.5);
         const [u, v] = at(t);
-        if (kept(u - 1, v - 1, u + 1, v + 1) || rnd(t, salt, 63) < 0.07) continue;
+        if (rnd(t, salt, 63) < 0.07) continue;
         builds.push(home(u, v, turn, rnd(t, salt, 64)));
       }
     };
@@ -430,14 +423,12 @@ export function growCity(spec: CitySpec): City {
   const works = (b: Block, u0: number, v0: number, u1: number, v1: number) => {
     const half = (v0 + v1) / 2;
     const shed = (a0: number, b0: number, a1: number, b1: number, salt: number): Part => ({ u0: a0, v0: b0, u1: a1, v1: b1, h: 1.5 + rnd(salt, b.i, 81) * 1.2, style: 4, wall: pick(SHED_WALLS, rnd(salt, b.j, 82)), roof: pick(SHED_ROOFS, rnd(salt, b.i + b.j, 83)) });
-    if (!kept(u0, v0, u1, half)) builds.push({ parts: [shed(u0 + 0.3, v0 + 0.3, u1 - 0.3, half - 0.5, 1)], dense: b.dense });
-    if (!kept(u0, half, u1, v1)) {
-      const cut = u0 + (u1 - u0) * (0.45 + rnd(b.i, b.j, 84) * 0.2);
-      builds.push({ parts: [shed(u0 + 0.3, half + 0.4, cut - 0.3, v1 - 0.4, 2)], dense: b.dense });
-      /* a chimney on some, and two tanks in the yard */
-      if (rnd(b.i, b.j, 86) < 0.3) builds.push({ parts: [{ u0: cut + 0.5, v0: half + 0.8, u1: cut + 1.0, v1: half + 1.3, h: 4 + rnd(b.i, b.j, 85) * 2.5, style: 3, wall: col("#c7b7a6"), roof: col("#b1543f") }], dense: b.dense });
-      for (const k of [0, 1]) builds.push({ parts: [{ u0: cut + 1.6 + k * 1.3, v0: half + 1.9, u1: cut + 2.6 + k * 1.3, v1: half + 2.9, h: 1.2, style: 3, wall: col("#e6e3da"), roof: col("#cfccc2") }], dense: b.dense });
-    }
+    builds.push({ parts: [shed(u0 + 0.3, v0 + 0.3, u1 - 0.3, half - 0.5, 1)], dense: b.dense });
+    const cut = u0 + (u1 - u0) * (0.45 + rnd(b.i, b.j, 84) * 0.2);
+    builds.push({ parts: [shed(u0 + 0.3, half + 0.4, cut - 0.3, v1 - 0.4, 2)], dense: b.dense });
+    /* a chimney on some, and two tanks in the yard */
+    if (rnd(b.i, b.j, 86) < 0.3) builds.push({ parts: [{ u0: cut + 0.5, v0: half + 0.8, u1: cut + 1.0, v1: half + 1.3, h: 4 + rnd(b.i, b.j, 85) * 2.5, style: 3, wall: col("#c7b7a6"), roof: col("#b1543f") }], dense: b.dense });
+    for (const k of [0, 1]) builds.push({ parts: [{ u0: cut + 1.6 + k * 1.3, v0: half + 1.9, u1: cut + 2.6 + k * 1.3, v1: half + 2.9, h: 1.2, style: 3, wall: col("#e6e3da"), roof: col("#cfccc2") }], dense: b.dense });
   };
   for (const b of blocks) {
     const m = ROAD_W / 2 + WALK_W;
@@ -484,7 +475,7 @@ export function growCity(spec: CitySpec): City {
         if (rnd(a, b, 111) > 0.07) continue;
         const [u, v] = [a * PU + 1.6 + rnd(a, b, 112) * 3, b * PV + 1.4 + rnd(a, b, 113) * 2];
         if (!inside(u + 2.2, v + 1.5) || ![[u, v], [u + 2.2, v + 1.2], [u - 1, v - 1]].every(([x, y]) => inside(x, y) && rural(land[cell(x, y)]) && land[cell(x, y)] !== G.wood)) continue;
-        if (reach(spec, u, v) > STREETS_FROM * 0.6 || kept(u - 1.5, v - 1.5, u + 3, v + 2.5)) continue;
+        if (reach(spec, u, v) > STREETS_FROM * 0.6) continue;
         builds.push(home(u, v, rnd(a, b, 114) > 0.5, 0.5));
         builds.push({ parts: [{ u0: u + 1.4, v0: v - 0.5, u1: u + 3.0, v1: v + 0.6, h: 1.3, style: 3, wall: col("#b9604a"), roof: K.lot, gable: "u", pitch: col("#8a4334") }], dense: 0 });
         tree(u - 0.9, v + 0.8, 1);
@@ -520,10 +511,6 @@ export interface PaintCity {
   slab?: number;
   /** false: only what stands is painted, over a ground painted before */
   ground?: boolean;
-  /** leave a building out, or change what one is made of */
-  build?: (b: Build) => Build | null;
-  /** a tint over the ground at a point (a county that is not counted, a zone): the colour and how strong */
-  wash?: (u: number, v: number) => readonly [Col, number] | null;
   /** How far whatever stands at a point is stepped back toward the paper, from 0 (as it is): the ground there,
    *  and a building, a tree or a car by where it stands, not by where its pixels fall. For what lies outside
    *  the area a scene is about. */
@@ -602,10 +589,8 @@ export function paintCity(px: Px, iso: Iso, city: City, o: PaintCity = {}) {
     else if (kind === G.parking) c = i % 3 === 0 ? lift(K.parking, 0.18) : K.parking;
     else if (kind === G.sport) c = Math.floor(u * 1.4) % 2 ? K.sport : lift(K.sport, 0.12);
     else c = K.quay;
-    const w = o.wash?.(u, v);
-    if (w) c = mix(c, w[0], w[1]);
     const back = o.back?.(u, v);
-    return back ? mix(c, PAPER, back) : c;
+    return back ? stepBack(c, back) : c;
   });
   /* in a view, only what stands wholly inside it; else whatever could fall on the canvas */
   const seen = o.view
@@ -616,9 +601,8 @@ export function paintCity(px: Px, iso: Iso, city: City, o: PaintCity = {}) {
       };
   /* the buildings are marked as they are painted: what a scene draws on the ground passes behind them */
   px.building = true;
-  for (const raw of city.builds) {
-    const b = o.build ? o.build(raw) : raw;
-    if (!b || !b.parts.every((p) => seen(p.u0, p.v0, p.u1, p.v1))) continue;
+  for (const b of city.builds) {
+    if (!b.parts.every((p) => seen(p.u0, p.v0, p.u1, p.v1))) continue;
     const [foot] = b.parts;
     px.back = o.back?.((foot.u0 + foot.u1) / 2, (foot.v0 + foot.v1) / 2) ?? 0;
     for (const p of b.parts) paintPart(px, iso, p);
@@ -650,48 +634,6 @@ export function paintCity(px: Px, iso: Iso, city: City, o: PaintCity = {}) {
 }
 const paintOf = (p: Paint, a: number, z: number, w: number, h: number) => (typeof p === "number" ? p : p(a, z, w, h));
 
-/** a building stepped back toward the page's ground: what a scene is not about */
-export const washed = (b: Build, t = 0.5): Build => {
-  const pale = (c: Col) => mix(c, PAPER, t);
-  return { ...b, parts: b.parts.map((p) => ({ ...p, wall: pale(p.wall), roof: pale(p.roof), pitch: p.pitch && pale(p.pitch), glass: p.glass && ([pale(p.glass[0]), pale(p.glass[1])] as const) })) };
-};
-/** a building in one colour, for the one a scene is about: its walls the colour, its roof a lighter one */
-export const dyed = (b: Build, c: Col, h?: number): Build => ({ ...b, parts: b.parts.map((p) => ({ ...p, wall: c, roof: mix(c, LIGHT, 0.45), pitch: p.pitch && mix(c, DARK, 0.2), glass: [mix(c, LIGHT, 0.55), mix(c, LIGHT, 0.3)] as const, style: p.gable ? 3 : 1, h: h ?? p.h })) });
-/** A rim of one colour round buildings a scene picks out of a full city, `wide` pixels of it: how a thing is
- *  marked where nothing round it is stepped back. Each stretch is as near the eye as the building it runs
- *  round (and a little nearer, so it shows against the ground at the building's foot): whatever stands well in
- *  front still hides it. */
-export function paintRim(px: Px, iso: Iso, builds: readonly Build[], c: Col, wide = 2) {
-  const own = new Px(px.w, px.h);
-  for (const b of builds) for (const p of b.parts) paintPart(own, iso, p);
-  const has = (x: number, y: number) => x >= 0 && y >= 0 && x < px.w && y < px.h && own.d[y * px.w + x] !== 0;
-  for (let y = 0; y < px.h; y++)
-    for (let x = 0; x < px.w; x++) {
-      if (!has(x, y)) continue;
-      /* from each of the buildings' own pixels, outward over whatever is not theirs */
-      for (let dy = -wide; dy <= wide; dy++)
-        for (let dx = -wide; dx <= wide; dx++) if (Math.abs(dx) + Math.abs(dy) <= wide + 1 && !has(x + dx, y + dy)) px.put(x + dx, y + dy, c, own.near[y * px.w + x] + 0.6);
-    }
-}
-/** How much of a building is in sight in a city already painted, from 0 (all of it behind others) to 1: what a
- *  scene asks before it picks one out to say something about. */
-export function shows(painted: Px, iso: Iso, b: Build): number {
-  /* the building alone, on a board of its own just large enough, its near corner at the same place in both */
-  const own = new Px(160, 200);
-  const [fx, fy] = iso.at(Math.max(...b.parts.map((p) => p.u1)), Math.max(...b.parts.map((p) => p.v1)));
-  const [dx, dy] = [fx - 80, fy - 190];
-  const alone = new Iso(iso.ox - dx, iso.oy - dy, iso.tw);
-  for (const p of b.parts) paintPart(own, alone, p);
-  let [all, seen] = [0, 0];
-  for (let y = 0; y < own.h; y++)
-    for (let x = 0; x < own.w; x++) {
-      if (!own.d[y * own.w + x]) continue;
-      all++;
-      const [X, Y] = [x + dx, y + dy];
-      if (X >= 0 && Y >= 0 && X < painted.w && Y < painted.h && own.near[y * own.w + x] >= painted.near[Y * painted.w + X] - 0.001) seen++;
-    }
-  return all ? seen / all : 0;
-}
 /** where a building stands, and how tall, in steps */
 export const standsAt = (b: Build) => {
   const p = b.parts[b.parts.length - 1];

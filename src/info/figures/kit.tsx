@@ -315,19 +315,18 @@ export type Tone = "teal" | "soft" | "grey" | "orange" | "brown";
 export const TONE: Record<Tone, string> = { teal: C.teal, soft: C.tealSoft, grey: C.soft, orange: C.orange, brown: C.brown };
 
 /** one person standing at (x, base), h tall. `ghost` is the one who is not there: an outline, filled with the
- *  ground it stands on where one is given. A pictogram, so the Sketch style leaves it as drawn. */
+ *  ground it stands on where one is given. */
 export function Person({ x, base, h = 16, tone = "teal", ghost, ground = "none" }: { x: number; base: number; h?: number; tone?: Tone; ghost?: boolean; ground?: string }) {
   const k = h / 11.1;
   const d = personPath(x, base - 5.5 * k, k);
   return (
-    <g className="gf-ic" data-solid="">
+    <g>
       {ghost ? <path d={d} fill={ground} stroke={C.mark} strokeWidth={1.2} strokeLinejoin="round" /> : <path d={d} fill={TONE[tone]} />}
     </g>
   );
 }
 
-/** n people in rows from (x, y), the first `on` of them in the colour and the rest in grey (or hollow).
- *  Pictograms: the Sketch style leaves them as drawn. */
+/** n people in rows from (x, y), the first `on` of them in the colour and the rest in grey (or hollow). */
 export function People({
   x,
   y,
@@ -356,7 +355,7 @@ export function People({
   hollow?: boolean;
 }) {
   return (
-    <g className="gf-ic" data-solid="">
+    <g>
       {Array.from({ length: n }, (_, i) => {
         const d = personPath(x + (i % per) * dx, y + Math.floor(i / per) * dy, k);
         return i < on ? <path key={i} d={d} fill={color} /> : hollow ? <path key={i} d={d} fill={C.white} stroke={off} strokeWidth={1.2} /> : <path key={i} d={d} fill={off} />;

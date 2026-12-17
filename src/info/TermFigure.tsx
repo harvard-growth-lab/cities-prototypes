@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { FIGURES, PIXEL_FIGURES, type FigureOption } from "./figures";
 import { useFrameScale } from "./figures/kit";
 import type { Kind } from "./figures/look";
+import { Ph } from "./Ph";
 
 /* A term's small graphic, in the term's card (2026-12-08). A term can have
    several, each a different way of showing the same idea: the frame's tabs
@@ -11,21 +12,22 @@ import type { Kind } from "./figures/look";
 
    Which graphics the frame holds is the kind chosen on the card
    (./figures/look.ts): the term's pixel drawings, or its illustrations.
-   Sketch is the illustrations hatched by hand, which is the stylesheet's
-   alone (the style is on the page's root as data-fig-style), so the frame
-   is drawn one way here.
 
    A tab picked among the illustrations is remembered per term while the
    page is open. The Pixel Art kind's two tabs are two versions of every
-   drawing (Dense, Rough Draft), so the one picked holds from term to term,
-   to compare them. */
+   drawing (Rough Draft, the one a card opens on, and Denser Pixel Style),
+   so the one picked holds from term to term, to compare them. */
 
 const MADE_UP = "Illustration, not data";
 
 function Notes({ opt }: { opt: FigureOption }) {
   return (
     <>
-      {opt.caption && <span>{opt.caption}</span>}
+      {opt.caption && (
+        <span>
+          <Ph>{opt.caption}</Ph>
+        </span>
+      )}
       <span className="ip-fig-note">{opt.source ?? MADE_UP}</span>
     </>
   );
@@ -60,33 +62,5 @@ export function TermFigure({ termId, kind = "pixel" }: { termId: string; kind?: 
         <Notes opt={opt} />
       </figcaption>
     </figure>
-  );
-}
-
-/* What the Sketch style draws with: a hatch for each of the site's colours
-   a graphic fills with, and the wobble of a line drawn by hand. Drawn once
-   on the page; the stylesheet points fills and the filter at them. */
-export function FigureDefs() {
-  const hatch = (id: string, color: string, deg: number, gap: number, w: number) => (
-    <pattern id={id} width={gap} height={gap} patternUnits="userSpaceOnUse" patternTransform={`rotate(${deg})`}>
-      <rect width={gap} height={gap} fill="var(--white)" />
-      <line x1={gap / 2} y1={0} x2={gap / 2} y2={gap} stroke={color} strokeWidth={w} />
-    </pattern>
-  );
-  return (
-    <svg className="gf-defs" width="0" height="0" aria-hidden="true" focusable="false">
-      <defs>
-        {hatch("gf-hatch-teal", "var(--teal)", 45, 3.4, 1.5)}
-        {hatch("gf-hatch-mid", "var(--teal-mid)", 45, 4.6, 1.3)}
-        {hatch("gf-hatch-soft", "var(--teal-soft)", 45, 4.6, 1.3)}
-        {hatch("gf-hatch-orange", "var(--orange)", -45, 3.8, 1.5)}
-        {hatch("gf-hatch-brown", "var(--peer-avg)", 0, 3.8, 1.4)}
-        {hatch("gf-hatch-ink", "var(--ink-soft)", -45, 3, 1.5)}
-        <filter id="gf-rough" x="-30%" y="-30%" width="160%" height="160%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7" result="noise" />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </defs>
-    </svg>
   );
 }

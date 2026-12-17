@@ -2,8 +2,9 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { PX_W, Px } from "./px";
 
 /* The frame a pixel drawing stands in (see ./px.ts). The scene paints a
-   grid PX_W pixels wide; the frame puts it on the page as wide as the
-   card's panel. At the panel's usual width one of the grid's pixels is
+   grid PX_W pixels wide (a map; a drawing that is not one may be narrower,
+   `w`, so its pixels are fewer and larger); the frame puts it on the page
+   as wide as the card's panel. At the panel's usual width one of the grid's pixels is
    about one pixel of a dense screen, so the drawing is as fine as the
    screen allows; where the panel is much wider the grid is first doubled
    with hard edges and the browser eases that down, so its pixels stay
@@ -12,8 +13,8 @@ import { PX_W, Px } from "./px";
    What a drawing SAYS is not painted: its lines, labels and marks are an
    SVG laid over the grid (`children`), in the site's own type and colours,
    so they are sharp at any size and a reader can point at them. The SVG's
-   units are NOTE to a pixel of the grid, which makes it 288 wide, as the
-   glossary's other drawings nearly are, and its words are held at 13px on
+   units are NOTE to a pixel of the grid, which makes a map's 288 wide, as
+   the glossary's other drawings nearly are, and its words are held at 13px on
    the page whatever the grid's size (--gp-k, the stylesheet's .gp-over).
 
    A line that lies ON THE GROUND (a metro's line, a city's limits, the
@@ -31,6 +32,7 @@ export const NW = PX_W / NOTE;
 
 export function PixelStage({
   h,
+  w = PX_W,
   paint,
   stamp = "",
   label,
@@ -39,6 +41,8 @@ export function PixelStage({
 }: {
   /** the grid's height in its own pixels */
   h: number;
+  /** its width, where a drawing is not a map and reads better with fewer, larger pixels: PX_W unless given */
+  w?: number;
   /** paints the scene */
   paint: (px: Px) => void;
   /** whatever the painting depends on: it is painted again when this changes */
@@ -74,22 +78,22 @@ export function PixelStage({
   /** a canvas the grid's own size holding these pixels */
   const held = (d: Uint32Array) => {
     const cv = document.createElement("canvas");
-    cv.width = PX_W;
+    cv.width = w;
     cv.height = h;
-    const img = new ImageData(PX_W, h);
+    const img = new ImageData(w, h);
     new Uint32Array(img.data.buffer).set(d);
     cv.getContext("2d")!.putImageData(img, 0, 0);
     return cv;
   };
   /* painted when the scene changes */
   useEffect(() => {
-    const px = new Px(PX_W, h);
+    const px = new Px(w, h);
     latest.current(px);
     own.current = held(px.d);
     /* the same pixels wherever a building stands, and nothing elsewhere */
     ownFront.current = layered ? held(px.d.map((c, i) => (px.tall[i] ? c : 0))) : null;
     show();
-  }, [h, stamp, layered]);
+  }, [h, w, stamp, layered]);
   /* the canvas holds the grid enlarged by a whole number, enough for the panel's width on this screen */
   useEffect(() => {
     const el = box.current;
@@ -97,36 +101,53 @@ export function PixelStage({
     const fit = () => {
       const wide = el.clientWidth;
       if (!wide) return;
-      const k = Math.max(1, Math.min(4, Math.ceil((wide * (window.devicePixelRatio || 1)) / PX_W - 0.1)));
+      const k = Math.max(1, Math.min(4, Math.ceil((wide * (window.devicePixelRatio || 1)) / w - 0.1)));
       for (const cv of [canvas.current, front.current]) {
-        if (cv && (cv.width !== PX_W * k || cv.height !== h * k)) {
-          cv.width = PX_W * k;
+        if (cv && (cv.width !== w * k || cv.height !== h * k)) {
+          cv.width = w * k;
           cv.height = h * k;
         }
       }
-      el.style.setProperty("--gp-k", String(wide / NW));
+      el.style.setProperty("--gp-k", String((wide * NOTE) / w));
       show();
     };
     fit();
     const watch = new ResizeObserver(fit);
     watch.observe(el);
     return () => watch.disconnect();
-  }, [h, layered]);
+  }, [h, w, layered]);
 
   return (
-    <div className="gp" ref={box} role="img" aria-label={label} style={{ aspectRatio: `${PX_W} / ${h}` }}>
+    <div className="gp" ref={box} role="img" aria-label={label} style={{ aspectRatio: `${w} / ${h}` }}>
       <canvas ref={canvas} aria-hidden="true" />
       {layered && (
         <>
-          <svg className="gp-over gp-under" viewBox={`0 0 ${NW} ${h / NOTE}`} preserveAspectRatio="none" aria-hidden="true">
+          <svg className="gp-over gp-under" viewBox={`0 0 ${w / NOTE} ${h / NOTE}`} preserveAspectRatio="none" aria-hidden="true">
             {under}
           </svg>
           <canvas ref={front} className="gp-front" aria-hidden="true" />
         </>
       )}
-      <svg className="gp-over" viewBox={`0 0 ${NW} ${h / NOTE}`} preserveAspectRatio="none">
+      <svg className="gp-over" viewBox={`0 0 ${w / NOTE} ${h / NOTE}`} preserveAspectRatio="none">
         {children}
       </svg>
     </div>
   );
+}
+
+const urls = new WeakMap<Px, string>();
+/** a painting as a picture an SVG can show among its notes (an <image>, drawn with hard edges by the
+ *  stylesheet's .gp-pic): made once for each painting */
+export function pictureOf(px: Px): string {
+  let url = urls.get(px);
+  if (!url) {
+    const cv = document.createElement("canvas");
+    cv.width = px.w;
+    cv.height = px.h;
+    const img = new ImageData(px.w, px.h);
+    new Uint32Array(img.data.buffer).set(px.d);
+    cv.getContext("2d")!.putImageData(img, 0, 0);
+    urls.set(px, (url = cv.toDataURL()));
+  }
+  return url;
 }
